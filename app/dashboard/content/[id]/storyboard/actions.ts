@@ -19,6 +19,9 @@ import { isVoiceConfigured } from '@/services/voice/provider'
 import { generateVoiceover } from '@/services/voice/service'
 import type { ActionResult } from '@/lib/validation/result'
 import { generatedCopySchema } from '@/services/ai/output'
+import { allowRequest } from '@/lib/security/rate-limit'
+import { saveReelVideo, startReelVideoUpload } from '@/lib/services/reel-video'
+import { saveReelVideoSchema } from '@/lib/validation/reel-video'
 
 /*
  * Reel storyboard actions. The structure is built on the server from the item's SAVED
@@ -106,4 +109,32 @@ export async function generateVoiceoverAction(input: unknown): Promise<ActionRes
   })
   if (result.ok) revalidatePath(`/dashboard/content/${item.id}/storyboard`)
   return result
+}
+
+/** Step 1 of saving a reel video: a one-time upload link for a new file in the owner's videos folder. */
+export async function startReelVideoUploadAction(contentId: unknown): Promise<ActionResult<{ path: string; uploadUrl: string }>> {
+  await requireOnboardedBusiness()
+  const id = contentIdSchema.safeParse(contentId)
+  if (!id.success) return { ok: false, error: 'errors.contentNotFound' }
+  const item = await getContentItem(id.data)
+  if (!item || item.content_type !== 'REEL') return { ok: false, error: 'errors.contentNotFound' }
+  if (item.status === 'ARCHIVED') return { ok: false, error: 'errors.archivedReadOnly' }
+  if (!(item.storyboard && storyboardSchema.safeParse(item.storyboard).success)) return { ok: false, error: 'reelVideo.error.noStoryboard' }
+  if (!(await allowRequest('media_export'))) return { ok: false, error: 'errors.rateLimited' }
+  return startReelVideoUpload(item.id)
+}
+
+/** Step 2: the server checks the uploaded file by its content and makes it the reel's current video. */
+export async function saveReelVideoAction(input: unknown): Promise<ActionResult<{ id: string }>> {
+  const { business } = await requireOnboardedBusiness()
+  const parsed = saveReelVideoSchema.safeParse(input)
+  if (!parsed.success) return { ok: false, error: 'errors.validation' }
+  const item = await getContentItem(parsed.data.content_id)
+  if (!item || item.content_type !== 'REEL') return { ok: false, error: 'errors.contentNotFound' }
+  if (item.status === 'ARCHIVED') return { ok: false, error: 'errors.archivedReadOnly' }
+  const result = await saveReelVideo({ contentId: item.id, businessId: business.id, path: parsed.data.path })
+  if (!result.ok) return result
+  revalidatePath(`/dashboard/content/${item.id}/storyboard`)
+  revalidatePath(`/dashboard/content/${item.id}`)
+  return { ok: true, data: { id: result.data!.id }, message: 'reelVideo.saved' }
 }

@@ -28,6 +28,14 @@ interface TokenResponse {
 const expiresAt = (seconds?: number) => (seconds ? new Date(Date.now() + seconds * 1000).toISOString() : null)
 
 /** Google API errors → app error codes. Creating a post is not idempotent, so only 429 is retried. */
+/** YouTube title (first caption line, ≤ 100 characters) and description (≤ 5000); "<" and ">" are not allowed. */
+export function youtubeText(caption: string): { title: string; description: string } {
+  const clean = caption.replace(/[<>]/g, '').trim()
+  const firstLine = clean.split('\n').map((l) => l.trim()).find(Boolean) ?? 'Reel'
+  const title = firstLine.length > 100 ? `${firstLine.slice(0, 99).trimEnd()}…` : firstLine
+  return { title, description: clean.slice(0, 5000) }
+}
+
 export function mapGoogleError(status: number, data: unknown): Omit<PublishFailure, 'ok'> {
   const err = (data as { error?: { message?: string; status?: string } } | null)?.error
   const message = `${status}${err?.status ? ` ${err.status}` : ''}: ${summarize(err?.message ?? 'Google API error', 180)}`
@@ -136,9 +144,85 @@ export class YouTubeConnector extends GoogleConnector {
     }))
   }
 
-  /** videos.insert needs a video file; the app cannot produce one yet (video export is "Coming soon"). */
-  async publish(): Promise<PublishResult> {
-    return { ok: false, code: 'INVALID_MEDIA', message: 'YouTube needs a video. Video export is coming soon.' }
+  /**
+   * YouTube Shorts: the reel's vertical MP4 (≤ 60 s) uploaded with videos.insert (resumable upload: one request
+   * opens the session, one PUT sends the file). Title = first line of the caption (≤ 100 characters), description =
+   * the caption. Note: until Google verifies the app (API audit), YouTube keeps videos uploaded through it private.
+   */
+  async publish({ credentials, caption, mediaUrl, mediaKind, previousRef }: PublishRequest): Promise<PublishResult> {
+    if (mediaKind !== 'video' || !mediaUrl) return { ok: false, code: 'INVALID_MEDIA', message: 'YouTube needs the reel video' }
+    const token = credentials.accessToken
+
+    // A retry after an upload that may have finished: never upload the same reel twice.
+    if (previousRef) {
+      const prior = await requestJson<{ items?: { id: string; status?: { uploadStatus?: string } }[] }>(
+        `https://www.googleapis.com/youtube/v3/videos?part=status&id=${encodeURIComponent(previousRef)}`,
+        { headers: { Authorization: `Bearer ${token}` } },
+      )
+      if (prior.ok && prior.data?.items?.length) {
+        return { ok: true, externalId: previousRef, externalUrl: `https://www.youtube.com/shorts/${previousRef}`, providerRef: previousRef, metadata: { format: 'short', note: 'uploaded by an earlier attempt' } }
+      }
+    }
+
+    const file = await fetch(mediaUrl, { cache: 'no-store', signal: AbortSignal.timeout(60_000) }).catch(() => null)
+    if (!file?.ok) return { ok: false, code: 'INVALID_MEDIA', message: 'The video could not be read', retryInSeconds: null }
+    const bytes = new Uint8Array(await file.arrayBuffer())
+
+    const { title, description } = youtubeText(caption)
+    let session: Response
+    try {
+      session = await fetch('https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json; charset=UTF-8',
+          'X-Upload-Content-Type': 'video/mp4',
+          'X-Upload-Content-Length': String(bytes.length),
+        },
+        body: JSON.stringify({
+          snippet: { title, description, categoryId: '22' },
+          status: { privacyStatus: 'public', selfDeclaredMadeForKids: false },
+        }),
+        cache: 'no-store',
+        redirect: 'error',
+        signal: AbortSignal.timeout(20_000),
+      })
+    } catch {
+      return { ok: false, code: 'PROVIDER_ERROR', message: 'YouTube could not be reached', retryInSeconds: 300 }
+    }
+    const location = session.headers.get('location')
+    if (!session.ok || !location?.startsWith('https://www.googleapis.com/upload/youtube/')) {
+      const mapped = mapGoogleError(session.status, await session.json().catch(() => null))
+      // Opening a session uploads nothing: temporary problems may be retried.
+      return { ok: false, ...mapped }
+    }
+
+    let uploaded: Response
+    try {
+      uploaded = await fetch(location, {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'video/mp4' },
+        body: bytes,
+        cache: 'no-store',
+        redirect: 'error',
+        signal: AbortSignal.timeout(90_000),
+      })
+    } catch {
+      // The upload may have completed: never retried automatically.
+      return { ok: false, code: 'UNKNOWN_ERROR', message: 'Timed out uploading to YouTube. Check the channel before retrying.', retryInSeconds: null }
+    }
+    const data = (await uploaded.json().catch(() => null)) as { id?: string; status?: { privacyStatus?: string; uploadStatus?: string } } | null
+    if (!uploaded.ok || !data?.id) {
+      const mapped = mapGoogleError(uploaded.status, data)
+      return { ok: false, ...mapped, retryInSeconds: null }
+    }
+    return {
+      ok: true,
+      externalId: data.id,
+      externalUrl: `https://www.youtube.com/shorts/${data.id}`,
+      providerRef: data.id,
+      metadata: { format: 'short', privacy: data.status?.privacyStatus ?? null },
+    }
   }
 }
 

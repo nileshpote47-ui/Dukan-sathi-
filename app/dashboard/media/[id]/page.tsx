@@ -82,7 +82,9 @@ export default async function MediaDetailPage({ params }: PageProps<'/dashboard/
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <Card className="flex items-center justify-center p-3">
-          {asset.url ? (
+          {asset.url && asset.asset_type === 'VIDEO' ? (
+            <video src={asset.url} controls playsInline preload="metadata" className="aspect-[9/16] max-h-[75dvh] w-auto max-w-full rounded-xl bg-black" aria-label={t('reelVideo.player')} />
+          ) : asset.url ? (
             // eslint-disable-next-line @next/next/no-img-element -- private signed URL, not optimisable
             <img
               src={asset.url}

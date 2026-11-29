@@ -1,6 +1,7 @@
 import 'server-only'
 import { MEDIA_BUCKET } from '@/lib/config/media'
 import { VOICEOVER_FOLDER } from '@/lib/config/voiceover'
+import { removeReelVideos } from './reel-video'
 import { log } from '@/lib/observability/log'
 import { getBusiness, requireUser } from '@/lib/auth/dal'
 import type { ContentStatus } from '@/lib/config/content'
@@ -114,6 +115,8 @@ export async function changeContentStatus(
 export async function deleteContentItem(id: string): Promise<ServiceResult> {
   const user = await requireUser()
   const supabase = await createClient()
+  // A reel's rendered videos belong only to that reel (rows and files go first; pictures and posters are kept).
+  await removeReelVideos(id)
   const { data, error } = await supabase.from('content_items').delete().eq('id', id).eq('owner_id', user.id).select('id, voiceover')
   if (error) return dbError(error)
   if (!data?.length) return { ok: false, error: 'errors.contentNotFound' }

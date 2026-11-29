@@ -153,8 +153,9 @@ test('publish now to Instagram: validation, preview, JPEG picture, external id, 
 
   await openPublish(page)
   await page.getByRole('checkbox', { name: /Instagram/ }).first().check()
-  // YouTube is listed but cannot be chosen (no video export yet).
-  await expect(page.getByRole('checkbox', { name: /YouTube/ }).first()).toBeDisabled()
+  // YouTube is listed; it posts only reel videos (this content has a picture).
+  await expect(page.getByRole('checkbox', { name: /YouTube/ }).first()).toBeEnabled()
+  await expect(page.getByText(/Needs a reel video/)).toBeVisible()
   // Caption pre-filled from the saved AI copy, with hashtags for Instagram.
   await expect(page.getByLabel('Post text')).toHaveValue(/Diwali rice offer[\s\S]*#Diwali #Shirur/)
   await expect(page.getByLabel('Preview').getByText('Fresh basmati rice at our shop.')).toBeVisible()

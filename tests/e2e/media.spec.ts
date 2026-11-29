@@ -205,7 +205,7 @@ test('reel: storyboard from saved reel script, edit, duration, picture, preview,
   await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible()
   await expect(page.getByText(/^Scene 2 of \d+/)).toBeVisible({ timeout: 15_000 })
   await page.getByRole('button', { name: 'Pause' }).click()
-  await expect(page.getByText('Video file export: Coming soon')).toBeVisible()
+  await expect(page.getByText('Save the storyboard, then make the MP4 video below.')).toBeVisible()
 
   // Save, reload: edits, duration and picture persist.
   await page.getByRole('button', { name: 'Save storyboard' }).click()

@@ -4,12 +4,13 @@ import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { PageHeader } from '@/components/layout/page-header'
 import { StoryboardEditor } from '@/components/media/storyboard-editor'
+import { ReelVideoPanel } from '@/components/media/reel-video-panel'
 import { VoiceoverPanel } from '@/components/media/voiceover-panel'
 import { requireOnboardedBusiness } from '@/lib/auth/dal'
-import type { ContentStatus } from '@/lib/config/content'
+import { PUBLISHABLE_STATUSES, type ContentStatus } from '@/lib/config/content'
 import { isEditable } from '@/lib/content/status'
 import { getContentItem } from '@/lib/data/content'
-import { getAssetUrls, listPictures } from '@/lib/data/media'
+import { getAssetUrls, getReelVideo, listPictures } from '@/lib/data/media'
 import { getBillingOverview } from '@/lib/data/billing'
 import { getVoiceoverView } from '@/lib/data/voiceover'
 import { voiceoverText } from '@/lib/media/voiceover-text'
@@ -35,7 +36,7 @@ export default async function StoryboardPage({ params }: PageProps<'/dashboard/c
   const saved = item.storyboard ? storyboardSchema.safeParse(item.storyboard) : null
   const storyboard = saved?.success ? saved.data : null
 
-  const voiceover = await getVoiceoverView(item.voiceover, item.id)
+  const [voiceover, video] = await Promise.all([getVoiceoverView(item.voiceover, item.id), getReelVideo(item.id)])
   const voiceUsage = billing.usage.find((row) => row.feature_key === 'voiceover')
 
   // Pictures for the pickers, plus any assigned picture that is older than the picker list.
@@ -79,6 +80,18 @@ export default async function StoryboardPage({ params }: PageProps<'/dashboard/c
           hasLines={Boolean(storyboard && voiceoverText(storyboard))}
           editable={isEditable(item.status as ContentStatus)}
           current={voiceover}
+        />
+      </div>
+      <div className="mt-4">
+        <ReelVideoPanel
+          contentId={item.id}
+          scenes={cleaned?.scenes ?? null}
+          urls={Object.fromEntries(options.filter((p) => p.url).map((p) => [p.id, p.url!]))}
+          businessName={business.business_name}
+          voiceoverUrl={voiceover?.url ?? null}
+          editable={isEditable(item.status as ContentStatus)}
+          canPublish={PUBLISHABLE_STATUSES.includes(item.status as ContentStatus)}
+          current={video && { url: video.url, downloadUrl: video.downloadUrl, duration: video.duration, audioCodec: video.audioCodec }}
         />
       </div>
     </>

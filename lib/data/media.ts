@@ -143,3 +143,46 @@ export async function getAssetUrls(ids: string[]): Promise<Record<string, string
   }
   return result
 }
+
+export interface ReelVideoView {
+  id: string
+  url: string
+  downloadUrl: string | null
+  createdAt: string
+  duration: number | null
+  audioCodec: string | null
+  fileSize: number | null
+}
+
+/** The current rendered video of one of the owner's reels (newest READY VIDEO asset), with signed links. */
+export async function getReelVideo(contentId: string): Promise<ReelVideoView | null> {
+  const user = await requireUser()
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('media_assets')
+    .select('id, storage_path, created_at, metadata, file_size')
+    .eq('owner_id', user.id)
+    .eq('content_item_id', contentId)
+    .eq('asset_type', 'VIDEO')
+    .eq('status', 'READY')
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  if (error) fail('reel video', error)
+  if (!data?.storage_path) return null
+  const [view, download] = await Promise.all([
+    supabase.storage.from(MEDIA_BUCKET).createSignedUrl(data.storage_path, SIGNED_URL_TTL_SECONDS),
+    supabase.storage.from(MEDIA_BUCKET).createSignedUrl(data.storage_path, SIGNED_URL_TTL_SECONDS, { download: `dukaan-sathi-reel-${data.id.slice(0, 8)}.mp4` }),
+  ])
+  if (!view.data?.signedUrl) return null
+  const meta = (data.metadata ?? {}) as { duration?: unknown; audio_codec?: unknown }
+  return {
+    id: data.id,
+    url: view.data.signedUrl,
+    downloadUrl: download.data?.signedUrl ?? null,
+    createdAt: data.created_at,
+    duration: typeof meta.duration === 'number' ? meta.duration : null,
+    audioCodec: typeof meta.audio_codec === 'string' ? meta.audio_codec : null,
+    fileSize: data.file_size,
+  }
+}

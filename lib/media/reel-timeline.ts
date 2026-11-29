@@ -1,0 +1,86 @@
+import { REEL_DURATION, REEL_VIDEO } from '@/lib/config/media'
+import type { StoryboardScene } from '@/lib/media/storyboard'
+
+/*
+ * Timing for the reel video (pure, shared by the browser renderer and tests). The video follows the saved
+ * storyboard; when the voiceover is longer than the scenes, the last scene is held so the voice is never cut
+ * (up to the 60 s reel limit).
+ */
+
+export interface TimedScene {
+  scene: Pick<StoryboardScene, 'id' | 'on_screen_text' | 'asset_id' | 'transition'>
+  start: number
+  end: number
+}
+
+export interface ReelTimeline {
+  scenes: TimedScene[]
+  duration: number
+}
+
+export function buildTimeline(scenes: Pick<StoryboardScene, 'id' | 'on_screen_text' | 'asset_id' | 'transition' | 'duration_seconds'>[], audioSeconds: number | null = null): ReelTimeline {
+  const timed: TimedScene[] = []
+  let at = 0
+  for (const s of scenes) {
+    timed.push({ scene: s, start: at, end: at + s.duration_seconds })
+    at += s.duration_seconds
+  }
+  // Hold the last scene until the voice ends (half a second of room), within the reel limit.
+  const wanted = audioSeconds ? Math.max(at, Math.ceil((audioSeconds + 0.5) * 10) / 10) : at
+  const duration = Math.min(REEL_DURATION.max, Math.max(REEL_DURATION.min, wanted))
+  if (timed.length) timed[timed.length - 1].end = duration
+  // A storyboard longer than the limit is cut at the limit (cannot happen with saved storyboards, which are 8–60 s).
+  return { scenes: timed.filter((t) => t.start < duration).map((t) => ({ ...t, end: Math.min(t.end, duration) })), duration }
+}
+
+/** What to draw at time t: the current scene, how far into it, and the next scene fading in near its end. */
+export function frameAt(timeline: ReelTimeline, t: number): { index: number; local: number; length: number; fadeIn: number } {
+  const scenes = timeline.scenes
+  let index = scenes.findIndex((s) => t < s.end)
+  if (index === -1) index = scenes.length - 1
+  const current = scenes[index]
+  const length = current.end - current.start
+  const local = Math.min(1, Math.max(0, (t - current.start) / length))
+  // Cross-fade into the next scene during the last moment of this one ("cut" scenes switch at once).
+  const next = scenes[index + 1]
+  let fadeIn = 0
+  if (next && next.scene.transition !== 'cut') {
+    const fade = Math.min(REEL_VIDEO.fadeSeconds, length / 2)
+    const into = t - (current.end - fade)
+    if (into > 0) fadeIn = Math.min(1, into / fade)
+  }
+  return { index, local, length, fadeIn }
+}
+
+/** Word-wrap a text to a width with a measuring function (canvas measureText in the browser). */
+export function wrapText(text: string, maxWidth: number, measure: (s: string) => number): string[] {
+  const lines: string[] = []
+  for (const paragraph of text.split(/\n+/)) {
+    const words = paragraph.trim().split(/\s+/).filter(Boolean)
+    let line = ''
+    for (const word of words) {
+      const candidate = line ? `${line} ${word}` : word
+      if (!line || measure(candidate) <= maxWidth) line = candidate
+      else {
+        lines.push(line)
+        line = word
+      }
+    }
+    if (line) lines.push(line)
+  }
+  return lines
+}
+
+/** The largest font size (step 4 px) whose wrapped text fits in maxLines. */
+export function fitText(text: string, maxWidth: number, maxLines: number, sizes: { max: number; min: number }, measureAt: (s: string, size: number) => number) {
+  for (let size = sizes.max; size >= sizes.min; size -= 4) {
+    const lines = wrapText(text, maxWidth, (s) => measureAt(s, size))
+    if (lines.length <= maxLines) return { size, lines }
+  }
+  const lines = wrapText(text, maxWidth, (s) => measureAt(s, sizes.min))
+  return { size: sizes.min, lines: lines.slice(0, maxLines) }
+}
+
+/** Number of frames and the timestamp (µs) of frame i. */
+export const frameCount = (duration: number, fps: number = REEL_VIDEO.fps) => Math.round(duration * fps)
+export const frameTimestamp = (i: number, fps: number = REEL_VIDEO.fps) => Math.round((i * 1_000_000) / fps)

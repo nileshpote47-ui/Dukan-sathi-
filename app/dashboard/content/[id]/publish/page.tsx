@@ -79,7 +79,16 @@ export default async function PublishPage({ params }: PageProps<'/dashboard/cont
         captions={captions}
         media={media
           .filter((m) => m.url && m.width && m.height && !needsReview(m.metadata))
-          .map((m) => ({ id: m.id, url: m.url!, width: m.width!, height: m.height!, mimeType: m.mime_type ?? 'image/png', type: m.asset_type }))}
+          .map((m) => ({
+            id: m.id,
+            url: m.url!,
+            width: m.width!,
+            height: m.height!,
+            mimeType: m.mime_type ?? 'image/png',
+            type: m.asset_type,
+            kind: m.asset_type === 'VIDEO' ? ('video' as const) : ('image' as const),
+            audioCodec: m.asset_type === 'VIDEO' ? (((m.metadata ?? {}) as { audio_codec?: string | null }).audio_codec ?? null) : null,
+          }))}
         contacts={contacts.filter((c) => !c.opted_out_at).map((c) => ({ id: c.id, name: c.name ?? c.phone_e164, phone: c.phone_e164 }))}
         publishedAccountIds={[...new Set(jobs.filter((j) => j.status === 'PUBLISHED' && j.social_account_id).map((j) => j.social_account_id!))]}
         credits={usage ? { remaining: usage.remaining, limit: usage.monthly_limit } : null}

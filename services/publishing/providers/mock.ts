@@ -100,12 +100,15 @@ export class MockConnector implements Connector {
         return { ok: false, code: 'PROVIDER_ERROR', message: 'Mock: malformed provider response' }
     }
 
+    const video = request.mediaKind === 'video'
     if (request.mediaUrl) {
-      // Fetch the prepared picture like the platform would; Instagram needs a JPEG.
+      // Fetch the prepared picture / video like the platform would; Instagram pictures must be JPEG, videos MP4.
       const res = await fetch(request.mediaUrl, { cache: 'no-store' }).catch(() => null)
       const bytes = res?.ok ? new Uint8Array(await res.arrayBuffer()) : null
-      if (!bytes || bytes.length < 4) return { ok: false, code: 'INVALID_MEDIA', message: 'Mock: picture could not be fetched' }
-      if (request.target.channel === 'INSTAGRAM' && !(bytes[0] === 0xff && bytes[1] === 0xd8)) {
+      if (!bytes || bytes.length < 12) return { ok: false, code: 'INVALID_MEDIA', message: 'Mock: media could not be fetched' }
+      const isMp4 = String.fromCharCode(...bytes.subarray(4, 8)) === 'ftyp'
+      if (video && !isMp4) return { ok: false, code: 'INVALID_MEDIA', message: 'Mock: the video is not an MP4' }
+      if (!video && request.target.channel === 'INSTAGRAM' && !(bytes[0] === 0xff && bytes[1] === 0xd8)) {
         return { ok: false, code: 'INVALID_MEDIA', message: 'Mock: Instagram needs a JPEG' }
       }
     }
@@ -123,9 +126,15 @@ export class MockConnector implements Connector {
       return { ok: true, externalId: null, externalUrl: null, messages, metadata: { recipients: recipients.length, accepted, rejected: recipients.length - accepted, template: request.whatsapp?.template.name } }
     }
 
-    if (request.target.channel === 'YOUTUBE') return { ok: false, code: 'INVALID_MEDIA', message: 'YouTube needs a video. Video export is coming soon.' }
+    if (request.target.channel === 'YOUTUBE' && !video) return { ok: false, code: 'INVALID_MEDIA', message: 'YouTube needs the reel video' }
 
-    const postId = id('mock_post')
-    return { ok: true, externalId: postId, externalUrl: `https://example.com/mock/${request.target.channel.toLowerCase()}/${postId}`, providerRef: id('mock_ref') }
+    const postId = id(video ? 'mock_reel' : 'mock_post')
+    return {
+      ok: true,
+      externalId: postId,
+      externalUrl: `https://example.com/mock/${request.target.channel.toLowerCase()}/${video ? 'reel/' : ''}${postId}`,
+      providerRef: id('mock_ref'),
+      ...(video ? { metadata: { format: request.target.channel === 'YOUTUBE' ? 'short' : 'reel' } } : {}),
+    }
   }
 }

@@ -54,8 +54,10 @@ export interface PublishRequest {
   target: PublishTarget
   credentials: StoredCredentials
   caption: string
-  /** Public (signed) URL of the prepared JPEG, when the post has a picture. */
+  /** Public (signed) URL of the prepared JPEG (or the reel's MP4 when mediaKind is 'video'). */
   mediaUrl: string | null
+  /** 'video' = mediaUrl is the reel video: published as an Instagram/Facebook Reel or a YouTube Short. */
+  mediaKind?: 'image' | 'video'
   /** Provider reference from an earlier attempt (e.g. Instagram container id) for a safe retry. */
   previousRef: string | null
   whatsapp?: { template: WhatsAppTemplateParams; recipients: WhatsAppRecipient[] }

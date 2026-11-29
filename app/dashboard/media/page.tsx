@@ -69,7 +69,9 @@ export default async function MediaPage({ searchParams }: PageProps<'/dashboard/
                 className="block overflow-hidden rounded-2xl border bg-card shadow-sm transition hover:shadow-md focus-visible:outline-2 focus-visible:outline-ring"
               >
                 <div className="flex aspect-square items-center justify-center bg-muted">
-                  {asset.url ? (
+                  {asset.url && asset.asset_type === 'VIDEO' ? (
+                    <video src={`${asset.url}#t=0.5`} muted playsInline preload="metadata" className="size-full object-cover" />
+                  ) : asset.url ? (
                     // eslint-disable-next-line @next/next/no-img-element -- private signed URL, not optimisable
                     <img src={asset.url} alt="" loading="lazy" className="size-full object-cover" />
                   ) : (

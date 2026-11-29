@@ -1,14 +1,14 @@
 import 'server-only'
 import { getBusiness, requireUser } from '@/lib/auth/dal'
 import { LIMIT_MESSAGES } from '@/lib/config/billing'
-import { CHANNEL_CONNECTOR, canPublishToday, isChannel, type Channel } from '@/lib/config/publishing'
+import { CHANNEL_CONNECTOR, isChannel, type Channel } from '@/lib/config/publishing'
 import { getContentItem } from '@/lib/data/content'
 import { getBillingOverview } from '@/lib/data/billing'
 import { listSocialAccounts } from '@/lib/data/publishing'
 import { acceptNewAccounts, planAllowsChannel, usableAccountIds } from '@/lib/billing/channels'
 import type { MessageKey } from '@/lib/i18n'
-import { validateDraft, type ValidationIssue } from '@/lib/publishing/compose'
-import { preparePublishingMedia, removePublishingMedia, resignPublishingMedia } from '@/lib/publishing/prepare-media'
+import { validateDraft, type MediaInfo, type ValidationIssue } from '@/lib/publishing/compose'
+import { preparePublishingMedia, preparePublishingVideo, removePublishingMedia, resignPublishingMedia } from '@/lib/publishing/prepare-media'
 import { createClient } from '@/lib/supabase/server'
 import { istInputToIso } from '@/lib/utils/datetime'
 import { normalizePhone, type ContactInput, type PublishInput } from '@/lib/validation/publishing'
@@ -117,6 +117,8 @@ interface PreparedPost {
   channel: Channel
   caption: string
   needsMedia: boolean
+  /** The media is the reel's video (MP4), published as a Reel / Short. */
+  video: boolean
   template: WhatsAppTemplate | null
   contactIds: string[]
 }
@@ -180,11 +182,11 @@ export async function createPublication(input: PublishInput): Promise<PublishSer
     scheduledFor = new Date(iso)
   }
 
-  let media: { width: number; height: number; mimeType: string } | null = null
+  let media: MediaInfo | null = null
   if (input.mediaAssetId) {
     const { data: asset } = await supabase
       .from('media_assets')
-      .select('width, height, mime_type, metadata')
+      .select('asset_type, width, height, mime_type, metadata')
       .eq('owner_id', user.id)
       .eq('id', input.mediaAssetId)
       .eq('status', 'READY')
@@ -192,7 +194,11 @@ export async function createPublication(input: PublishInput): Promise<PublishSer
     if (!asset?.width || !asset.height || !asset.mime_type) return { ok: false, error: 'publishing.error.INVALID_MEDIA' }
     // An AI-designed poster is published only after the owner confirmed its text, price and offer.
     if (needsReview(asset.metadata)) return { ok: false, error: 'directPoster.reviewFirst' }
-    media = { width: asset.width, height: asset.height, mimeType: asset.mime_type }
+    const meta = (asset.metadata ?? {}) as { audio_codec?: unknown }
+    media =
+      asset.asset_type === 'VIDEO'
+        ? { kind: 'video', width: asset.width, height: asset.height, mimeType: asset.mime_type, audioCodec: typeof meta.audio_codec === 'string' ? meta.audio_codec : null }
+        : { kind: 'image', width: asset.width, height: asset.height, mimeType: asset.mime_type }
   }
 
   const prepared: PreparedPost[] = []
@@ -213,12 +219,11 @@ async function preparePost(
   supabase: Supabase,
   account: { id: string; channel: Channel },
   input: PublishInput,
-  media: { width: number; height: number; mimeType: string } | null,
+  media: MediaInfo | null,
   scheduledFor: Date | null,
 ): Promise<{ ok: true; post: PreparedPost } | { ok: false; error: MessageKey; issues?: ValidationIssue[] }> {
   const { user, business } = ctx
   const channel = account.channel
-  if (!canPublishToday(channel)) return { ok: false, error: 'publishing.validation.needsVideo' }
 
   // WhatsApp: an approved template of this number + opted-in customers of this business only.
   let template: WhatsAppTemplate | null = null
@@ -252,7 +257,7 @@ async function preparePost(
   })
   if (issues.length) return { ok: false, error: 'publishing.error.fixIssues', issues }
   const needsMedia = Boolean(input.mediaAssetId) && (channel !== 'WHATSAPP' || Boolean(template?.imageHeader))
-  return { ok: true, post: { accountId: account.id, channel, caption, needsMedia, template, contactIds } }
+  return { ok: true, post: { accountId: account.id, channel, caption, needsMedia, video: media?.kind === 'video', template, contactIds } }
 }
 
 async function executePost(
@@ -268,10 +273,12 @@ async function executePost(
   const base = { accountId: post.accountId, channel: post.channel }
   if (!(await allowRequest('social_publishing'))) return { ...base, jobId: null, outcome: 'NOT_CREATED', error: 'errors.rateLimited' }
 
-  // Picture → JPEG in the owner's folder + signed link valid until the post is due (one file per job).
+  // Picture → JPEG (video → copy of the MP4) in the owner's publishing folder + signed link valid until the post is
+  // due (one file per job).
   let prepared = null
   if (post.needsMedia) {
-    const result = await preparePublishingMedia({ ownerId: user.id, assetId: input.mediaAssetId!, publishAt: scheduledFor ?? new Date() })
+    const prepare = post.video ? preparePublishingVideo : preparePublishingMedia
+    const result = await prepare({ ownerId: user.id, assetId: input.mediaAssetId!, publishAt: scheduledFor ?? new Date() })
     if (!result.ok) return { ...base, jobId: null, outcome: 'NOT_CREATED', error: result.reason === 'storage' ? 'errors.saveFailed' : 'publishing.error.INVALID_MEDIA' }
     prepared = result.media
   }
@@ -291,9 +298,10 @@ async function executePost(
         : {}),
       business: { website: business.website_url, phone: business.whatsapp_number || business.phone },
       language: item.language,
+      ...(post.video && prepared ? { media_kind: 'video' } : {}),
     } as Json,
     p_metadata: {
-      ...(prepared ? { media_path: prepared.path, media_width: prepared.width, media_height: prepared.height } : {}),
+      ...(prepared ? { media_path: prepared.path, media_width: prepared.width, media_height: prepared.height, ...(post.video ? { media_kind: 'video' } : {}) } : {}),
       ...(post.template ? { template: post.template.name, recipients: post.contactIds.length } : {}),
     } as Json,
     p_allow_repeat: input.allowRepeat ?? false,

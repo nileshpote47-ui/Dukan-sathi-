@@ -114,13 +114,14 @@ export const ERROR_MESSAGES: Record<PublishingErrorCode, MessageKey> = {
 }
 
 /**
- * What each channel can publish here. `media`: 'image' = one picture required,
- * 'optional' = text with an optional picture, 'video' = needs a video file (Phase 4 has no
- * video export yet, so these channels cannot publish until it exists), 'template' =
- * WhatsApp approved template sent to opted-in customers.
+ * What each channel can publish here. `media`: 'image' = one picture (or a reel video where `video`),
+ * 'optional' = text with an optional picture (or video), 'video' = needs the reel's video (MP4 made from the
+ * storyboard), 'template' = WhatsApp approved template sent to opted-in customers.
+ * `video` = the channel also accepts the reel video (Instagram Reels, Facebook Reels).
  */
 export interface ChannelRules {
   media: 'image' | 'optional' | 'video' | 'template'
+  video?: boolean
   maxCaption: number
   maxHashtags?: number
   maxMentions?: number
@@ -134,19 +135,23 @@ export interface ChannelRules {
 export const CHANNEL_RULES: Record<Channel, ChannelRules> = {
   // Instagram Platform › Content Publishing + IG User Media reference: JPEG only, ≤ 8 MB,
   // aspect 4:5 – 1.91:1, caption ≤ 2200 characters, ≤ 30 hashtags, ≤ 20 @ tags.
-  INSTAGRAM: { media: 'image', maxCaption: 2200, maxHashtags: 30, maxMentions: 20, aspect: { min: 0.8, max: 1.91 }, jpegOnly: true, maxBytes: 8_000_000 },
+  // Reels: media_type=REELS with video_url (MP4/MOV, H.264, AAC audio, 3 s – 15 min).
+  INSTAGRAM: { media: 'image', video: true, maxCaption: 2200, maxHashtags: 30, maxMentions: 20, aspect: { min: 0.8, max: 1.91 }, jpegOnly: true, maxBytes: 8_000_000 },
   // Pages API › Posts: /{page}/photos (url + caption) or /{page}/feed (message).
-  FACEBOOK: { media: 'optional', maxCaption: 5000 },
+  // Reels: /{page}/video_reels start → upload by file_url → finish (3–90 s, 9:16).
+  FACEBOOK: { media: 'optional', video: true, maxCaption: 5000 },
   // WhatsApp Marketing Messages API: approved MARKETING template, opted-in recipients only.
   WHATSAPP: { media: 'template', maxCaption: 1024 },
-  // YouTube Data API videos.insert: video/* only.
-  YOUTUBE: { media: 'video', maxCaption: 5000 },
+  // YouTube Data API videos.insert (resumable upload): a vertical video up to 3 min is a Short.
+  YOUTUBE: { media: 'video', video: true, maxCaption: 5000 },
   // Business Profile API localPosts (STANDARD): summary + optional photo.
   GOOGLE_BUSINESS_PROFILE: { media: 'optional', maxCaption: 1500 },
 }
 
-/** Channels that can publish with what the app produces today (pictures and text). */
-export const canPublishToday = (channel: Channel) => CHANNEL_RULES[channel].media !== 'video'
+/** The channel can post the reel video (MP4). */
+export const acceptsVideo = (channel: Channel) => Boolean(CHANNEL_RULES[channel].video)
+/** The channel posts only videos (YouTube). */
+export const needsVideo = (channel: Channel) => CHANNEL_RULES[channel].media === 'video'
 
 export const PUBLISHING_LIMITS = {
   /** Scheduled posts: at least this far ahead (the scheduler runs every minute). */

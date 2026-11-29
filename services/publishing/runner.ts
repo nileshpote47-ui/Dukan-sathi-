@@ -33,6 +33,7 @@ interface BeginResult {
     contact_ids?: string[]
     business?: { website: string | null; phone: string | null }
     language?: string
+    media_kind?: 'video'
   }
   previous_ref?: string | null
 }
@@ -152,6 +153,7 @@ export async function runPublishingJob(jobId: string): Promise<RunOutcome> {
       credentials,
       caption: job.caption,
       mediaUrl: begin.media_url ?? null,
+      mediaKind: payload.media_kind === 'video' && begin.media_url ? 'video' : 'image',
       previousRef: begin.previous_ref ?? null,
       whatsapp,
       business: payload.business,

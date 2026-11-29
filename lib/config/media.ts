@@ -6,8 +6,8 @@ import type { MessageKey } from '@/lib/i18n'
  * tests/unit/config-sync.test.ts checks this.
  */
 
-/** Kinds of stored media. VIDEO / AUDIO come with a video renderer in a later phase. */
-export const MEDIA_ASSET_TYPES = ['IMAGE', 'POSTER'] as const
+/** Kinds of stored media. VIDEO = a reel rendered from its storyboard in the owner's browser. */
+export const MEDIA_ASSET_TYPES = ['IMAGE', 'POSTER', 'VIDEO'] as const
 export type MediaAssetType = (typeof MEDIA_ASSET_TYPES)[number]
 
 /** Where a file came from. */
@@ -21,7 +21,33 @@ export type MediaStatus = (typeof MEDIA_STATUSES)[number]
 /** File types accepted for storage (checked by content, not by the name or browser-sent type). */
 export const MEDIA_MIME_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const
 export type MediaMimeType = (typeof MEDIA_MIME_TYPES)[number]
-export const MEDIA_EXTENSIONS: Record<MediaMimeType, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' }
+export const MEDIA_EXTENSIONS: Record<MediaMimeType | typeof VIDEO_MIME_TYPE, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'video/mp4': 'mp4' }
+
+/*
+ * Reel videos (rendered in the browser with WebCodecs, see lib/media/reel-render.ts). Uploaded straight to
+ * the owner's videos/ folder with a one-time signed upload link, then checked by content on the server.
+ */
+export const VIDEO_MIME_TYPE = 'video/mp4'
+/** Largest stored file of any kind (bucket limit) and largest video. */
+export const BUCKET_MAX_BYTES = 50_000_000
+export const VIDEO_MAX_BYTES = BUCKET_MAX_BYTES
+/** Rendered size, frame rate and bit rates: 720×1280 is accepted by Instagram, Facebook and YouTube Shorts. */
+export const REEL_VIDEO = {
+  width: 720,
+  height: 1280,
+  fps: 30,
+  videoBitrate: 3_000_000,
+  audioBitrate: 128_000,
+  audioSampleRate: 48_000,
+  /** Seconds between key frames. */
+  keyFrameSeconds: 2,
+  /** Cross-fade between scenes (seconds). */
+  fadeSeconds: 0.4,
+} as const
+/** H.264 profiles tried in order (High, Main, Baseline at level 4.0). */
+export const REEL_VIDEO_CODECS = ['avc1.640028', 'avc1.4D4028', 'avc1.42E028'] as const
+/** metadata.kind on media_assets for reel videos. */
+export const REEL_VIDEO_KIND = 'reel_video'
 
 /** One private bucket for all business media; objects live under `<owner_id>/`. */
 export const MEDIA_BUCKET = 'business-media'

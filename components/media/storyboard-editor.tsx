@@ -149,7 +149,7 @@ export function StoryboardEditor({ contentId, initial, hasCopy, editable, busine
               {t('reel.summary', { scenes: scenes.length, seconds: total })}
             </p>
             <p className="mt-1 text-muted-foreground">{t('reel.limits', { min: REEL_DURATION.min, max: REEL_DURATION.max, minScenes: REEL_SCENES.min, maxScenes: REEL_SCENES.max })}</p>
-            <p className="mt-2 rounded-lg bg-muted px-2 py-1 text-xs text-muted-foreground">{t('reel.videoComingSoon')}</p>
+            <p className="mt-2 rounded-lg bg-muted px-2 py-1 text-xs text-muted-foreground">{t('reel.videoBelow')}</p>
           </Card>
           {editable && (
             <>

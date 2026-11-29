@@ -13,7 +13,7 @@ Never mark a future phase complete. Never repeat a completed phase.
 | 6 | Social / WhatsApp / Publishing | **COMPLETED** |
 | 7 | Analytics, Admin & Business Intelligence | **COMPLETED** |
 | 8 | Production Hardening & Launch | **COMPLETED** |
-| 9 | UX Refresh & AI Studio (requested after launch) | **IN PROGRESS** — Stages 1, 2, 3a and 3b completed |
+| 9 | UX Refresh & AI Studio (requested after launch) | **IN PROGRESS** — Stages 1, 2, 3a, 3b and reel video (MP4) completed |
 
 **Product status: PRODUCTION_READY** (code, infrastructure, security, operations). **Roadmap: ALL_PLANNED_PHASES_COMPLETED.** Taking paying customers needs the owner-side launch steps in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#launch-checklist) (Supabase Pro, SMTP + email confirmation, Razorpay live, Meta App Review).
 
@@ -84,12 +84,19 @@ Never mark a future phase complete. Never repeat a completed phase.
 - Migration `20261122085946_autopilot.sql` (settings, posts, secret-gated generator functions, hourly cron); `/api/autopilot/run`
 - Tests: unit +7 (+1 route check), pgTAP 12/12, E2E 3/3 on Premium; fixed: generator route was behind the login redirect
 
+### Reel video (MP4) and Reels / Shorts publishing (completed 2026-11-29)
+- Storyboard page → **Make video**: the owner's phone renders the SAVED storyboard (pictures with a slow zoom, on-screen text in mr/hi/en, shop name, progress bars, cross-fades, saved voiceover) into a 720×1280 H.264 MP4 with WebCodecs + `mp4-muxer` — free, no video service
+- Uploaded straight to `<owner_id>/videos/<content_id>/` with a one-time signed upload link; the server checks the file by content (MP4 boxes: H.264, 9:16, 8–60 s, AAC/Opus/none) and keeps one current VIDEO asset per reel; download, media library, content page
+- Publish: Instagram Reels (`media_type=REELS`, waits for processing, retries with the same container), Facebook Reels (`video_reels` start → upload by URL → finish), YouTube Shorts (`videos.insert` resumable upload); Instagram needs AAC sound (Chrome on phones); YouTube keeps uploads private until Google audits the app
+- Migration `20261129041351_reel_video.sql` (+ recorded fix `20261129041415`): VIDEO asset type, `video/mp4`, 50 MB videos (pictures stay 3.5 MB), MP4 uploads only in `videos/` or `publishing/`
+- Tests: unit +10 (`reel-video.test.ts`), pgTAP `reel_video.test.sql` 11/11 on the live database, E2E `reel-video.spec.ts` (real browser rendering; Free 3/3, Premium Facebook Reel + YouTube Short)
+
 ### Google Business Profile and YouTube setup (in progress, 2026-11-22)
 - Privacy Policy `/privacy` and Terms `/terms` pages (Google Limited Use statement, data deletion) — also for Meta App Review
 - Google Cloud project "Dukaan Sathi": YouTube Data API + Business Profile APIs enabled, OAuth consent screen (Testing) and web client; `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` set in Vercel; verified on production: both Connect buttons reach Google sign-in with the right client, redirect URI, scopes and PKCE
 - Business Profile API access: first application (with Anand Agro Agencies' profile) was declined at once (name/website/profile did not match the applicant). Plan (owner's decision): build everything around Dukaan Sathi — own domain, Dukaan Sathi's own verified Business Profile with that website, support email on the domain, re-apply after 60 days
 - Until approval Google Business Profile shows "Coming soon" (`GBP_API_ACCESS=approved` turns it on); YouTube connection stays available
-- Waiting: API approval; support email for `/privacy` and `/terms` (`SUPPORT_EMAIL`); YouTube publishing needs reel video (MP4) export, not built yet
+- Waiting: API approval; support email for `/privacy` and `/terms` (`SUPPORT_EMAIL`)
 
 ### Next
 - Own domain for Dukaan Sathi (then update site URL, OAuth redirect URIs, Meta/Razorpay URLs, Search Console)

@@ -5,7 +5,7 @@ import { BUSINESS_CATEGORIES } from '@/lib/config/categories'
 import { CONTENT_STATUSES, CONTENT_TYPES } from '@/lib/config/content'
 import { LANGUAGE_CODES } from '@/lib/config/languages'
 import { CONTACT_METHODS, PROMOTIONAL_STYLES, TONES } from '@/lib/config/marketing'
-import { MEDIA_ASSET_TYPES, MEDIA_MIME_TYPES, MEDIA_SOURCE_TYPES, MEDIA_STATUSES, MEDIA_BUCKET, MEDIA_MAX_BYTES } from '@/lib/config/media'
+import { BUCKET_MAX_BYTES, MEDIA_ASSET_TYPES, MEDIA_MIME_TYPES, MEDIA_SOURCE_TYPES, MEDIA_STATUSES, MEDIA_BUCKET, MEDIA_MAX_BYTES, VIDEO_MAX_BYTES, VIDEO_MIME_TYPE } from '@/lib/config/media'
 import { POSTER_LAYOUTS } from '@/lib/config/poster-templates'
 import {
   BILLING_PROVIDERS,
@@ -70,18 +70,26 @@ describe('config matches the database', () => {
   })
 
   it('media asset types, sources, statuses and file types', () => {
-    expect(checkValues('asset_type', 'media_engine')).toEqual([...MEDIA_ASSET_TYPES])
+    // Asset and file types: replaced by named constraints in the reel video migration (latest wins).
+    const latest = (name: string) => [...allMigrations.matchAll(new RegExp(`${name}\\s+check \\(\\w+ in \\(([^)]*)\\)\\)`, 'g'))].at(-1)?.[1] ?? ''
+    expect([...latest('media_assets_asset_type_check').matchAll(/'([^']+)'/g)].map((m) => m[1])).toEqual([...MEDIA_ASSET_TYPES])
+    expect([...latest('media_assets_mime_type_check').matchAll(/'([^']+)'/g)].map((m) => m[1])).toEqual([...MEDIA_MIME_TYPES, VIDEO_MIME_TYPE])
     // Source types: the media migration's column check, extended later by a named constraint (latest wins).
     const sourceTypes = [...allMigrations.matchAll(/media_assets_source_type_check\s+check \(source_type in \(([^)]*)\)\)/g)].at(-1)
     expect(sourceTypes ? [...sourceTypes[1].matchAll(/'([^']+)'/g)].map((m) => m[1]) : checkValues('source_type', 'media_engine')).toEqual([...MEDIA_SOURCE_TYPES])
     expect(checkValues('status', 'media_engine')).toEqual([...MEDIA_STATUSES])
-    expect(checkValues('mime_type', 'media_engine')).toEqual([...MEDIA_MIME_TYPES])
   })
 
   it('storage bucket matches the media config', () => {
     const media = read(migrationFiles.filter((f) => f.includes('media_engine')))
     expect(media).toContain(`values ('${MEDIA_BUCKET}', '${MEDIA_BUCKET}', false, ${MEDIA_MAX_BYTES}, array[${MEDIA_MIME_TYPES.map((m) => `'${m}'`).join(', ')}])`)
     expect(media).toContain(`file_size between 1 and ${MEDIA_MAX_BYTES}`)
+    // Reel videos: larger files (videos only), MP4 allowed, MP4 uploads only into videos/ or publishing/.
+    const video = read(migrationFiles.filter((f) => f.endsWith('_reel_video.sql')))
+    expect(video).toContain(`file_size between 1 and ${VIDEO_MAX_BYTES} and (asset_type = 'VIDEO' or file_size <= ${MEDIA_MAX_BYTES})`)
+    expect(video).toContain(`file_size_limit = ${BUCKET_MAX_BYTES}`)
+    expect(video).toContain(`'${VIDEO_MIME_TYPE}']`)
+    expect(video).toContain("(storage.foldername(name))[2] in ('videos', 'publishing')")
   })
 
   it('every seeded content template has a poster layout (Phase 2 templates are reused)', () => {

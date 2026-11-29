@@ -70,3 +70,11 @@ from public.businesses b join auth.users u on u.id = b.owner_id where u.email = 
 The suite deletes the shop at the end, which also removes this subscription. Without `E2E_PLAN=premium` the
 suite is skipped. `autopilot.spec.ts` works the same way and also needs the app started with
 `AUTOPILOT_TEST_CLOCK=1` (a fixed "now" for the generator; ignored in production).
+
+## Reel video
+
+`reel-video.spec.ts` renders real MP4 files in the test browser (WebCodecs H.264; Chromium on Linux has no AAC
+encoder, so voiced videos carry Opus sound and the Instagram rule is exercised). It needs the app started with
+`VOICE_PROVIDER=mock` and `PUBLISHING_PROVIDER=mock`. Without `E2E_PLAN` it runs on the Free plan (make, remake,
+security, Facebook Reel); with `E2E_PLAN=premium` (temporary subscription as above) it also posts a Facebook Reel
+and a YouTube Short at once and checks that Instagram refuses Opus sound.

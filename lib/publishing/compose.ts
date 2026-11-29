@@ -1,4 +1,4 @@
-import { CHANNEL_RULES, PUBLISHING_LIMITS, canPublishToday, type Channel } from '@/lib/config/publishing'
+import { CHANNEL_RULES, PUBLISHING_LIMITS, acceptsVideo, needsVideo, type Channel } from '@/lib/config/publishing'
 import { ownerFactLines } from '@/lib/content/owner-facts'
 import type { MessageKey } from '@/lib/i18n'
 import type { AIContentResponse } from '@/services/ai/types'
@@ -46,6 +46,10 @@ export interface MediaInfo {
   width: number
   height: number
   mimeType: string
+  /** 'video' = the reel's MP4 (default: a picture). */
+  kind?: 'image' | 'video'
+  /** Video sound codec as found in the file ('mp4a' = AAC, 'Opus'), null = silent. */
+  audioCodec?: string | null
 }
 
 export interface PublishDraft {
@@ -69,9 +73,18 @@ export function validateDraft(draft: PublishDraft): ValidationIssue[] {
   const caption = draft.caption.trim()
   const now = draft.now ?? new Date()
 
-  if (!canPublishToday(draft.channel)) {
+  const video = draft.media?.kind === 'video'
+  if (needsVideo(draft.channel) && !video) {
     issues.push({ key: 'publishing.validation.needsVideo' })
     return issues
+  }
+  if (video && !acceptsVideo(draft.channel)) {
+    issues.push({ key: 'publishing.validation.noVideo' })
+    return issues
+  }
+  // Instagram accepts AAC sound only (a video made in a browser without an AAC encoder has Opus sound).
+  if (video && draft.channel === 'INSTAGRAM' && draft.media?.audioCodec && draft.media.audioCodec !== 'mp4a') {
+    issues.push({ key: 'publishing.validation.instagramSound' })
   }
 
   if (rules.media === 'template') {
@@ -98,7 +111,7 @@ export function validateDraft(draft: PublishDraft): ValidationIssue[] {
     if (rules.media === 'image' && !draft.media) issues.push({ key: 'publishing.validation.needsImage' })
   }
 
-  if (draft.media && rules.aspect) {
+  if (draft.media && !video && rules.aspect) {
     const ratio = draft.media.width / draft.media.height
     if (ratio < rules.aspect.min - 0.005 || ratio > rules.aspect.max + 0.005) issues.push({ key: 'publishing.validation.aspect' })
   }

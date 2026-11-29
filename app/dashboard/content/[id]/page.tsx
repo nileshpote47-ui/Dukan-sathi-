@@ -167,9 +167,13 @@ export default async function ContentDetailPage({ params, searchParams }: PagePr
                 {media.map((asset) => (
                   <li key={asset.id}>
                     <Link href={`/dashboard/media/${asset.id}`} className="block aspect-square overflow-hidden rounded-lg border bg-muted">
-                      {asset.url && (
-                        // eslint-disable-next-line @next/next/no-img-element -- private signed URL, not optimisable
-                        <img src={asset.url} alt={t(asset.asset_type === 'POSTER' ? 'media.type.POSTER' : 'media.type.IMAGE')} loading="lazy" className="size-full object-cover" />
+                      {asset.url && asset.asset_type === 'VIDEO' ? (
+                        <video src={`${asset.url}#t=0.5`} muted playsInline preload="metadata" aria-label={t('media.type.VIDEO')} className="size-full object-cover" />
+                      ) : (
+                        asset.url && (
+                          // eslint-disable-next-line @next/next/no-img-element -- private signed URL, not optimisable
+                          <img src={asset.url} alt={t(asset.asset_type === 'POSTER' ? 'media.type.POSTER' : 'media.type.IMAGE')} loading="lazy" className="size-full object-cover" />
+                        )
                       )}
                     </Link>
                   </li>

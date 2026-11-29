@@ -11,7 +11,7 @@ import { Card, CardTitle } from '@/components/ui/card'
 import { FormField } from '@/components/ui/form-field'
 import { Checkbox, Input, Radio, Select, Textarea } from '@/components/ui/input'
 import { useToast } from '@/components/ui/toast'
-import { CHANNEL_RULES, PUBLISHING_LIMITS, canPublishToday, type Channel } from '@/lib/config/publishing'
+import { CHANNEL_RULES, PUBLISHING_LIMITS, needsVideo, type Channel } from '@/lib/config/publishing'
 import type { MessageKey } from '@/lib/i18n'
 import { useI18n } from '@/lib/i18n/provider'
 import { countHashtags, fillTemplate, validateDraft } from '@/lib/publishing/compose'
@@ -36,6 +36,10 @@ interface MediaOption {
   height: number
   mimeType: string
   type: string
+  /** 'video' = the reel's MP4 (published as a Reel / Short). */
+  kind: 'image' | 'video'
+  /** Video sound codec found in the file ('mp4a' = AAC), null = silent or a picture. */
+  audioCodec: string | null
 }
 
 interface Props {
@@ -59,7 +63,8 @@ export function PublishForm(props: Props) {
   const toast = useToast()
   const router = useRouter()
   const { accounts, media, contacts, maxAccounts } = props
-  const firstUsable = accounts.find((a) => a.inPlan && canPublishToday(a.channel))
+  const hasVideo = media.some((m) => m.kind === 'video')
+  const firstUsable = accounts.find((a) => a.inPlan && (hasVideo || !needsVideo(a.channel)))
   // One-account plans start with the first account ticked; with several allowed the owner picks each one,
   // so a post never goes to an account they did not choose.
   const [accountIds, setAccountIds] = useState<string[]>(firstUsable && maxAccounts === 1 ? [firstUsable.id] : [])
@@ -81,7 +86,8 @@ export function PublishForm(props: Props) {
   }
 
   const [captions, setCaptions] = useState(props.captions)
-  const [mediaId, setMediaId] = useState<string | null>(media[0]?.id ?? null)
+  // A reel starts with its video chosen; other content with its newest picture.
+  const [mediaId, setMediaId] = useState<string | null>((media.find((m) => m.kind === 'video') ?? media[0])?.id ?? null)
   const [mode, setMode] = useState<'now' | 'schedule'>(props.defaultSchedule ? 'schedule' : 'now')
   const [when, setWhen] = useState(props.defaultSchedule)
   const [confirm, setConfirm] = useState(false)
@@ -131,7 +137,10 @@ export function PublishForm(props: Props) {
       validateDraft({
         channel: a.channel,
         caption: a.channel === 'WHATSAPP' ? '' : captions[a.channel],
-        media: (a.channel !== 'WHATSAPP' || template?.imageHeader) && selectedMedia ? { width: selectedMedia.width, height: selectedMedia.height, mimeType: selectedMedia.mimeType } : null,
+        media:
+          (a.channel !== 'WHATSAPP' || template?.imageHeader) && selectedMedia
+            ? { width: selectedMedia.width, height: selectedMedia.height, mimeType: selectedMedia.mimeType, kind: selectedMedia.kind, audioCodec: selectedMedia.audioCodec }
+            : null,
         scheduledFor: mode === 'schedule' ? (scheduledIso ? new Date(scheduledIso) : new Date(NaN)) : null,
         whatsapp:
           a.channel === 'WHATSAPP'
@@ -193,7 +202,15 @@ export function PublishForm(props: Props) {
     )
   }
 
-  const shownIssues = submitted ? issues : issues.filter((i) => i.key === 'publishing.validation.needsVideo' || i.key === 'publishing.validation.aspect' || i.key === 'publishing.validation.captionTooLong')
+  const liveIssues: MessageKey[] = [
+    'publishing.validation.needsVideo',
+    'publishing.validation.noVideo',
+    'publishing.validation.instagramSound',
+    'publishing.validation.aspect',
+    'publishing.validation.captionTooLong',
+  ]
+  const shownIssues = submitted ? issues : issues.filter((i) => liveIssues.includes(i.key))
+  const videoChosen = selectedMedia?.kind === 'video'
   const accountNames = selected.map((a) => `${t(`publishing.channel.${a.channel}` as MessageKey)} (${a.name})`).join(', ')
 
   return (
@@ -205,7 +222,7 @@ export function PublishForm(props: Props) {
             <p className="mb-3 text-sm text-muted-foreground">{t('publishing.form.accountsLimit', { n: maxAccounts, plan: props.planName })}</p>
             <div className="flex flex-col gap-2">
               {accounts.map((a) => {
-                const usable = a.inPlan && canPublishToday(a.channel)
+                const usable = a.inPlan
                 const on = accountIds.includes(a.id)
                 const blocked = !on && atLimit && maxAccounts > 1
                 return (
@@ -218,7 +235,7 @@ export function PublishForm(props: Props) {
                       <ChannelLabel channel={a.channel} t={t} />
                       <span className="text-sm break-words text-muted-foreground">
                         {a.name}
-                        {!a.inPlan ? ` · ${t('publishing.form.notInPlan')}` : !usable && ` · ${t('publishing.form.needsVideo')}`}
+                        {!a.inPlan ? ` · ${t('publishing.form.notInPlan')}` : needsVideo(a.channel) && !hasVideo && ` · ${t('publishing.form.needsVideo')}`}
                       </span>
                     </span>
                   </label>
@@ -329,7 +346,7 @@ export function PublishForm(props: Props) {
         {selected.length > 0 && usesMedia && (
           <Card>
             <fieldset>
-              <legend className="mb-3 text-base font-semibold">{t('publishing.form.picture')}</legend>
+              <legend className="mb-3 text-base font-semibold">{t(hasVideo ? 'publishing.form.pictureOrVideo' : 'publishing.form.picture')}</legend>
               {!media.length ? (
                 <div className="flex flex-col items-start gap-2 text-sm">
                   <p className="text-muted-foreground">{t('publishing.form.noMedia')}</p>
@@ -342,8 +359,15 @@ export function PublishForm(props: Props) {
                   {media.map((m) => (
                     <label key={m.id} className={cn('relative cursor-pointer overflow-hidden rounded-xl border-2', m.id === mediaId ? 'border-primary' : 'border-transparent')}>
                       <Radio name="media" className="sr-only" checked={m.id === mediaId} onChange={() => setMediaId(m.id)} aria-label={`${m.type} ${m.width}×${m.height}`} />
-                      {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL */}
-                      <img src={m.url} alt="" loading="lazy" className="h-28 w-full bg-muted object-contain" />
+                      {m.kind === 'video' ? (
+                        <>
+                          <video src={`${m.url}#t=0.5`} muted playsInline preload="metadata" className="h-28 w-full bg-black object-contain" />
+                          <span className="absolute top-1 left-1 rounded-md bg-black/70 px-1.5 py-0.5 text-xs font-medium text-white">{t('publishing.form.videoBadge')}</span>
+                        </>
+                      ) : (
+                        // eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL
+                        <img src={m.url} alt="" loading="lazy" className="h-28 w-full bg-muted object-contain" />
+                      )}
                     </label>
                   ))}
                   {pictureOptional && (
@@ -395,10 +419,14 @@ export function PublishForm(props: Props) {
                   </div>
                 )}
                 <div className={cn(channel === 'WHATSAPP' && 'max-w-[85%] overflow-hidden rounded-xl bg-card shadow-sm')}>
-                  {(channel !== 'WHATSAPP' || template?.imageHeader) && selectedMedia && (
-                    // eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL
-                    <img src={selectedMedia.url} alt="" className="w-full bg-muted" />
-                  )}
+                  {(channel !== 'WHATSAPP' || template?.imageHeader) &&
+                    selectedMedia &&
+                    (selectedMedia.kind === 'video' ? (
+                      <video src={selectedMedia.url} controls muted playsInline preload="metadata" className="mx-auto aspect-[9/16] max-h-96 bg-black" />
+                    ) : (
+                      // eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL
+                      <img src={selectedMedia.url} alt="" className="w-full bg-muted" />
+                    ))}
                   <p className="p-3 text-sm break-words whitespace-pre-line">
                     {channel === 'WHATSAPP' ? (template ? fillTemplate(template.bodyText, params) : '…') : captions[channel] || '…'}
                   </p>
@@ -432,6 +460,7 @@ export function PublishForm(props: Props) {
               })}
             </ul>
           )}
+          {videoChosen && selected.some((a) => a.channel === 'YOUTUBE') && <p className="rounded-xl bg-muted p-3 text-sm">{t('publishing.form.youtubePrivate')}</p>}
           {alreadyPublished && (
             <div className="rounded-xl bg-accent-soft p-3 text-sm">
               <p>{t('publishing.form.alreadyPublished')}</p>

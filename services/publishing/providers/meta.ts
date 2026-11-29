@@ -175,7 +175,9 @@ export class MetaConnector implements Connector {
     throw new PublishingProviderError(mapped.code, mapped.message, mapped.accountStatus ?? null, opts.allowRetry ? (mapped.retryInSeconds ?? null) : null)
   }
 
-  private async publishFacebook({ target, credentials, caption, mediaUrl }: PublishRequest): Promise<PublishResult> {
+  private async publishFacebook(request: PublishRequest): Promise<PublishResult> {
+    const { target, credentials, caption, mediaUrl } = request
+    if (request.mediaKind === 'video' && mediaUrl) return this.publishFacebookReel(request)
     const token = credentials.accessToken
     if (mediaUrl) {
       const res = await this.graph<{ id?: string; post_id?: string }>(`${target.externalId}/photos`, token, {
@@ -192,15 +194,69 @@ export class MetaConnector implements Connector {
     return { ok: true, externalId: res.data!.id!, externalUrl: `https://www.facebook.com/${res.data!.id}` }
   }
 
+  /**
+   * Facebook Reels (Pages API › Reels Publishing): start an upload session, let Meta fetch the MP4 from our signed
+   * URL (rupload "file_url"), then finish with video_state=PUBLISHED. The video id is kept as providerRef so a
+   * retry never uploads or publishes the same reel twice.
+   */
+  private async publishFacebookReel({ target, credentials, caption, mediaUrl, previousRef }: PublishRequest): Promise<PublishResult> {
+    const token = credentials.accessToken
+    let videoId: string | null = null
+    if (previousRef) {
+      const prior = await this.graph<{ status?: { uploading_phase?: { status?: string }; publishing_phase?: { status?: string } } }>(previousRef, token, { params: { fields: 'status' } })
+      if (prior.ok && prior.data?.status?.publishing_phase?.status === 'complete') {
+        return { ok: true, externalId: previousRef, externalUrl: `https://www.facebook.com/reel/${previousRef}`, providerRef: previousRef, metadata: { format: 'reel', note: 'published by an earlier attempt' } }
+      }
+      if (prior.ok && prior.data?.status?.uploading_phase?.status === 'complete') videoId = previousRef
+    }
+
+    if (!videoId) {
+      const start = await this.graph<{ video_id?: string }>(`${target.externalId}/video_reels`, token, { method: 'POST', params: { upload_phase: 'start' } })
+      // Starting an upload publishes nothing, so temporary errors may be retried.
+      if (!start.ok || !start.data?.video_id) this.fail(start.data, start.status, { allowRetry: true })
+      videoId = start.data!.video_id!
+      const upload = await requestJson<{ success?: boolean }>(`https://rupload.facebook.com/video-upload/${META_GRAPH_VERSION}/${videoId}`, {
+        method: 'POST',
+        headers: { Authorization: `OAuth ${token}`, file_url: mediaUrl! },
+        timeoutMs: 60_000,
+      })
+      if (!upload.ok || !upload.data?.success) {
+        const mapped = mapGraphError(graphError(upload.data), upload.status)
+        // Nothing is published yet: a retry starts a new upload.
+        return { ok: false, ...mapped, code: mapped.code === 'UNKNOWN_ERROR' ? 'INVALID_MEDIA' : mapped.code }
+      }
+    }
+
+    let finish
+    try {
+      finish = await this.graph<{ success?: boolean }>(`${target.externalId}/video_reels`, token, {
+        method: 'POST',
+        params: { upload_phase: 'finish', video_id: videoId, video_state: 'PUBLISHED', description: caption },
+      })
+    } catch (error) {
+      if (error instanceof HttpTimeoutError) {
+        return { ok: false, code: 'UNKNOWN_ERROR', message: 'Timed out publishing the reel on Facebook. Check the Page before retrying.', providerRef: videoId, retryInSeconds: null }
+      }
+      throw error
+    }
+    if (!finish.ok || !finish.data?.success) {
+      const mapped = mapGraphError(graphError(finish.data), finish.status)
+      return { ok: false, ...mapped, providerRef: videoId }
+    }
+    return { ok: true, externalId: videoId, externalUrl: `https://www.facebook.com/reel/${videoId}`, providerRef: videoId, metadata: { format: 'reel' } }
+  }
+
   private async containerStatus(containerId: string, token: string) {
     const res = await this.graph<{ status_code?: string }>(containerId, token, { params: { fields: 'status_code' } })
     return res.ok ? (res.data?.status_code ?? null) : null
   }
 
-  private async publishInstagram({ target, credentials, caption, mediaUrl, previousRef }: PublishRequest): Promise<PublishResult> {
+  private async publishInstagram({ target, credentials, caption, mediaUrl, mediaKind, previousRef }: PublishRequest): Promise<PublishResult> {
     const token = credentials.accessToken
     if (!mediaUrl) throw new PublishingProviderError('INVALID_MEDIA', 'Instagram posts need a picture')
+    const video = mediaKind === 'video'
     let containerId: string | null = null
+    let processing = false
 
     // A retry first checks the earlier container, so a post is never published twice.
     if (previousRef) {
@@ -209,24 +265,40 @@ export class MetaConnector implements Connector {
         return { ok: true, externalId: previousRef, externalUrl: null, providerRef: previousRef, metadata: { note: 'published by an earlier attempt' } }
       }
       if (status === 'FINISHED') containerId = previousRef
+      // A reel still being processed by Instagram: keep waiting for the same container.
+      if (status === 'IN_PROGRESS' && video) {
+        containerId = previousRef
+        processing = true
+      }
     }
 
     if (!containerId) {
       const created = await this.graph<{ id?: string }>(`${target.externalId}/media`, token, {
         method: 'POST',
-        params: { image_url: mediaUrl, caption },
+        // Reels: Instagram downloads the MP4 from our signed URL; share_to_feed also shows it on the profile grid.
+        params: video ? { media_type: 'REELS', video_url: mediaUrl, caption, share_to_feed: 'true' } : { image_url: mediaUrl, caption },
       })
       // Creating a container publishes nothing, so temporary errors may be retried.
       if (!created.ok || !created.data?.id) this.fail(created.data, created.status, { allowRetry: true })
       containerId = created.data!.id!
-      // Images are usually ready at once; check briefly (docs: poll status_code, at most once a minute for videos).
-      for (let i = 0; i < 3; i++) {
-        const status = await this.containerStatus(containerId, token)
-        if (status === 'FINISHED' || status === null) break
+      processing = true
+    }
+
+    if (processing) {
+      // Pictures are usually ready at once; reels take a while (poll about every 5 s for ~50 s, then let the
+      // scheduler try again in a minute with the same container).
+      const tries = video ? 10 : 3
+      let status: string | null = null
+      for (let i = 0; i < tries; i++) {
+        status = await this.containerStatus(containerId, token)
+        if (status === 'FINISHED' || (status === null && !video)) break
         if (status === 'ERROR' || status === 'EXPIRED') {
-          throw new PublishingProviderError('INVALID_MEDIA', `Instagram could not process the picture (${status})`)
+          throw new PublishingProviderError('INVALID_MEDIA', `Instagram could not process the ${video ? 'video' : 'picture'} (${status})`)
         }
-        await new Promise((r) => setTimeout(r, 2000))
+        await new Promise((r) => setTimeout(r, video ? 5000 : 2000))
+      }
+      if (video && status !== 'FINISHED') {
+        return { ok: false, code: 'PROVIDER_ERROR', message: 'Instagram is still processing the reel; trying again shortly', retryInSeconds: 60, providerRef: containerId }
       }
     }
 
@@ -249,7 +321,7 @@ export class MetaConnector implements Connector {
     }
     const mediaId = published.data.id
     const link = await this.graph<{ permalink?: string }>(mediaId, token, { params: { fields: 'permalink' } }).catch(() => null)
-    return { ok: true, externalId: mediaId, externalUrl: link?.data?.permalink ?? null, providerRef: containerId }
+    return { ok: true, externalId: mediaId, externalUrl: link?.data?.permalink ?? null, providerRef: containerId, ...(video ? { metadata: { format: 'reel' } } : {}) }
   }
 }
 
