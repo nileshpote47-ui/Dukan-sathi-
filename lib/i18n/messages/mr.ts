@@ -613,4 +613,10 @@ export const mr: Partial<Messages> = {
   'publishing.validation.noVideo': "या चॅनेलवर video टाकता येत नाही. त्याऐवजी चित्र निवडा.",
   'publishing.validation.instagramSound': "Instagram या video चा आवाज वापरू शकत नाही. फोनवरच्या Chrome मध्ये video पुन्हा बनवा, किंवा Instagram सोडून इतरत्र टाका.",
   'reel.videoBelow': "Storyboard save करा, मग खाली MP4 video बनवा.",
+  'autopilot.includeReel': "दर आठवड्याला एक reel",
+  'autopilot.includeReelHint': "आठवड्याच्या posts पैकी एक छोटी reel असेल (AI script आणि scenes). तुम्ही मंजूर केलं की तुमचा फोन video बनवतो आणि ती Reel म्हणून post होते.",
+  'autopilot.reelBadge': "Reel",
+  'autopilot.reelHint': "मंजूर दाबलं की या फोनवर video बनेल (पान उघडं ठेवा) आणि Reel म्हणून schedule होईल. आधी तुमचा आवाज जोडायचा असेल तर बदला दाबा.",
+  'autopilot.reelVideoReady': "Video तयार आहे. मंजूर दाबलं की Reel म्हणून schedule होईल.",
+  'autopilot.error.noVideo': "आधी reel चा video बनवा, मग मंजूर करा.",
 }

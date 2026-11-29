@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { plannedSlots, weekIdeas, weekStartOf } from '@/lib/autopilot/plan'
+import { plannedSlots, reelSlot, weekIdeas, weekStartOf } from '@/lib/autopilot/plan'
+import { defaultCaption } from '@/lib/publishing/compose'
 import { AUTOPILOT_CHANNELS, AUTOPILOT_TIMES } from '@/lib/config/autopilot'
 import { en } from '@/lib/i18n/messages/en'
 import { hi } from '@/lib/i18n/messages/hi'
@@ -50,6 +51,35 @@ describe('Autopilot week planning', () => {
     expect(festival.brief).toContain('दिवाळी')
     expect(festival.type).toBe('OFFER')
     expect(ideaText({ kind: 'category', group: 'food', n: 1, type: 'REEL' }, 'en').type).toBe('POST')
+  })
+})
+
+describe('Autopilot reels', () => {
+  it('one of the week\'s posts is the reel: an everyday shop idea from the third post on, never when turned off', () => {
+    const plain = weekIdeas('2027-06-07', 'mobile', 5) // no festival that week
+    expect(reelSlot(plain, true)).toBe(2)
+    expect(reelSlot(plain, false)).toBe(-1)
+    expect(reelSlot(plain.slice(0, 1), true)).toBe(-1)
+    const festive = weekIdeas('2026-12-28', 'grocery', 5) // New Year first
+    expect(festive[reelSlot(festive, true)].kind).toBe('category')
+    // Only festival ideas left from the third post: the last post becomes the reel.
+    const allFestival = Array.from({ length: 4 }, () => ({ kind: 'festival', slug: 'diwali', type: 'OFFER', date: '2027-10-29' }) as const)
+    expect(reelSlot([...allFestival], true)).toBe(3)
+  })
+
+  it('a reel caption uses the hook and the script', () => {
+    const caption = defaultCaption('INSTAGRAM', { title: 'Reel', product_name: null, offer_text: null, price: null, description: null, call_to_action: null } as never, {
+      reel_hook: 'Fresh cashews are here!',
+      reel_script: 'Come to Shree Ganesh Kirana today.',
+      call_to_action: 'Visit today',
+      hashtags: ['#Shirur'],
+    } as never)
+    expect(caption).toBe('Fresh cashews are here!\n\nCome to Shree Ganesh Kirana today.\n\nVisit today\n\n#Shirur')
+  })
+
+  it('the reel setting defaults to on', () => {
+    expect(autopilotSettingsSchema.parse({ enabled: true, accountIds: [], postTime: '10:00' }).includeReel).toBe(true)
+    expect(autopilotSettingsSchema.parse({ enabled: true, accountIds: [], postTime: '10:00', includeReel: false }).includeReel).toBe(false)
   })
 })
 

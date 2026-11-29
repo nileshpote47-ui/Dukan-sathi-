@@ -1432,6 +1432,12 @@ export const en = {
   'publishing.form.youtubePrivate': "YouTube keeps videos uploaded by new apps private until Google approves the app. You can make it public in YouTube Studio.",
   'publishing.validation.noVideo': "This channel cannot post videos. Choose a picture instead.",
   'publishing.validation.instagramSound': "Instagram cannot use this video's sound. Make the video again in Chrome on your phone, or post it without Instagram.",
+  'autopilot.includeReel': "Include a reel each week",
+  'autopilot.includeReelHint': "One of the week's posts is a short reel (AI script and scenes). When you approve it, your phone makes the video and it is posted as a Reel.",
+  'autopilot.reelBadge': "Reel",
+  'autopilot.reelHint': "Approve makes the video on this phone (keep the page open), then schedules it as a Reel. To add your voice first, tap Change.",
+  'autopilot.reelVideoReady': "The video is ready. Approve schedules it as a Reel.",
+  'autopilot.error.noVideo': "Make the reel video first, then approve.",
 } as const
 
 export type MessageKey = keyof typeof en

@@ -9,7 +9,8 @@ import { istDateKey } from '@/lib/utils/datetime'
 import { generateMarketingContent } from '@/services/ai/service'
 import { serverSecret } from '@/services/publishing/env'
 import type { Json, Tables } from '@/types/database'
-import { plannedSlots, weekIdeas, weekStartOf, type AutopilotIdea } from './plan'
+import { buildStoryboard, hasReelCopy } from '@/lib/media/storyboard'
+import { plannedSlots, reelSlot, weekIdeas, weekStartOf, type AutopilotIdea } from './plan'
 
 /*
  * The weekly Autopilot generator (owner-approved exception to "AI only on an explicit tap": it runs only for
@@ -29,6 +30,7 @@ type DueRow = {
   owner_offers: string | null
   posts_per_week: number
   post_time: string
+  include_reel: boolean
 }
 
 /** Title and the sentence the AI works from, in the shop's content language. */
@@ -44,7 +46,7 @@ export function ideaText(idea: AutopilotIdea, language: LanguageCode): { title: 
   return { title: t(`${base}.title` as MessageKey).slice(0, 120), brief: t(`${base}.brief` as MessageKey), type }
 }
 
-export async function runAutopilot(now = new Date()): Promise<{ businesses: number; posts: number }> {
+export async function runAutopilot(now = new Date(), options?: { onlyBusinessId: string | null }): Promise<{ businesses: number; posts: number }> {
   const secret = serverSecret()
   if (!secret) return { businesses: 0, posts: 0 }
   const started = Date.now()
@@ -58,7 +60,9 @@ export async function runAutopilot(now = new Date()): Promise<{ businesses: numb
 
   let businesses = 0
   let total = 0
-  for (const row of (data ?? []) as DueRow[]) {
+  // Test mode: only the one test shop (never real shops sharing the database).
+  const due = ((data ?? []) as DueRow[]).filter((row) => !options || row.business_id === options.onlyBusinessId)
+  for (const row of due) {
     if (Date.now() - started > RUN_BUDGET_MS) break // the next hourly run continues
     const business = row.business as unknown as Tables<'businesses'>
     const slots = plannedSlots(weekStart, row.post_time, row.posts_per_week, now)
@@ -84,20 +88,28 @@ export async function runAutopilot(now = new Date()): Promise<{ businesses: numb
     const context = buildMarketingContext(business, { preferred_language: row.preferred_language ?? DEFAULT_LANGUAGE })
     const ideas = weekIdeas(weekStart, exampleGroupFor(business.business_category), ids.length)
     const offers = row.owner_offers?.trim() || null
+    // One post of the week can be a reel: AI reel script + a storyboard built from it (no picture AI).
+    const reelAt = reelSlot(ideas, row.include_reel)
 
     const posts: Record<string, unknown>[] = []
     const used: string[] = []
     for (let i = 0; i < ids.length; i++) {
       const idea = ideas[i]
       const text = ideaText(idea, language)
+      const type = i === reelAt ? 'REEL' : text.type
       try {
-        const request = buildAIContentRequest(context, { content_type: text.type, title: text.title, description: text.brief, offer_text: offers, language })
+        const request = buildAIContentRequest(context, { content_type: type, title: text.title, description: text.brief, offer_text: offers, language })
         const result = await generateMarketingContent(request)
+        let storyboard = null
+        if (type === 'REEL') {
+          if (!hasReelCopy(result.content)) throw new Error('reel copy missing')
+          storyboard = buildStoryboard({ title: text.title, language, productName: null, businessName: business.business_name, copy: result.content })
+        }
         posts.push({
           slot: i + 1,
           planned_for: slots[i],
           title: text.title,
-          content_type: text.type,
+          content_type: type,
           language,
           description: text.brief,
           offer_text: offers ?? '',
@@ -105,6 +117,7 @@ export async function runAutopilot(now = new Date()): Promise<{ businesses: numb
           ai_provider: result.provider,
           ai_model: result.model,
           idea,
+          ...(storyboard ? { storyboard } : {}),
         })
         used.push(ids[i])
       } catch {

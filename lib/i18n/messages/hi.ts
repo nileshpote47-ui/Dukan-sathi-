@@ -613,4 +613,10 @@ export const hi: Partial<Messages> = {
   'publishing.validation.noVideo': "इस चैनल पर वीडियो नहीं डाल सकते। इसकी जगह तस्वीर चुनें।",
   'publishing.validation.instagramSound': "Instagram इस वीडियो की आवाज़ इस्तेमाल नहीं कर सकता। फोन के Chrome में वीडियो फिर से बनाएं, या Instagram छोड़कर डालें।",
   'reel.videoBelow': "स्टोरीबोर्ड सेव करें, फिर नीचे MP4 वीडियो बनाएं।",
+  'autopilot.includeReel': "हर हफ्ते एक रील",
+  'autopilot.includeReelHint': "हफ्ते की पोस्ट में से एक छोटी रील होगी (AI स्क्रिप्ट और सीन)। आप मंज़ूर करेंगे तो आपका फोन वीडियो बनाएगा और वह Reel के रूप में पोस्ट होगी।",
+  'autopilot.reelBadge': "रील",
+  'autopilot.reelHint': "मंज़ूर दबाने पर इस फोन पर वीडियो बनेगा (पेज खुला रखें) और Reel के रूप में शेड्यूल होगा। पहले अपनी आवाज़ जोड़नी हो तो बदलें दबाएं।",
+  'autopilot.reelVideoReady': "वीडियो तैयार है। मंज़ूर दबाने पर Reel के रूप में शेड्यूल होगा।",
+  'autopilot.error.noVideo': "पहले रील का वीडियो बनाएं, फिर मंज़ूर करें।",
 }

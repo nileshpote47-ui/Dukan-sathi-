@@ -49,3 +49,14 @@ export function weekIdeas(weekStart: string, group: ExampleGroup, count: number)
   // More posts than ideas: repeat the category ideas (each post still gets its own AI copy).
   return Array.from({ length: count }, (_, i) => ideas[i % ideas.length])
 }
+
+/**
+ * Which of the week's posts becomes the reel (owner's choice "include a reel"): the first everyday shop idea from
+ * the third post on (festival posts stay posters), else the last post; -1 = no reel. Needs at least 2 posts.
+ */
+export function reelSlot(ideas: AutopilotIdea[], include: boolean): number {
+  if (!include || ideas.length < 2) return -1
+  const start = Math.min(2, ideas.length - 1)
+  for (let i = start; i < ideas.length; i++) if (ideas[i].kind === 'category') return i
+  return ideas.length - 1
+}

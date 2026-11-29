@@ -26,7 +26,8 @@ export function defaultCaption(channel: Channel, item: ContentForCaption, copy: 
   if (copy) {
     // The owner's product, offer and price always appear exactly as typed: added after the AI
     // text only when the AI did not already include them (nothing duplicated, nothing invented).
-    const aiText = [clean(copy.headline), clean(copy.primary_text), clean(copy.short_text)].filter(Boolean)
+    // Reels: the hook and the short script are the caption's text.
+    const aiText = [clean(copy.headline), clean(copy.primary_text), clean(copy.short_text), clean(copy.reel_hook), clean(copy.reel_script)].filter(Boolean)
     const facts = ownerFactLines(item, aiText.join('\n')).join('\n')
     parts = [...aiText, facts, clean(copy.call_to_action) || clean(item.call_to_action)]
   } else {

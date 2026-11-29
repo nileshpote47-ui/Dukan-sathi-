@@ -13,7 +13,7 @@ Never mark a future phase complete. Never repeat a completed phase.
 | 6 | Social / WhatsApp / Publishing | **COMPLETED** |
 | 7 | Analytics, Admin & Business Intelligence | **COMPLETED** |
 | 8 | Production Hardening & Launch | **COMPLETED** |
-| 9 | UX Refresh & AI Studio (requested after launch) | **IN PROGRESS** — Stages 1, 2, 3a, 3b and reel video (MP4) completed |
+| 9 | UX Refresh & AI Studio (requested after launch) | **IN PROGRESS** — Stages 1, 2, 3a, 3b, reel video (MP4) and Autopilot reels completed |
 
 **Product status: PRODUCTION_READY** (code, infrastructure, security, operations). **Roadmap: ALL_PLANNED_PHASES_COMPLETED.** Taking paying customers needs the owner-side launch steps in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#launch-checklist) (Supabase Pro, SMTP + email confirmation, Razorpay live, Meta App Review).
 
@@ -90,6 +90,12 @@ Never mark a future phase complete. Never repeat a completed phase.
 - Publish: Instagram Reels (`media_type=REELS`, waits for processing, retries with the same container), Facebook Reels (`video_reels` start → upload by URL → finish), YouTube Shorts (`videos.insert` resumable upload); Instagram needs AAC sound (Chrome on phones); YouTube keeps uploads private until Google audits the app
 - Migration `20261129041351_reel_video.sql` (+ recorded fix `20261129041415`): VIDEO asset type, `video/mp4`, 50 MB videos (pictures stay 3.5 MB), MP4 uploads only in `videos/` or `publishing/`
 - Tests: unit +10 (`reel-video.test.ts`), pgTAP `reel_video.test.sql` 11/11 on the live database, E2E `reel-video.spec.ts` (real browser rendering; Free 3/3, Premium Facebook Reel + YouTube Short)
+
+### Autopilot reels (completed 2026-11-30)
+- Premium Autopilot: one of the week's 5 posts is a reel (owner's setting "Include a reel each week", default on): AI reel script + a storyboard built from it; on **Approve** the owner's phone makes the MP4 (with the voiceover if the owner added one) and it is scheduled as a Reel on Facebook + Instagram; nothing is published without the tap
+- Migration `20261129183008_autopilot_reels.sql` (`include_reel`, `autopilot_due` returns it, `autopilot_save` stores a reel's storyboard); reel captions now use the hook and script
+- Safety fix: a local test server shares the database, and its generator run prepared 5 mock posts for a real Premium shop; those rows were removed and the 5 credits released at once, and test mode now prepares ONLY the test shop
+- Tests: unit +3, pgTAP `autopilot_reels.test.sql` 5/5 (live, rolled back), E2E `autopilot.spec.ts` 3/3 on Premium (reel approved → video made → Facebook + Instagram Reel jobs)
 
 ### Google Business Profile and YouTube setup (in progress, 2026-11-22)
 - Privacy Policy `/privacy` and Terms `/terms` pages (Google Limited Use statement, data deletion) — also for Meta App Review

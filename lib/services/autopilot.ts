@@ -35,6 +35,7 @@ export async function saveAutopilotSettings(input: AutopilotSettingsInput): Prom
       account_ids: input.accountIds,
       post_time: input.postTime,
       owner_offers: input.ownerOffers || null,
+      include_reel: input.includeReel,
     },
     { onConflict: 'business_id' },
   )

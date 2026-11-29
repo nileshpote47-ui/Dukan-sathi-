@@ -86,6 +86,7 @@ export type Database = {
           business_id: string
           created_at: string
           enabled: boolean
+          include_reel: boolean
           last_run_at: string | null
           last_run_week: string | null
           owner_id: string
@@ -98,6 +99,7 @@ export type Database = {
           business_id: string
           created_at?: string
           enabled?: boolean
+          include_reel?: boolean
           last_run_at?: string | null
           last_run_week?: string | null
           owner_id?: string
@@ -110,6 +112,7 @@ export type Database = {
           business_id?: string
           created_at?: string
           enabled?: boolean
+          include_reel?: boolean
           last_run_at?: string | null
           last_run_week?: string | null
           owner_id?: string
@@ -1220,6 +1223,7 @@ export type Database = {
           owner_id: string
           owner_offers: string
           post_time: string
+          include_reel: boolean
           posts_per_week: number
           preferred_language: string
         }[]

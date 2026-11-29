@@ -8,7 +8,7 @@ import { apiClientFor, cleanupBusinesses, hasTestUsers, login, resetBusiness, tr
  * The generator is called the way the scheduler calls it, with a fixed "now" (next Monday 06:00 India time) so a
  * whole week is planned.
  */
-test.describe.configure({ mode: 'serial', timeout: 180_000 })
+test.describe.configure({ mode: 'serial', timeout: 240_000 })
 const serverSecret = process.env.PUBLISHING_SERVER_SECRET ?? ''
 test.skip(!hasTestUsers || !serverSecret, 'Set E2E_USER_* and PUBLISHING_SERVER_SECRET (see tests/e2e/README.md)')
 test.skip(process.env.E2E_PLAN !== 'premium', 'Needs a temporary Premium subscription for user A (E2E_PLAN=premium, see README)')
@@ -35,7 +35,8 @@ test.beforeAll(async () => {
 })
 test.afterAll(async () => {
   const { client, userId } = await apiClientFor(users.a)
-  for (const folder of [userId, `${userId}/publishing`]) {
+  const reelFolders = ((await client.storage.from('business-media').list(`${userId}/videos`)).data ?? []).map((f) => `${userId}/videos/${f.name}`)
+  for (const folder of [userId, `${userId}/publishing`, ...reelFolders]) {
     const { data } = await client.storage.from('business-media').list(folder)
     const files = (data ?? []).filter((f) => f.id)
     if (files.length) await client.storage.from('business-media').remove(files.map((f) => `${folder}/${f.name}`))
@@ -46,7 +47,7 @@ test.afterAll(async () => {
 // Called like the scheduler: no browser session at all (a fresh request context), only the secret.
 const runGenerator = async (page: Page, secret = serverSecret) => {
   const context = await request.newContext({ baseURL: new URL(page.url() === 'about:blank' ? process.env.E2E_BASE_URL ?? 'http://localhost:3000' : page.url()).origin })
-  const response = await context.post('/api/autopilot/run', { headers: { Authorization: `Bearer ${secret}` }, data: { now: nextMonday() }, maxRedirects: 0 })
+  const response = await context.post('/api/autopilot/run', { headers: { Authorization: `Bearer ${secret}` }, data: { now: nextMonday(), businessId }, maxRedirects: 0 })
   const result = { status: response.status(), body: response.status() === 200 ? await response.json() : null }
   await context.dispose()
   return result
@@ -71,6 +72,7 @@ test('Autopilot: turn on, weekly posts prepared from ideas + own offers, approve
   await page.getByRole('checkbox', { name: /Instagram/ }).check()
   await page.getByLabel('Time (India time)').selectOption('10:00')
   await page.getByLabel(/Your offers and prices to use/).fill('Cashews ₹899/kg · Free home delivery above ₹500')
+  await expect(page.getByRole('checkbox', { name: /Include a reel each week/ })).toBeChecked()
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByText("Autopilot is on. This week's posts will be ready within an hour.")).toBeVisible()
 
@@ -81,8 +83,13 @@ test('Autopilot: turn on, weekly posts prepared from ideas + own offers, approve
 
   const { data: posts } = await client.from('autopilot_posts').select('id, status, planned_for, content_item_id').order('planned_for')
   expect(posts).toHaveLength(5)
-  const { data: items } = await client.from('content_items').select('status, offer_text, generated_copy').in('id', posts!.map((p) => p.content_item_id))
+  const { data: items } = await client.from('content_items').select('id, status, offer_text, generated_copy, content_type, storyboard').in('id', posts!.map((p) => p.content_item_id))
   expect(items!.every((i) => i.status === 'DRAFT' && i.offer_text === 'Cashews ₹899/kg · Free home delivery above ₹500' && i.generated_copy)).toBe(true)
+  // One of the five is a reel (the third post), with a storyboard built from its AI reel script.
+  const reels = items!.filter((i) => i.content_type === 'REEL')
+  expect(reels).toHaveLength(1)
+  expect(reels[0].id).toBe(posts![2].content_item_id)
+  expect((reels[0].storyboard as { scenes: unknown[] }).scenes.length).toBeGreaterThanOrEqual(3)
   const usedAfter = ((await client.rpc('billing_usage_summary')).data ?? []).find((r) => r.feature_key === 'ai_text_generation')?.used ?? 0
   expect(usedAfter - usedBefore).toBe(5)
 
@@ -105,10 +112,18 @@ test('Autopilot: turn on, weekly posts prepared from ideas + own offers, approve
   // Skip one; approve all the rest at once.
   await cards.nth(1).getByRole('button', { name: 'Skip' }).click()
   await expect(cards.nth(1).getByText('Skipped')).toBeVisible()
+  await expect(cards.nth(2).getByText('Reel', { exact: true })).toBeVisible()
+  await expect(cards.nth(2).getByText(/Approve makes the video on this phone/)).toBeVisible()
   await page.getByRole('button', { name: 'Approve all 3' }).click()
-  await expect(page.getByText('Approved · scheduled')).toHaveCount(4, { timeout: 60_000 })
+  await expect(page.getByText('Approved · scheduled')).toHaveCount(4, { timeout: 120_000 })
   ;({ data: jobs } = await client.from('publishing_jobs').select('id'))
   expect(jobs).toHaveLength(8)
+  // The reel's video was made on this "phone" and both of its jobs publish that video.
+  const { data: video } = await client.from('media_assets').select('id, metadata').eq('content_item_id', reels[0].id).eq('asset_type', 'VIDEO').single()
+  expect(video!.metadata).toMatchObject({ kind: 'reel_video', audio_codec: null })
+  const { data: reelJobs } = await client.from('publishing_jobs').select('channel, media_asset_id, metadata').eq('content_item_id', reels[0].id)
+  expect(reelJobs!.map((j) => j.channel).sort()).toEqual(['FACEBOOK', 'INSTAGRAM'])
+  expect(reelJobs!.every((j) => j.media_asset_id === video!.id && (j.metadata as { media_kind?: string }).media_kind === 'video')).toBe(true)
   const { data: decided } = await client.from('autopilot_posts').select('status')
   expect(decided!.map((p) => p.status).sort()).toEqual(['SCHEDULED', 'SCHEDULED', 'SCHEDULED', 'SCHEDULED', 'SKIPPED'])
   expect(errors).toEqual([])

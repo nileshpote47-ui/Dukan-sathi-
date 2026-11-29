@@ -7,6 +7,7 @@ import { ASPECT_RATIOS } from '@/lib/config/media'
 import { isChannel, type Channel } from '@/lib/config/publishing'
 import { getAutopilotPost, getAutopilotSettings } from '@/lib/data/autopilot'
 import { getBillingOverview } from '@/lib/data/billing'
+import { getReelVideo } from '@/lib/data/media'
 import { listSocialAccounts } from '@/lib/data/publishing'
 import type { MessageKey } from '@/lib/i18n'
 import { validateImage } from '@/lib/media/image-file'
@@ -64,27 +65,35 @@ export async function approveAutopilotPostAction(formData: FormData): Promise<Ac
   const accountIds = (settings?.account_ids ?? []).filter((id) => connected.has(id))
   if (!accountIds.length) return { ok: false, error: 'autopilot.error.chooseAccount' }
 
-  // The poster, drawn in the browser from this post's own text, checked by content and size here.
-  const bytes = await readFile(formData.get('file'))
-  if (!bytes) return { ok: false, error: 'media.error.notImage' }
-  const checked = validateImage(bytes)
-  const size = ASPECT_RATIOS[AUTOPILOT_POSTER_RATIO]
-  if (!checked.ok || checked.info.width !== size.width || checked.info.height !== size.height || checked.info.mimeType === 'image/webp') {
-    return { ok: false, error: 'media.error.dimensions' }
-  }
-
   const item = post.content
   const copy = generatedCopySchema.safeParse(item.generated_copy ?? undefined)
-  const spec = posterDefaults({ ...item, template: null }, copy.success ? copy.data : null, business)
-  const media = await storeMedia({
-    bytes,
-    info: checked.info,
-    assetType: 'POSTER',
-    sourceType: 'TEMPLATE_RENDERED',
-    contentItemId: item.id,
-    metadata: { template: spec.template, aspect_ratio: AUTOPILOT_POSTER_RATIO, texts: spec.texts, image_asset_id: null, autopilot: true },
-  })
-  if (!media.ok || !media.data) return media.ok ? { ok: false, error: 'errors.saveFailed' } : media
+  let mediaAssetId: string
+  if (item.content_type === 'REEL') {
+    // A reel is published with its current video (made on the owner's phone and checked by the server before this).
+    const video = await getReelVideo(item.id)
+    if (!video) return { ok: false, error: 'autopilot.error.noVideo' }
+    mediaAssetId = video.id
+  } else {
+    // The poster, drawn in the browser from this post's own text, checked by content and size here.
+    const bytes = await readFile(formData.get('file'))
+    if (!bytes) return { ok: false, error: 'media.error.notImage' }
+    const checked = validateImage(bytes)
+    const size = ASPECT_RATIOS[AUTOPILOT_POSTER_RATIO]
+    if (!checked.ok || checked.info.width !== size.width || checked.info.height !== size.height || checked.info.mimeType === 'image/webp') {
+      return { ok: false, error: 'media.error.dimensions' }
+    }
+    const spec = posterDefaults({ ...item, template: null }, copy.success ? copy.data : null, business)
+    const media = await storeMedia({
+      bytes,
+      info: checked.info,
+      assetType: 'POSTER',
+      sourceType: 'TEMPLATE_RENDERED',
+      contentItemId: item.id,
+      metadata: { template: spec.template, aspect_ratio: AUTOPILOT_POSTER_RATIO, texts: spec.texts, image_asset_id: null, autopilot: true },
+    })
+    if (!media.ok || !media.data) return media.ok ? { ok: false, error: 'errors.saveFailed' } : media
+    mediaAssetId = media.data.id
+  }
 
   if (item.status === 'DRAFT') {
     const ready = await changeContentStatus(item.id, 'READY', null)
@@ -98,7 +107,7 @@ export async function approveAutopilotPostAction(formData: FormData): Promise<Ac
   const published = await createPublication({
     contentId: item.id,
     accountIds,
-    mediaAssetId: media.data.id,
+    mediaAssetId,
     captions,
     mode: 'schedule',
     scheduledFor: isoToIstInput(when.toISOString()),

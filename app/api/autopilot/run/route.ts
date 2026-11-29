@@ -19,7 +19,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false }, { status: 401 })
   }
   try {
-    const result = await runAutopilot(await testClock(request))
+    const test = await testOptions(request)
+    const result = await runAutopilot(test?.now, test ? { onlyBusinessId: test.businessId } : undefined)
     if (result.businesses) log.info('[autopilot] run', result)
     return NextResponse.json({ ok: true, ...result })
   } catch {
@@ -27,17 +28,21 @@ export async function POST(request: Request) {
   }
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
+
 /**
- * Automated tests only: a fixed "now" (to plan a whole week) when AUTOPILOT_TEST_CLOCK=1 outside production.
- * Production always uses the real time.
+ * Automated tests only (AUTOPILOT_TEST_CLOCK=1 outside production): a fixed "now" (to plan a whole week) and the
+ * ONE test shop to prepare. A test server shares the database with real shops, so in this mode no other shop is
+ * ever touched (without a valid businessId nothing is prepared). Production always uses the real time and all shops.
  */
-async function testClock(request: Request): Promise<Date | undefined> {
-  if (process.env.AUTOPILOT_TEST_CLOCK !== '1' || process.env.VERCEL_ENV === 'production') return undefined
+async function testOptions(request: Request): Promise<{ now: Date | undefined; businessId: string | null } | null> {
+  if (process.env.AUTOPILOT_TEST_CLOCK !== '1' || process.env.VERCEL_ENV === 'production') return null
   try {
-    const body = (await request.json()) as { now?: unknown }
+    const body = (await request.json()) as { now?: unknown; businessId?: unknown }
     const date = typeof body.now === 'string' ? new Date(body.now) : null
-    return date && !Number.isNaN(date.getTime()) ? date : undefined
+    const businessId = typeof body.businessId === 'string' && UUID.test(body.businessId) ? body.businessId : null
+    return { now: date && !Number.isNaN(date.getTime()) ? date : undefined, businessId }
   } catch {
-    return undefined
+    return { now: undefined, businessId: null }
   }
 }

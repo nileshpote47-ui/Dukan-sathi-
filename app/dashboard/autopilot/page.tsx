@@ -13,6 +13,9 @@ import { AUTOPILOT_CHANNELS, AUTOPILOT_DEFAULT_TIME } from '@/lib/config/autopil
 import { isChannel, type Channel } from '@/lib/config/publishing'
 import { getAutopilotSettings, listAutopilotPosts } from '@/lib/data/autopilot'
 import { getBillingOverview } from '@/lib/data/billing'
+import { getAssetUrls, getReelVideo } from '@/lib/data/media'
+import { getVoiceoverView } from '@/lib/data/voiceover'
+import { storyboardSchema } from '@/lib/validation/media'
 import { listSocialAccounts } from '@/lib/data/publishing'
 import { getTranslator, type MessageKey } from '@/lib/i18n'
 import { posterDefaults } from '@/lib/media/poster-defaults'
@@ -62,10 +65,29 @@ export default async function AutopilotPage() {
   const weekStart = weekStartOf(istDateKey(new Date()))
   const posts = await listAutopilotPosts(weekStart)
   const firstChannel = options.find((o) => settings?.account_ids.includes(o.id))?.channel ?? 'FACEBOOK'
+  // Reels: their saved storyboard, picture links, voiceover and current video (made on the owner's phone on approval).
+  const reelData = new Map(
+    await Promise.all(
+      posts
+        .filter((p) => p.content?.content_type === 'REEL')
+        .map(async (p) => {
+          const item = p.content!
+          const board = item.storyboard ? storyboardSchema.safeParse(item.storyboard) : null
+          const scenes = board?.success ? board.data.scenes : []
+          const [urls, voice, video] = await Promise.all([
+            getAssetUrls(scenes.map((s) => s.asset_id).filter((a): a is string => Boolean(a))),
+            getVoiceoverView(item.voiceover, item.id),
+            getReelVideo(item.id),
+          ])
+          return [p.id, { scenes, urls, voiceoverUrl: voice?.url ?? null, hasVideo: Boolean(video) }] as const
+        }),
+    ),
+  )
   const week: WeekPost[] = posts
     .filter((p) => p.content)
     .map((p) => {
       const item = p.content!
+      const reel = reelData.get(p.id) ?? null
       const copy = generatedCopySchema.safeParse(item.generated_copy ?? undefined)
       const spec = posterDefaults({ ...item, template: null }, copy.success ? copy.data : null, business)
       const idea = p.idea as { kind?: string; slug?: string }
@@ -80,6 +102,7 @@ export default async function AutopilotPage() {
         template: spec.template,
         texts: spec.texts,
         idea: idea.kind === 'festival' && idea.slug ? t('autopilot.ideaFestival', { festival: t(`festival.${idea.slug}` as MessageKey) }) : t('autopilot.ideaShop'),
+        reel,
       }
     })
 
@@ -94,6 +117,7 @@ export default async function AutopilotPage() {
               accountIds: settings?.account_ids ?? [],
               postTime: settings?.post_time?.slice(0, 5) ?? AUTOPILOT_DEFAULT_TIME,
               ownerOffers: settings?.owner_offers ?? '',
+              includeReel: settings?.include_reel ?? true,
             }}
             accounts={options}
             maxAccounts={plan.max_accounts_per_post ?? 1}
@@ -105,7 +129,7 @@ export default async function AutopilotPage() {
             {t('autopilot.week')}
           </h2>
           <p className="text-sm text-muted-foreground">{settings?.enabled ? t('autopilot.weekHint') : t('autopilot.weekOff')}</p>
-          <AutopilotWeek posts={week} canApprove={Boolean(settings?.account_ids.length)} />
+          <AutopilotWeek posts={week} canApprove={Boolean(settings?.account_ids.length)} businessName={business.business_name} />
         </section>
       </div>
     </>

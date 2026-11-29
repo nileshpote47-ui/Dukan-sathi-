@@ -28,7 +28,7 @@ export function AutopilotSettingsForm({
   maxAccounts,
   postsPerWeek,
 }: {
-  initial: { enabled: boolean; accountIds: string[]; postTime: string; ownerOffers: string }
+  initial: { enabled: boolean; accountIds: string[]; postTime: string; ownerOffers: string; includeReel: boolean }
   accounts: AutopilotAccount[]
   maxAccounts: number
   postsPerWeek: number
@@ -40,13 +40,14 @@ export function AutopilotSettingsForm({
   const [accountIds, setAccountIds] = useState(initial.accountIds.filter((id) => accounts.some((a) => a.id === id)))
   const [postTime, setPostTime] = useState(initial.postTime)
   const [ownerOffers, setOwnerOffers] = useState(initial.ownerOffers)
+  const [includeReel, setIncludeReel] = useState(initial.includeReel)
   const [error, setError] = useState<MessageKey | null>(null)
   const [pending, startTransition] = useTransition()
 
   const save = () =>
     startTransition(async () => {
       setError(null)
-      const result = await saveAutopilotSettingsAction({ enabled, accountIds, postTime, ownerOffers })
+      const result = await saveAutopilotSettingsAction({ enabled, accountIds, postTime, ownerOffers, includeReel })
       if (!result.ok) return setError(result.error)
       toast.success(t(result.message ?? 'autopilot.savedOn'))
       router.refresh()
@@ -104,6 +105,14 @@ export function AutopilotSettingsForm({
           ))}
         </Select>
       </FormField>
+
+      <label className="flex min-h-11 items-start gap-3 rounded-xl border border-border p-3">
+        <Checkbox className="mt-0.5" checked={includeReel} onChange={(e) => setIncludeReel(e.target.checked)} />
+        <span className="flex flex-col">
+          <span className="font-medium">{t('autopilot.includeReel')}</span>
+          <span className="text-sm text-muted-foreground">{t('autopilot.includeReelHint')}</span>
+        </span>
+      </label>
 
       <FormField label={t('autopilot.offers')} hint={t('autopilot.offersHint', { n: ownerOffers.length, max: AUTOPILOT_OFFERS_MAX })} optional>
         <Textarea rows={3} maxLength={AUTOPILOT_OFFERS_MAX} value={ownerOffers} onChange={(e) => setOwnerOffers(e.target.value)} placeholder={t('autopilot.offersPlaceholder')} />
