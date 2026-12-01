@@ -81,13 +81,13 @@ The production migration history matches `supabase/migrations/` file for file (c
 - After each deploy: open `/api/health` (expect `{"status":"ok"}` and the new `release`), then the landing page and the dashboard.
 
 ## OAuth and webhook URLs
-Replace `<app>` with the production origin (today `https://dukan-sathi-nine.vercel.app`; update all of these together if a custom domain is added).
+Replace `<app>` with the production origin: `https://dukaansathi.co.in` since 2026-12-01 (the old `https://dukan-sathi-nine.vercel.app` redirects pages to it; its API routes still work).
 
 | Provider | Setting | Value |
 |---|---|---|
 | Supabase Auth | Site URL / Redirect URL | `<app>` / `<app>/auth/confirm` |
 | Meta (Facebook Login for Business) | Valid OAuth Redirect URI | `<app>/api/social/meta/callback` |
-| Meta | Deauthorize + Data deletion callback | `<app>/api/webhooks/meta/deauthorize` |
+| Meta | Deauthorize callback / Data deletion callback | `<app>/api/webhooks/meta/deauthorize` / `<app>/api/webhooks/meta/deauthorize?type=deletion` |
 | Meta (WhatsApp) | Webhook callback URL | `<app>/api/webhooks/meta` (verify token = `META_WEBHOOK_VERIFY_TOKEN`) |
 | Google OAuth | Authorized redirect URIs | `<app>/api/social/google_business_profile/callback`, `<app>/api/social/youtube/callback` |
 | Razorpay | Webhook URL | `<app>/api/billing/webhooks/razorpay` (secret = Vault `razorpay_webhook_secret`) |
@@ -97,7 +97,7 @@ Replace `<app>` with the production origin (today `https://dukan-sathi-nine.verc
 Test mode today. To go live: create live plans with the same amounts as `billing_plans`, set live `RAZORPAY_KEY_ID`/`RAZORPAY_KEY_SECRET`/`RAZORPAY_PLAN_*` in Vercel (Production), add the live webhook with a new secret and store it in Vault (`vault.update_secret`), redeploy, then make one real low-value subscription and cancel it. Payment state changes only through signed webhooks (`billing_process_webhook`).
 
 ## Social providers
-- **Meta**: the app is in development mode — only people with a role on the app can connect. For real customers: Business Verification + App Review for `pages_show_list`, `pages_manage_posts`, `pages_read_engagement`, `instagram_basic`, `instagram_content_publish`, `business_management`, then switch the app to Live.
+- **Meta**: the app is in development mode — only people with a role on the app can connect. For real customers: Business Verification + App Review for `pages_show_list`, `pages_manage_posts`, `pages_read_engagement`, `instagram_basic`, `instagram_content_publish`, `business_management`, then switch the app to Live. Submission pack (paste-ready texts, screencast script, reviewer steps): [META_APP_REVIEW.md](META_APP_REVIEW.md).
 - **WhatsApp**: needs Tech Provider onboarding, an Embedded Signup configuration (`META_WHATSAPP_CONFIG_ID`), webhook verify token and approved marketing templates.
 - **Google Business Profile / YouTube**: needs a Google Cloud OAuth client, Business Profile API access approval (Google requires the applicant's own verified Business Profile, active 60+ days, with a website) and OAuth verification (privacy policy `/privacy`, terms `/terms`, domain ownership in Search Console, scope justification and demo video). In Testing status at most 100 test users and refresh tokens expire after 7 days. YouTube publishing additionally needs reel video (MP4) export, which is not built yet.
 - **Privacy Policy / Terms**: `/privacy` and `/terms` (also needed for Meta App Review: use `/privacy` as the privacy policy URL and its "Your choices and data deletion" section as the data-deletion instructions URL).
