@@ -13,7 +13,7 @@ The owner submits; texts below are paste-ready (English, as Meta reviewers expec
 | # | Where (developers.facebook.com → your app) | What | Status |
 |---|---|---|---|
 | 1 | Business settings → **Business Verification** | Verify the business that owns the app (legal name, address, phone, document). Advanced Access needs it. | ☐ |
-| 2 | App settings → Basic | **App icon** 1024×1024 (Dukaan Sathi logo, no Meta logos) | ☐ |
+| 2 | App settings → Basic | **App icon** 1024×1024: `docs/brand/app-icon-1024.png` (Dukaan Sathi shop + AI spark, no Meta logos; 512 and 120 px versions beside it for Google branding) | ☐ upload |
 | 3 | App settings → Basic | **Privacy Policy URL** `https://dukaansathi.co.in/privacy` | ✅ (owner, 2026-12-01) |
 | 4 | App settings → Basic | **Terms of Service URL** `https://dukaansathi.co.in/terms` | ✅ |
 | 5 | App settings → Basic | **App domains** `dukaansathi.co.in` | ✅ |

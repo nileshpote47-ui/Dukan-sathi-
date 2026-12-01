@@ -32,6 +32,11 @@ export function mapGraphError(error: GraphError | null, status: number): Omit<Pu
     // 458 = the user removed the app; others (460 password changed, 463/467 expired) need a new login.
     return { code: 'AUTHORIZATION_EXPIRED', message, accountStatus: sub === 458 ? 'REVOKED' : 'EXPIRED', retryInSeconds: null }
   }
+  // "Cannot call API for app X on behalf of user Y": the person's authorization of the app is gone (removed in
+  // Facebook settings, or the app lost access). Publishing cannot work until they connect again.
+  if (/cannot call api for app .* on behalf of user/i.test(error?.message ?? '')) {
+    return { code: 'AUTHORIZATION_EXPIRED', message, accountStatus: 'EXPIRED', retryInSeconds: null }
+  }
   if (code === 10 || (code >= 200 && code <= 299) || code === 368) {
     return { code: 'PERMISSION_DENIED', message, accountStatus: null, retryInSeconds: null }
   }

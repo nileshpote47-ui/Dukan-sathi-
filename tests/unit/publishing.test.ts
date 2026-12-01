@@ -60,6 +60,8 @@ describe('Meta error mapping', () => {
     [{ code: 190, error_subcode: 458 }, 'AUTHORIZATION_EXPIRED', 'REVOKED', null],
     [{ code: 10 }, 'PERMISSION_DENIED', null, null],
     [{ code: 200 }, 'PERMISSION_DENIED', null, null],
+    // Seen in production: the person's authorization of the app is gone → reconnect (not a missing permission).
+    [{ code: 200, message: 'Cannot call API for app 1120996884254972 on behalf of user 40706844465625813' }, 'AUTHORIZATION_EXPIRED', 'EXPIRED', null],
     [{ code: 4 }, 'RATE_LIMITED', null, 900],
     [{ code: 9, error_subcode: 2207042 }, 'RATE_LIMITED', null, 3600],
     [{ code: 36003, error_subcode: 2207009 }, 'INVALID_MEDIA', null, null],

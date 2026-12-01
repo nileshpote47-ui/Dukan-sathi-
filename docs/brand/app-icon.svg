@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#14897f"/>
+      <stop offset="1" stop-color="#0b5d56"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <!-- Shop (same drawing as the app icon), scaled and centred -->
+  <g transform="translate(512 540) scale(10.5) translate(-32 -32)" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14 26 18 14h28l4 12"/>
+    <path d="M14 26c0 3.3 2.7 6 6 6s6-2.7 6-6c0 3.3 2.7 6 6 6s6-2.7 6-6c0 3.3 2.7 6 6 6s6-2.7 6-6"/>
+    <path d="M18 32v18h28V32"/>
+    <path d="M28 50V40h8v10"/>
+  </g>
+  <!-- Saffron spark: the AI helper -->
+  <path transform="translate(800 230)" fill="#f59e0b" d="M0-86 C14-26 26-14 86 0 C26 14 14 26 0 86 C-14 26 -26 14 -86 0 C-26-14 -14-26 0-86Z"/>
+</svg>
