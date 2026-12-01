@@ -61,6 +61,44 @@ function applyTab<Q extends { eq: (c: string, v: string) => Q; gt: (c: string, v
   }
 }
 
+/** A channel post shown on the calendar (scheduled, being sent or published). */
+export type CalendarPost = Pick<PublishingJob, 'id' | 'title' | 'channel' | 'status' | 'scheduled_for' | 'content_item_id'> & {
+  account: Pick<SocialAccount, 'external_account_name'> | null
+}
+const CALENDAR_POST_COLUMNS = 'id, title, channel, status, scheduled_for, content_item_id, account:social_accounts(external_account_name)'
+
+/** Channel posts with a time in [startIso, endIso): scheduled, being sent or published. */
+export async function listPostsBetween(startIso: string, endIso: string): Promise<CalendarPost[]> {
+  const user = await requireUser()
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('publishing_jobs')
+    .select(CALENDAR_POST_COLUMNS)
+    .eq('owner_id', user.id)
+    .in('status', ['QUEUED', 'SENDING', 'PUBLISHED'])
+    .gte('scheduled_for', startIso)
+    .lt('scheduled_for', endIso)
+    .order('scheduled_for', { ascending: true })
+  if (error) fail('calendar posts', error)
+  return (data ?? []) as CalendarPost[]
+}
+
+/** Channel posts still waiting for their time, soonest first. */
+export async function listUpcomingPosts(fromIso: string, limit = 10): Promise<CalendarPost[]> {
+  const user = await requireUser()
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('publishing_jobs')
+    .select(CALENDAR_POST_COLUMNS)
+    .eq('owner_id', user.id)
+    .eq('status', 'QUEUED')
+    .gt('scheduled_for', fromIso)
+    .order('scheduled_for', { ascending: true })
+    .limit(limit)
+  if (error) fail('upcoming posts', error)
+  return (data ?? []) as CalendarPost[]
+}
+
 export async function listPublishingJobs(tab: PublishingTab, page = 1): Promise<{ items: PublishingJobView[]; total: number }> {
   const user = await requireUser()
   const supabase = await createClient()

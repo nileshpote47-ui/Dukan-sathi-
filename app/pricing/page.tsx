@@ -28,7 +28,7 @@ export default async function PricingPage() {
       <main className="py-10">
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{t('billing.pricingTitle')}</h1>
         <p className="mt-2 text-muted-foreground">{t('billing.pricingSubtitle')}</p>
-        <div className="mt-8 grid gap-4 md:grid-cols-3">
+        <div className="mt-8 grid gap-4 md:grid-cols-2">
           {plans.map((plan) => (
             <PlanCard
               key={plan.id}

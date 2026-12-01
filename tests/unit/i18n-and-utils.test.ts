@@ -12,7 +12,9 @@ describe('i18n', () => {
     const t = getTranslator('mr')
     expect(t('nav.dashboard')).toBe('डॅशबोर्ड')
     expect(t('greeting.morning', { name: 'Ganesh Kirana' })).toBe('सुप्रभात, Ganesh Kirana')
-    expect(t('auth.loginTitle')).toBe(en['auth.loginTitle'])
+    expect(t('auth.loginTitle')).toBe('लॉग इन')
+    // Admin pages are English-first: no Marathi string, so English is used.
+    expect(t('admin.badge')).toBe(en['admin.badge'])
   })
 
   it('unknown languages use English', () => {

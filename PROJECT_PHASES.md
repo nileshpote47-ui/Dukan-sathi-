@@ -109,6 +109,13 @@ Never mark a future phase complete. Never repeat a completed phase.
 - Owner added the new URLs in Supabase Auth (Site URL + redirect), Meta (app domain, privacy/terms, OAuth redirect) and Google (redirect URIs, branding, authorized domain)
 - `NEXT_PUBLIC_SITE_URL=https://dukaansathi.co.in` (email links, OAuth redirect URIs, canonical URLs); production page visits to the old `*.vercel.app` address get a 308 to the domain (`lib/utils/canonical-host.ts`); API routes stay reachable there (webhooks, schedulers)
 
+### Production readiness review (2026-12-02)
+- Walked through every dashboard page on production; checks green (lint, typecheck, unit, build), scheduler healthy (no overdue/stuck jobs, 0 cron failures in 3 days)
+- Fixed: Media "Reel videos" filter showed an empty button (missing `media.filter.VIDEO`); calendar now also shows posts scheduled/published on channels (`listPostsBetween`, `listUpcomingPosts`) — before, posts scheduled from Publish or Autopilot never appeared there; AI pictures marked "Coming soon" on plans and usage while `MEDIA_PROVIDER` is unset; stale copy (YouTube hint, media share hint, pricing note said posting was not available); 4 plans laid out 2×2
+- Marathi: 667 owner-facing strings translated (was ~45% English in Marathi mode); admin stays English-first; Hindi still partial
+- New test `tests/unit/i18n-keys.test.ts`: every config-driven translation key exists (catches empty labels)
+- No migration, no new environment variables
+
 ### Next
 - Google Search Console: domain property `dukaansathi.co.in` verified (2026-12-01, TXT record in Vercel DNS); submit `sitemap.xml`
 - After approval: connect a real Business Profile and publish one post end to end

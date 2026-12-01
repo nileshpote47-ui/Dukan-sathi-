@@ -1,12 +1,13 @@
 import { CalendarX2, ChevronLeft, ChevronRight } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { CalendarItem } from '@/components/content/calendar-item'
+import { CalendarItem, CalendarPostItem } from '@/components/content/calendar-item'
 import { PageHeader } from '@/components/layout/page-header'
 import { Card, CardTitle } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/states'
 import { requireOnboardedBusiness } from '@/lib/auth/dal'
 import { getScheduledBetween, getUpcomingScheduled, type ContentSummary } from '@/lib/data/content'
+import { listPostsBetween, listUpcomingPosts, type CalendarPost } from '@/lib/data/publishing'
 import { getTranslator, type MessageKey } from '@/lib/i18n'
 import { cn } from '@/lib/utils/cn'
 import {
@@ -26,7 +27,8 @@ const href = (ym: YearMonth, day?: string) => `/dashboard/calendar?month=${yearM
 
 /**
  * Simple month calendar built from links (no client JavaScript, no calendar library).
- * Shows content by its planned date (scheduled_for) in India time.
+ * Shows content by its planned date (scheduled_for) and channel posts by their posting time,
+ * both in India time.
  */
 export default async function CalendarPage({ searchParams }: PageProps<'/dashboard/calendar'>) {
   const [{ profile }, params] = await Promise.all([requireOnboardedBusiness(), searchParams])
@@ -40,17 +42,43 @@ export default async function CalendarPage({ searchParams }: PageProps<'/dashboa
   const selectedDay = rawDay && /^\d{4}-\d{2}-\d{2}$/.test(rawDay) && rawDay.startsWith(yearMonthKey(ym)) ? rawDay : undefined
 
   const range = monthRangeIso(ym)
-  const [monthItems, upcoming] = await Promise.all([
+  const nowIso = new Date().toISOString()
+  const [monthItems, monthPosts, upcomingItems, upcomingPosts] = await Promise.all([
     getScheduledBetween(range.start, range.end),
-    getUpcomingScheduled(new Date().toISOString(), 10),
+    listPostsBetween(range.start, range.end),
+    getUpcomingScheduled(nowIso, 10),
+    listUpcomingPosts(nowIso, 10),
   ])
 
-  const byDay = new Map<string, ContentSummary[]>()
-  for (const item of monthItems) {
-    if (!item.scheduled_for) continue
-    const key = istDateKey(item.scheduled_for)
-    byDay.set(key, [...(byDay.get(key) ?? []), item])
+  // Content plans and channel posts share one timeline (sorted by time).
+  type Entry = { kind: 'content'; at: string; item: ContentSummary } | { kind: 'post'; at: string; post: CalendarPost }
+  const byTime = (a: Entry, b: Entry) => a.at.localeCompare(b.at)
+  const monthEntries: Entry[] = [
+    ...monthItems.flatMap((item) => (item.scheduled_for ? [{ kind: 'content' as const, at: item.scheduled_for, item }] : [])),
+    ...monthPosts.map((post) => ({ kind: 'post' as const, at: post.scheduled_for, post })),
+  ].sort(byTime)
+  const upcoming: Entry[] = [
+    ...upcomingItems.flatMap((item) => (item.scheduled_for ? [{ kind: 'content' as const, at: item.scheduled_for, item }] : [])),
+    ...upcomingPosts.map((post) => ({ kind: 'post' as const, at: post.scheduled_for, post })),
+  ]
+    .sort(byTime)
+    .slice(0, 10)
+
+  const byDay = new Map<string, Entry[]>()
+  for (const entry of monthEntries) {
+    const key = istDateKey(entry.at)
+    byDay.set(key, [...(byDay.get(key) ?? []), entry])
   }
+  const renderEntry = (entry: Entry, showDate: boolean) =>
+    entry.kind === 'content' ? (
+      <li key={`c-${entry.item.id}`}>
+        <CalendarItem item={entry.item} t={t} locale={locale} showDate={showDate} />
+      </li>
+    ) : (
+      <li key={`p-${entry.post.id}`}>
+        <CalendarPostItem post={entry.post} t={t} locale={locale} showDate={showDate} />
+      </li>
+    )
 
   const monthLabel = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
     new Date(Date.UTC(ym.year, ym.month - 1, 1)),
@@ -154,13 +182,7 @@ export default async function CalendarPage({ searchParams }: PageProps<'/dashboa
               {selectedItems.length === 0 ? (
                 <p className="mt-3 text-sm text-muted-foreground">{t('calendar.nothingOnDay')}</p>
               ) : (
-                <ul className="mt-3 flex flex-col gap-2">
-                  {selectedItems.map((item) => (
-                    <li key={item.id}>
-                      <CalendarItem item={item} t={t} locale={locale} />
-                    </li>
-                  ))}
-                </ul>
+                <ul className="mt-3 flex flex-col gap-2">{selectedItems.map((entry) => renderEntry(entry, false))}</ul>
               )}
             </Card>
           )}
@@ -170,13 +192,7 @@ export default async function CalendarPage({ searchParams }: PageProps<'/dashboa
             {upcoming.length === 0 ? (
               <EmptyState icon={CalendarX2} title={t('calendar.emptyTitle')} body={t('calendar.emptyBody')} className="px-2 py-6" />
             ) : (
-              <ul className="mt-3 flex flex-col gap-2">
-                {upcoming.map((item) => (
-                  <li key={item.id}>
-                    <CalendarItem item={item} t={t} locale={locale} showDate />
-                  </li>
-                ))}
-              </ul>
+              <ul className="mt-3 flex flex-col gap-2">{upcoming.map((entry) => renderEntry(entry, true))}</ul>
             )}
           </Card>
         </div>
