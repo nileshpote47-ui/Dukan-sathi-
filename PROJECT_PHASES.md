@@ -102,7 +102,7 @@ Never mark a future phase complete. Never repeat a completed phase.
 - Google Cloud project "Dukaan Sathi": YouTube Data API + Business Profile APIs enabled, OAuth consent screen (Testing) and web client; `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` set in Vercel; verified on production: both Connect buttons reach Google sign-in with the right client, redirect URI, scopes and PKCE
 - Business Profile API access: first application (with Anand Agro Agencies' profile) was declined at once (name/website/profile did not match the applicant). Plan (owner's decision): build everything around Dukaan Sathi — own domain, Dukaan Sathi's own verified Business Profile with that website, support email on the domain, re-apply after 60 days
 - Until approval Google Business Profile shows "Coming soon" (`GBP_API_ACCESS=approved` turns it on); YouTube connection stays available
-- Waiting: API approval; support email for `/privacy` and `/terms` (`SUPPORT_EMAIL`)
+- Waiting: API approval. Support email set (2026-12-01): `SUPPORT_EMAIL=supportdukaansathi@gmail.com` in Vercel, shown on `/privacy`, `/terms` and their footer
 
 ### Own domain (completed 2026-12-01)
 - `dukaansathi.co.in` (Hostinger) uses Vercel nameservers; Vercel DNS zone enabled; apex, `www` (→ apex) and `dashboard` serve the app with SSL
@@ -110,7 +110,7 @@ Never mark a future phase complete. Never repeat a completed phase.
 - `NEXT_PUBLIC_SITE_URL=https://dukaansathi.co.in` (email links, OAuth redirect URIs, canonical URLs); production page visits to the old `*.vercel.app` address get a 308 to the domain (`lib/utils/canonical-host.ts`); API routes stay reachable there (webhooks, schedulers)
 
 ### Next
-- Search Console verification (DNS TXT through Vercel); support email on the domain
+- Search Console verification (DNS TXT through Vercel)
 - After approval: connect a real Business Profile and publish one post end to end
 
 ---
