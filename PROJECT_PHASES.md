@@ -110,7 +110,7 @@ Never mark a future phase complete. Never repeat a completed phase.
 - `NEXT_PUBLIC_SITE_URL=https://dukaansathi.co.in` (email links, OAuth redirect URIs, canonical URLs); production page visits to the old `*.vercel.app` address get a 308 to the domain (`lib/utils/canonical-host.ts`); API routes stay reachable there (webhooks, schedulers)
 
 ### Next
-- Search Console verification (DNS TXT through Vercel)
+- Google Search Console: domain property `dukaansathi.co.in` verified (2026-12-01, TXT record in Vercel DNS); submit `sitemap.xml`
 - After approval: connect a real Business Profile and publish one post end to end
 
 ---
