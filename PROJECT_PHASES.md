@@ -104,8 +104,13 @@ Never mark a future phase complete. Never repeat a completed phase.
 - Until approval Google Business Profile shows "Coming soon" (`GBP_API_ACCESS=approved` turns it on); YouTube connection stays available
 - Waiting: API approval; support email for `/privacy` and `/terms` (`SUPPORT_EMAIL`)
 
+### Own domain (completed 2026-12-01)
+- `dukaansathi.co.in` (Hostinger) uses Vercel nameservers; Vercel DNS zone enabled; apex, `www` (→ apex) and `dashboard` serve the app with SSL
+- Owner added the new URLs in Supabase Auth (Site URL + redirect), Meta (app domain, privacy/terms, OAuth redirect) and Google (redirect URIs, branding, authorized domain)
+- `NEXT_PUBLIC_SITE_URL=https://dukaansathi.co.in` (email links, OAuth redirect URIs, canonical URLs); production page visits to the old `*.vercel.app` address get a 308 to the domain (`lib/utils/canonical-host.ts`); API routes stay reachable there (webhooks, schedulers)
+
 ### Next
-- Own domain for Dukaan Sathi (then update site URL, OAuth redirect URIs, Meta/Razorpay URLs, Search Console)
+- Search Console verification (DNS TXT through Vercel); support email on the domain
 - After approval: connect a real Business Profile and publish one post end to end
 
 ---
