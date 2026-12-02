@@ -2,24 +2,30 @@ import { CheckCircle2 } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { LegalFooter } from '@/components/layout/legal-footer'
+import { LanguageSwitch } from '@/components/layout/language-switch'
 import { Logo } from '@/components/layout/logo'
 import { buttonVariants } from '@/components/ui/button'
 import { getTranslator, type MessageKey } from '@/lib/i18n'
+import { getVisitorLanguage } from '@/lib/i18n/visitor'
 
 export const metadata: Metadata = { alternates: { canonical: '/' } }
 
 const POINTS: MessageKey[] = ['landing.point1', 'landing.point2', 'landing.point3']
 
-/** Public home page. Static: signed-in users are sent on by the links (proxy redirects /login). */
-export default function HomePage() {
-  const t = getTranslator('en')
+/** Public home page in the visitor's chosen language; signed-in users are sent on by the links (proxy redirects /login). */
+export default async function HomePage() {
+  const locale = await getVisitorLanguage()
+  const t = getTranslator(locale)
   return (
     <div className="mx-auto flex min-h-dvh max-w-3xl flex-col px-4 py-6">
-      <header className="flex items-center justify-between gap-4">
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <Logo />
-        <Link href="/login" className={buttonVariants({ variant: 'ghost' })}>
-          {t('auth.loginLink')}
-        </Link>
+        <div className="flex items-center gap-2">
+          <LanguageSwitch current={locale} label={t('settings.appLanguage')} />
+          <Link href="/login" className={buttonVariants({ variant: 'ghost' })}>
+            {t('auth.loginLink')}
+          </Link>
+        </div>
       </header>
 
       <main className="flex flex-1 flex-col justify-center py-12">

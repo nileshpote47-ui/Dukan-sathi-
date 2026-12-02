@@ -85,7 +85,7 @@ export default async function BillingPage({ searchParams }: PageProps<'/dashboar
       <section className="mt-8" id="plans" aria-labelledby="plans-title">
         <h2 id="plans-title" className="mb-1 text-xl font-bold">{t('billing.plans')}</h2>
         <p className="mb-4 text-sm text-muted-foreground">{paymentsOnline ? t('billing.plansHint') : t('billing.paymentsUnavailable')}</p>
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2">
           {plans.map((plan) => {
             const isCurrent = plan.id === currentPlan.id
             const canBuy = paymentsOnline && isPaidPlanSlug(plan.slug) && planRank(plan.slug) > planRank(currentPlan.slug)

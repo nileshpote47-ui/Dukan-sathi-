@@ -4,6 +4,7 @@ import { usageLevel } from '@/lib/billing/state'
 import type { UsageRow } from '@/lib/data/billing'
 import type { MessageKey, Translate } from '@/lib/i18n'
 import { cn } from '@/lib/utils/cn'
+import { isImageGenerationConfigured } from '@/services/media/provider'
 
 const LEVEL_STYLE = {
   available: 'bg-success-soft text-success',
@@ -13,11 +14,13 @@ const LEVEL_STYLE = {
 
 /** This month's real usage per metered feature (from the ledger). */
 export function UsageList({ usage, t, compact }: { usage: UsageRow[]; t: Translate; compact?: boolean }) {
+  const picturesReady = isImageGenerationConfigured()
   return (
     <ul className="flex flex-col gap-4">
       {usage.map((row) => {
         const level = usageLevel(row.remaining, row.monthly_limit, LOW_USAGE_SHARE)
-        const label = t(FEATURE_LABELS[row.feature_key as FeatureKey])
+        const label =
+          t(FEATURE_LABELS[row.feature_key as FeatureKey]) + (row.feature_key === 'image_generation' && !picturesReady ? ` (${t('common.comingSoon')})` : '')
         return (
           <li key={row.feature_key} aria-label={label}>
             <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-sm">

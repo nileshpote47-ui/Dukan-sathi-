@@ -109,6 +109,23 @@ Never mark a future phase complete. Never repeat a completed phase.
 - Owner added the new URLs in Supabase Auth (Site URL + redirect), Meta (app domain, privacy/terms, OAuth redirect) and Google (redirect URIs, branding, authorized domain)
 - `NEXT_PUBLIC_SITE_URL=https://dukaansathi.co.in` (email links, OAuth redirect URIs, canonical URLs); production page visits to the old `*.vercel.app` address get a 308 to the domain (`lib/utils/canonical-host.ts`); API routes stay reachable there (webhooks, schedulers)
 
+### Production readiness review (2026-12-02)
+- Walked through every dashboard page on production; checks green (lint, typecheck, unit, build), scheduler healthy (no overdue/stuck jobs, 0 cron failures in 3 days)
+- Fixed: Media "Reel videos" filter showed an empty button (missing `media.filter.VIDEO`); calendar now also shows posts scheduled/published on channels (`listPostsBetween`, `listUpcomingPosts`) — before, posts scheduled from Publish or Autopilot never appeared there; AI pictures marked "Coming soon" on plans and usage while `MEDIA_PROVIDER` is unset; stale copy (YouTube hint, media share hint, pricing note said posting was not available); 4 plans laid out 2×2
+- Marathi: 667 owner-facing strings translated (was ~45% English in Marathi mode); admin stays English-first; Hindi still partial
+- New test `tests/unit/i18n-keys.test.ts`: every config-driven translation key exists (catches empty labels)
+- No migration, no new environment variables
+
+### Launch fixes (2026-12-02, owner: "fix all this")
+- Paid prices approved as final: `is_price_final = true` (migration `20261202051815_launch_readiness`, applied to production) — the "not final yet" line is gone; same migration adds the three Autopilot foreign-key indexes (performance advisor)
+- Hindi: 668 owner-facing strings translated; Marathi and Hindi now cover every owner-facing key (test enforces it; admin, brand names and test-payment texts stay English)
+- Public pages (home, pricing, login, signup, not-found, auth error) follow a मराठी / हिन्दी / English switch (cookie `ds_lang`, set by a Server Action); onboarding starts in the visitor's language and pre-selects it
+- Content "Schedule" renamed "Plan a date" / status "Planned" (calendar date only; posting stays in Publish › Schedule)
+- Raw platform error text on failed posts moved behind a "Technical details" tap
+- Baseline Content-Security-Policy header (`object-src 'none'; base-uri 'self'; frame-ancestors 'none'; upgrade-insecure-requests`)
+- Retried the failed Nov 29 reel on @agrimitraa (owner approved): published
+- Still owner-only: `MEDIA_PROVIDER=gemini` in Vercel, Supabase Pro + leaked-password protection, custom SMTP + confirm email, Razorpay live, Meta App Review
+
 ### Next
 - Google Search Console: domain property `dukaansathi.co.in` verified (2026-12-01, TXT record in Vercel DNS); submit `sitemap.xml`
 - After approval: connect a real Business Profile and publish one post end to end

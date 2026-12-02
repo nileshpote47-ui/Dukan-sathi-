@@ -121,15 +121,15 @@ test('full journey: create post → list → edit → ready → schedule → cal
   // Status: draft → ready → scheduled (past date rejected first)
   await page.getByRole('button', { name: 'Mark as ready' }).click()
   await expect(page.getByText('Ready', { exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Schedule' }).click()
+  await page.getByRole('button', { name: 'Plan a date' }).click()
   await page.getByLabel('Date and time (India time)', { exact: true }).fill('2020-01-01T10:00')
-  await page.getByRole('button', { name: 'Save schedule' }).click()
+  await page.getByRole('button', { name: 'Save date' }).click()
   await expect(page.getByText('Choose a date and time in the future.')).toBeVisible()
   const day = tomorrowIst()
   await page.getByLabel('Date and time (India time)', { exact: true }).fill(`${day}T10:30`)
-  await page.getByRole('button', { name: 'Save schedule' }).click()
-  await expect(page.getByText('Scheduled', { exact: true })).toBeVisible()
-  await expect(page.getByText(/Scheduled for:/)).toBeVisible()
+  await page.getByRole('button', { name: 'Save date' }).click()
+  await expect(page.getByText('Planned', { exact: true })).toBeVisible()
+  await expect(page.getByText(/Planned for:/)).toBeVisible()
   await expect(page.getByText(/Scheduling here plans the date in your calendar/).first()).toBeVisible()
 
   // Calendar shows it on the right day and in Upcoming.
@@ -142,14 +142,14 @@ test('full journey: create post → list → edit → ready → schedule → cal
   await page.goto('/dashboard')
   const overview = page.getByRole('region', { name: 'Your content' })
   await expect(overview.getByRole('link', { name: /Total content\s*1/ })).toBeVisible()
-  await expect(overview.getByRole('link', { name: /Scheduled\s*1/ })).toBeVisible()
+  await expect(overview.getByRole('link', { name: /Planned\s*1/ })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Recent content' }).getByText('Weekend rice offer')).toBeVisible()
 
   // Scheduled → back to draft clears the date.
   await page.goto(contentUrl)
   await page.getByRole('button', { name: 'Move back to draft' }).click()
   await expect(page.getByText('Draft', { exact: true })).toBeVisible()
-  await expect(page.getByText(/Scheduled for:/)).toHaveCount(0)
+  await expect(page.getByText(/Planned for:/)).toHaveCount(0)
   expect(errors).toEqual([])
 })
 

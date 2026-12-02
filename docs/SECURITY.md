@@ -82,4 +82,4 @@ Client-reported payment or publishing success is never trusted: checkout returns
 | Dependencies | `npm audit`: 0 vulnerabilities |
 | Fixed in Phase 8 | Removed the test-only `mock_webhook_secret` from production Vault; recorded an unrecorded migration; added burst limits, HSTS, log redaction |
 
-Open items (not code defects; see [DEPLOYMENT.md](DEPLOYMENT.md#launch-checklist)): leaked-password protection (Pro plan), email confirmation (needs SMTP). A Content-Security-Policy is not set yet (P3: needs nonce support for Next.js inline scripts).
+Open items (not code defects; see [DEPLOYMENT.md](DEPLOYMENT.md#launch-checklist)): leaked-password protection (Pro plan), email confirmation (needs SMTP). A baseline Content-Security-Policy is set in `next.config.ts` (`object-src 'none'; base-uri 'self'; frame-ancestors 'none'; upgrade-insecure-requests`, 2026-12-02). Restricting `script-src` is still open (P3: needs nonces for Next.js inline scripts, Razorpay checkout and the Meta/Google flows).

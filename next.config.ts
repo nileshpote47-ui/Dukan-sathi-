@@ -29,6 +29,10 @@ const nextConfig: NextConfig = {
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           { key: 'X-Frame-Options', value: 'DENY' },
           { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+          // Baseline CSP: no plugins, no <base> hijacking, no framing, HTTPS only. Scripts are not
+          // restricted yet (Razorpay checkout, Meta/Google flows and Next.js inline scripts would
+          // need nonces); see docs/SECURITY.md.
+          { key: 'Content-Security-Policy', value: "object-src 'none'; base-uri 'self'; frame-ancestors 'none'; upgrade-insecure-requests" },
           // HTTPS only (Vercel serves HTTPS; browsers ignore this header on plain HTTP/localhost).
           { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' },
         ],

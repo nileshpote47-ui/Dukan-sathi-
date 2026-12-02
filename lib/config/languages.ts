@@ -19,3 +19,9 @@ export const DEFAULT_LANGUAGE: LanguageCode = 'en'
 
 export const isLanguageCode = (value: string): value is LanguageCode =>
   (LANGUAGE_CODES as readonly string[]).includes(value)
+
+/**
+ * Cookie that remembers the language a signed-out visitor picked on the public pages
+ * (home, pricing, login, signup). Signed-in pages use profiles.preferred_language instead.
+ */
+export const VISITOR_LANGUAGE_COOKIE = 'ds_lang'

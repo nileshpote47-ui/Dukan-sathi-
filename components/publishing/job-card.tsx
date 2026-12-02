@@ -77,7 +77,13 @@ export function JobCard({
           {job.status === 'QUEUED' && job.next_attempt_at && (
             <p className="mt-1">{t('publishing.nextAttempt', { date: formatDateTime(job.next_attempt_at, locale) })}</p>
           )}
-          {job.error_message && <p className="mt-1 text-xs opacity-80">{t('publishing.technical', { message: job.error_message })}</p>}
+          {job.error_message && (
+            // Raw platform text helps support, but the owner sees the friendly message first.
+            <details className="mt-1 text-xs opacity-80">
+              <summary className="cursor-pointer select-none">{t('publishing.technicalSummary')}</summary>
+              <p className="mt-1 break-words">{job.error_message}</p>
+            </details>
+          )}
         </div>
       )}
 
