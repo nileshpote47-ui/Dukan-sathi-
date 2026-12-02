@@ -4,7 +4,9 @@ import { toFormValues } from '@/lib/validation/business-values'
 import { Logo } from '@/components/layout/logo'
 import { Providers } from '@/components/providers'
 import { getBusiness, getProfile, requireUser } from '@/lib/auth/dal'
+import { DEFAULT_LANGUAGE, isLanguageCode } from '@/lib/config/languages'
 import { getMessages } from '@/lib/i18n'
+import { getVisitorLanguage } from '@/lib/i18n/visitor'
 import { ONBOARDING_STEPS } from '@/lib/validation/business'
 import type { Tables } from '@/types/database'
 import { OnboardingWizard } from './onboarding-wizard'
@@ -24,7 +26,10 @@ export default async function OnboardingPage() {
   const [business, profile] = await Promise.all([getBusiness(), getProfile()])
   if (business?.onboarding_completed_at) redirect('/dashboard')
 
-  const locale = profile?.preferred_language ?? 'en'
+  // New profiles start in English; a visitor who chose मराठी/हिन्दी on the public pages keeps it
+  // (pre-selected on the language step and saved there).
+  const saved = profile?.preferred_language
+  const locale = saved && saved !== DEFAULT_LANGUAGE && isLanguageCode(saved) ? saved : await getVisitorLanguage()
 
   return (
     <Providers locale={locale} messages={getMessages(locale)}>
@@ -34,7 +39,7 @@ export default async function OnboardingPage() {
         </header>
         <main className="mt-6 flex-1">
           <OnboardingWizard
-            initialValues={toFormValues(business, profile)}
+            initialValues={{ ...toFormValues(business, profile), preferredLanguage: locale }}
             initialStep={resumeStep(business)}
             resumed={Boolean(business)}
           />

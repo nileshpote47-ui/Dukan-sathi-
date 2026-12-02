@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { en } from '@/lib/i18n/messages/en'
+import { hi } from '@/lib/i18n/messages/hi'
+import { mr } from '@/lib/i18n/messages/mr'
 import { CONTENT_STATUSES, CONTENT_TYPES, QUICK_ACTION_TYPES } from '@/lib/config/content'
 import { MEDIA_ASSET_TYPES, MEDIA_SOURCE_TYPES, MEDIA_STATUSES, SCENE_TRANSITIONS, SCENE_TYPES } from '@/lib/config/media'
 import { ACCOUNT_STATUSES, CHANNELS, CONNECTORS, JOB_STATUSES, OPT_IN_SOURCES, PUBLISHING_ERROR_CODES, PUBLISHING_TABS } from '@/lib/config/publishing'
@@ -47,6 +49,24 @@ const families: [string, readonly string[]][] = [
 describe('config-driven translation keys', () => {
   it.each(families)('every %s.* key exists in English', (prefix, values) => {
     const missing = values.map((v) => `${prefix}.${v}`).filter((k) => !(k in en))
+    expect(missing).toEqual([])
+  })
+})
+
+describe('Marathi and Hindi cover the owner-facing app', () => {
+  // English on purpose: admin pages, test-only payment texts and brand/channel names.
+  const englishOnPurpose = (key: string) =>
+    key === 'app.name' ||
+    key.startsWith('admin.') ||
+    key.startsWith('billing.mock') ||
+    key.startsWith('publishing.channel.') ||
+    ['publishing.accounts.meta', 'publishing.accounts.whatsapp', 'publishing.accounts.youtube', 'publishing.accounts.google_business_profile'].includes(key)
+
+  it.each([
+    ['mr', mr],
+    ['hi', hi],
+  ] as const)('%s has every owner-facing key', (_code, dict) => {
+    const missing = Object.keys(en).filter((key) => !englishOnPurpose(key) && !(key in dict))
     expect(missing).toEqual([])
   })
 })

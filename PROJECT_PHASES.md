@@ -116,6 +116,16 @@ Never mark a future phase complete. Never repeat a completed phase.
 - New test `tests/unit/i18n-keys.test.ts`: every config-driven translation key exists (catches empty labels)
 - No migration, no new environment variables
 
+### Launch fixes (2026-12-02, owner: "fix all this")
+- Paid prices approved as final: `is_price_final = true` (migration `20261202051815_launch_readiness`, applied to production) — the "not final yet" line is gone; same migration adds the three Autopilot foreign-key indexes (performance advisor)
+- Hindi: 668 owner-facing strings translated; Marathi and Hindi now cover every owner-facing key (test enforces it; admin, brand names and test-payment texts stay English)
+- Public pages (home, pricing, login, signup, not-found, auth error) follow a मराठी / हिन्दी / English switch (cookie `ds_lang`, set by a Server Action); onboarding starts in the visitor's language and pre-selects it
+- Content "Schedule" renamed "Plan a date" / status "Planned" (calendar date only; posting stays in Publish › Schedule)
+- Raw platform error text on failed posts moved behind a "Technical details" tap
+- Baseline Content-Security-Policy header (`object-src 'none'; base-uri 'self'; frame-ancestors 'none'; upgrade-insecure-requests`)
+- Retried the failed Nov 29 reel on @agrimitraa (owner approved): published
+- Still owner-only: `MEDIA_PROVIDER=gemini` in Vercel, Supabase Pro + leaked-password protection, custom SMTP + confirm email, Razorpay live, Meta App Review
+
 ### Next
 - Google Search Console: domain property `dukaansathi.co.in` verified (2026-12-01, TXT record in Vercel DNS); submit `sitemap.xml`
 - After approval: connect a real Business Profile and publish one post end to end
