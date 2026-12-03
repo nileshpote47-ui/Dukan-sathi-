@@ -46,6 +46,21 @@ export function istDateKey(value: string | Date): string {
   return `${p.year}-${pad(p.month)}-${pad(p.day)}`
 }
 
+/**
+ * Default posting time when the owner picks a calendar day ("YYYY-MM-DD", IST): 10:00 on a later day; today, 10:00
+ * or the next quarter hour at least 30 minutes from now, whichever is later. Null for a past or invalid day.
+ */
+export function defaultScheduleOn(dayKey: string, now: Date = new Date()): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dayKey) || !istInputToIso(`${dayKey}T10:00`)) return null
+  const today = istDateKey(now)
+  if (dayKey < today) return null
+  if (dayKey > today) return `${dayKey}T10:00`
+  const quarter = 15 * 60_000
+  const soonest = Math.ceil((now.getTime() + 30 * 60_000) / quarter) * quarter
+  const tenToday = new Date(istInputToIso(`${dayKey}T10:00`)!).getTime()
+  return isoToIstInput(new Date(Math.max(soonest, tenToday)).toISOString())
+}
+
 export function formatDateTime(iso: string, locale = 'en-IN'): string {
   return new Intl.DateTimeFormat(locale, { timeZone: TZ, dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso))
 }

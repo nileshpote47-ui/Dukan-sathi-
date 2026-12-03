@@ -106,6 +106,23 @@ export async function listPictures(limit = 30): Promise<MediaAssetView[]> {
   return withUrls(data ?? [])
 }
 
+/** The shop's own photos (the owner's uploads), newest first: shown behind reel scenes that have no picture. */
+export async function listShopPhotos(limit = 8): Promise<MediaAssetView[]> {
+  const user = await requireUser()
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('media_assets')
+    .select(COLUMNS)
+    .eq('owner_id', user.id)
+    .eq('asset_type', 'IMAGE')
+    .eq('source_type', 'UPLOAD')
+    .eq('status', 'READY')
+    .order('created_at', { ascending: false })
+    .limit(limit)
+  if (error) fail('shop photos', error)
+  return withUrls(data ?? [])
+}
+
 /** Ready media made for one content item. */
 export async function listMediaForContent(contentId: string, limit = 12): Promise<MediaAssetView[]> {
   const user = await requireUser()

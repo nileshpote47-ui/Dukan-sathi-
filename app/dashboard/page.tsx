@@ -3,14 +3,12 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ContentCard } from '@/components/content/content-card'
 import { ContentEmptyState } from '@/components/content/content-empty-state'
-import { QuickActionCard } from '@/components/content/quick-action-card'
 import { Composer } from '@/components/dashboard/composer'
 import { WeeklyProgressStrip } from '@/components/dashboard/weekly-progress'
 import { buttonVariants } from '@/components/ui/button'
 import { Card, CardDescription, CardTitle } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
 import { requireOnboardedBusiness } from '@/lib/auth/dal'
-import { QUICK_ACTION_TYPES } from '@/lib/config/content'
 import { DEFAULT_LANGUAGE, isLanguageCode, type LanguageCode } from '@/lib/config/languages'
 import { getContentCounts, getRecentContent } from '@/lib/data/content'
 import { getBillingOverview } from '@/lib/data/billing'
@@ -97,19 +95,6 @@ export default async function DashboardPage() {
           </Link>
         </div>
       )}
-
-      <section aria-labelledby="quick-actions" className="mt-8">
-        <h2 id="quick-actions" className="font-display text-xl font-bold">
-          {t('dashboard.quickActions')}
-        </h2>
-        <ul className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-          {QUICK_ACTION_TYPES.map((type) => (
-            <li key={type} className={type === 'WHATSAPP' ? 'col-span-2 md:col-span-1' : undefined}>
-              <QuickActionCard type={type} t={t} />
-            </li>
-          ))}
-        </ul>
-      </section>
 
       <section aria-labelledby="recent" className="mt-8">
         <div className="flex items-baseline justify-between gap-2">

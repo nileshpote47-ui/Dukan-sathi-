@@ -1,15 +1,17 @@
 'use client'
 
 import { Pause, Play, RotateCcw } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { REEL_VIDEO } from '@/lib/config/media'
+import { drawReelFrame, REEL_FONT, type ReelSource } from '@/lib/media/reel-frame'
+import { buildTimeline, frameAt, sceneBackgrounds } from '@/lib/media/reel-timeline'
 import type { StoryboardScene } from '@/lib/media/storyboard'
 import { useI18n } from '@/lib/i18n/provider'
-import { cn } from '@/lib/utils/cn'
 
 /**
- * Plays a storyboard in a 9:16 frame: each scene's picture (if any) with its on-screen
- * text, for its duration. A preview only — no video file is produced.
+ * Plays a storyboard in a 9:16 frame, drawn with the same code as the reel video (drawReelFrame): picture or shop
+ * photo, typed text, shop name. A preview only — no video file is produced. Paused, it shows the texts in full.
  */
 export function ReelPreview({
   scenes,
@@ -17,6 +19,7 @@ export function ReelPreview({
   businessName,
   audioUrl,
   videoIds = [],
+  shopPhotoIds = [],
 }: {
   scenes: StoryboardScene[]
   urls: Record<string, string>
@@ -25,12 +28,99 @@ export function ReelPreview({
   audioUrl?: string | null
   /** Scene assets that are AI video clips (played muted, looping). */
   videoIds?: string[]
+  /** The shop's own photos, shown behind scenes without a picture. */
+  shopPhotoIds?: string[]
 }) {
   const { t } = useI18n()
   const [playing, setPlaying] = useState(false)
   const [elapsed, setElapsed] = useState(0)
+  const [loaded, setLoaded] = useState(0)
   const audioRef = useRef<HTMLAudioElement>(null)
-  const total = scenes.reduce((sum, s) => sum + s.duration_seconds, 0)
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const sources = useRef(new Map<string, ReelSource>())
+  const videos = useRef(new Map<string, HTMLVideoElement>())
+
+  const timeline = useMemo(() => buildTimeline(scenes), [scenes])
+  const total = timeline.duration
+  const usablePhotos = useMemo(() => shopPhotoIds.filter((id) => urls[id]), [shopPhotoIds, urls])
+  const backgrounds = useMemo(() => sceneBackgrounds(scenes, usablePhotos), [scenes, usablePhotos])
+  const videoBackgrounds = [...new Set(backgrounds.filter((id): id is string => Boolean(id && urls[id] && videoIds.includes(id))))]
+
+  // Load pictures (and fonts) once; redraw as each arrives.
+  useEffect(() => {
+    let alive = true
+    const done = () => alive && setLoaded((n) => n + 1)
+    for (const id of new Set(backgrounds)) {
+      if (!id || !urls[id] || videoIds.includes(id) || sources.current.has(id)) continue
+      const image = new Image()
+      image.decoding = 'async'
+      image.onload = done
+      image.src = urls[id]
+      sources.current.set(id, image)
+    }
+    const sample = scenes.map((s) => s.on_screen_text).join(' ').slice(0, 200) || businessName
+    void Promise.all([document.fonts.load(`700 80px ${REEL_FONT}`, sample), document.fonts.load(`700 30px ${REEL_FONT}`, businessName)])
+      .catch(() => undefined)
+      .then(done)
+    return () => {
+      alive = false
+    }
+  }, [backgrounds, urls, videoIds, scenes, businessName])
+
+  const registerVideo = useCallback((id: string, element: HTMLVideoElement | null) => {
+    if (element) {
+      videos.current.set(id, element)
+      sources.current.set(id, element)
+    } else {
+      videos.current.delete(id)
+      sources.current.delete(id)
+    }
+  }, [])
+
+  const draw = useCallback(
+    (at: number, typing: boolean) => {
+      const ctx = canvasRef.current?.getContext('2d')
+      if (!ctx || !timeline.scenes.length) return
+      drawReelFrame(ctx, { timeline, t: at, backgrounds, sources: sources.current, businessName, typing })
+    },
+    [timeline, backgrounds, businessName],
+  )
+
+  // Still frame (paused or edited): the texts in full, so the owner can read them.
+  useEffect(() => {
+    if (!playing) draw(elapsed, elapsed > 0 && elapsed < total)
+  }, [playing, elapsed, total, draw, loaded])
+
+  // Playback: one frame per screen refresh; the position text updates a few times a second.
+  useEffect(() => {
+    if (!playing) return
+    const started = performance.now() - elapsed * 1000
+    let frame = 0
+    let last = 0
+    const clips = [...videos.current.values()]
+    for (const video of clips) void video.play().catch(() => undefined)
+    const tick = (now: number) => {
+      const at = (now - started) / 1000
+      if (at >= total) {
+        setElapsed(total)
+        setPlaying(false)
+        return
+      }
+      draw(at, true)
+      if (now - last > 200) {
+        last = now
+        setElapsed(at)
+      }
+      frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    return () => {
+      cancelAnimationFrame(frame)
+      for (const video of clips) video.pause()
+    }
+    // elapsed is read once when playback (re)starts.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playing, total, draw])
 
   // Keep the voiceover in step with the preview: start where the preview is, stop when it stops.
   useEffect(() => {
@@ -46,76 +136,46 @@ export function ReelPreview({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playing, audioUrl])
 
-  useEffect(() => {
-    if (!playing) return
-    const started = Date.now() - elapsed * 1000
-    const timer = setInterval(() => {
-      const next = (Date.now() - started) / 1000
-      if (next >= total) {
-        setElapsed(total)
-        setPlaying(false)
-      } else {
-        setElapsed(next)
-      }
-    }, 100)
-    return () => clearInterval(timer)
-    // elapsed is read once when playback (re)starts.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playing, total])
-
-  let index = 0
-  let start = 0
-  for (let i = 0; i < scenes.length; i++) {
-    if (elapsed < start + scenes[i].duration_seconds || i === scenes.length - 1) {
-      index = i
-      break
-    }
-    start += scenes[i].duration_seconds
-  }
-  const scene = scenes[index]
-  const url = scene?.asset_id ? urls[scene.asset_id] : undefined
+  const index = timeline.scenes.length ? frameAt(timeline, Math.min(elapsed, total - 0.001)).index : 0
   const finished = elapsed >= total && total > 0
 
   return (
     <div className="flex flex-col items-center gap-3">
       {audioUrl && <audio ref={audioRef} src={audioUrl} preload="auto" className="hidden" />}
-      <div
-        className="relative aspect-[9/16] w-full max-w-[15rem] overflow-hidden rounded-2xl bg-gradient-to-b from-primary to-slate-900 text-white shadow"
-        aria-label={t('reel.previewLabel')}
-        role="img"
-      >
-        {url && scene.asset_id && videoIds.includes(scene.asset_id) ? (
-          <video key={scene.id} src={url} autoPlay muted loop playsInline className="absolute inset-0 size-full animate-[fadein_.4s_ease] object-cover" />
-        ) : (
-          url && (
-            // eslint-disable-next-line @next/next/no-img-element -- private signed URL
-            <img key={scene.id} src={url} alt="" className="absolute inset-0 size-full animate-[fadein_.4s_ease] object-cover" />
-          )
-        )}
-        <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-black/70" />
-        <div className="absolute inset-x-3 top-3 flex gap-1" aria-hidden>
-          {scenes.map((s, i) => (
-            <span key={s.id} className="h-1 flex-1 overflow-hidden rounded-full bg-white/30">
-              <span
-                className="block h-full bg-white"
-                style={{ width: i < index ? '100%' : i > index ? '0%' : `${Math.min(100, ((elapsed - start) / s.duration_seconds) * 100)}%` }}
-              />
-            </span>
-          ))}
-        </div>
-        {scene && (
-          <p key={`${scene.id}-text`} className={cn('absolute inset-x-4 bottom-10 text-center text-lg leading-snug font-bold break-words drop-shadow', 'animate-[fadein_.4s_ease]')}>
-            {scene.on_screen_text}
-          </p>
-        )}
-        <p className="absolute inset-x-0 bottom-3 text-center text-xs font-medium opacity-80">{businessName}</p>
+      <div className="relative aspect-[9/16] w-full max-w-[15rem] overflow-hidden rounded-2xl bg-slate-900 shadow" aria-label={t('reel.previewLabel')} role="img">
+        <canvas ref={canvasRef} width={REEL_VIDEO.width} height={REEL_VIDEO.height} className="size-full" />
+        {/* AI clips play here (hidden) and are drawn on the canvas. */}
+        {videoBackgrounds.map((id) => (
+          <video
+            key={id}
+            ref={(element) => registerVideo(id, element)}
+            src={urls[id]}
+            muted
+            loop
+            playsInline
+            preload="auto"
+            onLoadedData={() => setLoaded((n) => n + 1)}
+            className="pointer-events-none absolute top-0 left-0 size-px opacity-0"
+          />
+        ))}
+        <p className="sr-only" aria-live="polite">
+          {timeline.scenes[index]?.scene.on_screen_text}
+        </p>
       </div>
       <p className="text-sm text-muted-foreground" aria-live="polite">
-        {t('reel.previewPosition', { n: index + 1, total: scenes.length, seconds: Math.floor(elapsed), duration: total })}
+        {t('reel.previewPosition', { n: index + 1, total: timeline.scenes.length, seconds: Math.floor(elapsed), duration: Math.round(total) })}
       </p>
       <div className="flex gap-2">
         {finished ? (
-          <Button type="button" variant="secondary" size="sm" onClick={() => { setElapsed(0); setPlaying(true) }}>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              setElapsed(0)
+              setPlaying(true)
+            }}
+          >
             <RotateCcw aria-hidden className="size-4" />
             {t('reel.replay')}
           </Button>

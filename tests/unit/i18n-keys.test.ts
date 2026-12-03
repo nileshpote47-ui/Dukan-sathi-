@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { en } from '@/lib/i18n/messages/en'
 import { hi } from '@/lib/i18n/messages/hi'
 import { mr } from '@/lib/i18n/messages/mr'
-import { CONTENT_STATUSES, CONTENT_TYPES, QUICK_ACTION_TYPES } from '@/lib/config/content'
+import { CONTENT_STATUSES, CONTENT_TYPES } from '@/lib/config/content'
 import { MEDIA_ASSET_TYPES, MEDIA_SOURCE_TYPES, MEDIA_STATUSES, SCENE_TRANSITIONS, SCENE_TYPES } from '@/lib/config/media'
 import { ACCOUNT_STATUSES, CHANNELS, CONNECTORS, JOB_STATUSES, OPT_IN_SOURCES, PUBLISHING_ERROR_CODES, PUBLISHING_TABS } from '@/lib/config/publishing'
 import { BUSINESS_CATEGORIES } from '@/lib/config/categories'
@@ -19,7 +19,6 @@ import { RANGE_PRESETS } from '@/lib/analytics/range'
 const families: [string, readonly string[]][] = [
   ['contentType', CONTENT_TYPES],
   ['contentStatus', CONTENT_STATUSES],
-  ['quickAction', QUICK_ACTION_TYPES],
   ['media.filter', MEDIA_ASSET_TYPES],
   ['media.type', MEDIA_ASSET_TYPES],
   ['media.source', MEDIA_SOURCE_TYPES],

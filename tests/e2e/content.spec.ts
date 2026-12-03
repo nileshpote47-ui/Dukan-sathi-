@@ -41,15 +41,16 @@ test.afterAll(async () => {
   await cleanupBusinesses(users.a, users.b)
 })
 
-test('dashboard starts empty with real zero counts and quick actions', async ({ page }) => {
+test('dashboard starts empty with real zero counts and the composer', async ({ page }) => {
   const errors = trackPageErrors(page)
   await login(page, users.a)
   await expect(page).toHaveURL(/\/dashboard$/)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('What shall we make today: a reel, a poster or a WhatsApp status?')
   await expect(page.getByRole('main').getByText('Shree Ganesh Kirana', { exact: true }).first()).toBeVisible()
-  for (const label of ['Create Post', 'Create Offer', 'Create Poster', 'Create Reel', 'Create WhatsApp Content']) {
-    await expect(page.getByRole('link', { name: label, exact: true })).toBeVisible()
-  }
+  // One place to start (owner's decision 2026-12-04): the composer; the duplicate quick-action cards are gone.
+  await expect(page.getByRole('button', { name: 'Make it', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Quick actions' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Create Post', exact: true })).toHaveCount(0)
   const overview = page.getByRole('region', { name: 'Your content' })
   await expect(overview.getByRole('link', { name: /Total content\s*0/ })).toBeVisible()
   await expect(overview.getByRole('link', { name: /Drafts\s*0/ })).toBeVisible()
@@ -63,9 +64,8 @@ test('full journey: create post → list → edit → ready → schedule → cal
   const errors = trackPageErrors(page)
   await login(page, users.a)
 
-  // Quick action opens the shared flow with the type preselected.
-  await page.getByRole('link', { name: 'Create Post', exact: true }).click()
-  await expect(page).toHaveURL(/\/dashboard\/create\?type=POST/)
+  // The create flow opens with the type preselected (?type=).
+  await page.goto('/dashboard/create?type=POST')
   await expect(page.getByText('Step 2 of 3')).toBeVisible()
   await expect(page.getByText(/type:\s*Social Post/i)).toBeVisible()
 

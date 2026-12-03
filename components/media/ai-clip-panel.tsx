@@ -11,6 +11,20 @@ import { AI_CLIP } from '@/lib/config/ai-video'
 import type { MessageKey } from '@/lib/i18n'
 import { useI18n } from '@/lib/i18n/provider'
 
+/** Shown once on the storyboard for plans without AI video. */
+export function AiVideoPremiumNote() {
+  const { t } = useI18n()
+  return (
+    <p className="flex flex-wrap items-center gap-1.5 rounded-xl border border-dashed border-primary/40 px-3 py-2 text-sm text-muted-foreground">
+      <Film aria-hidden className="size-4 text-primary" />
+      {t('aiVideo.premiumOnly')}{' '}
+      <Link href="/dashboard/billing" className="font-medium text-primary underline underline-offset-4">
+        {t('aiVideo.seePlans')}
+      </Link>
+    </p>
+  )
+}
+
 export interface AiVideoAccess {
   /** AI video is set up on the server. */
   configured: boolean
@@ -85,17 +99,7 @@ export function AiClipPanel({
   }, [pendingId])
 
   if (!access.configured) return null
-  if (access.limit < 1) {
-    return (
-      <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-        <Film aria-hidden className="size-4" />
-        {t('aiVideo.premiumOnly')}{' '}
-        <Link href="/dashboard/billing" className="font-medium text-primary underline underline-offset-4">
-          {t('aiVideo.seePlans')}
-        </Link>
-      </p>
-    )
-  }
+  if (access.limit < 1) return <AiVideoPremiumNote />
 
   const start = async () => {
     if (busy.current) return

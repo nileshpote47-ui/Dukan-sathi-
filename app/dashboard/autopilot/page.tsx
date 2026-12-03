@@ -13,7 +13,8 @@ import { AUTOPILOT_CHANNELS, AUTOPILOT_DEFAULT_TIME } from '@/lib/config/autopil
 import { isChannel, type Channel } from '@/lib/config/publishing'
 import { getAutopilotSettings, listAutopilotPosts } from '@/lib/data/autopilot'
 import { getBillingOverview } from '@/lib/data/billing'
-import { getAssetUrls, getReelVideo, videoAssetIds } from '@/lib/data/media'
+import { getAssetUrls, getReelVideo, listShopPhotos, videoAssetIds } from '@/lib/data/media'
+import { SHOP_PHOTOS_IN_REELS } from '@/lib/config/media'
 import { getVoiceoverView } from '@/lib/data/voiceover'
 import { storyboardSchema } from '@/lib/validation/media'
 import { listSocialAccounts } from '@/lib/data/publishing'
@@ -66,6 +67,10 @@ export default async function AutopilotPage() {
   const posts = await listAutopilotPosts(weekStart)
   const firstChannel = options.find((o) => settings?.account_ids.includes(o.id))?.channel ?? 'FACEBOOK'
   // Reels: their saved storyboard, picture links, voiceover and current video (made on the owner's phone on approval).
+  // Scenes without a picture show the shop's own photos.
+  const shopPhotos = posts.some((p) => p.content?.content_type === 'REEL') ? (await listShopPhotos(SHOP_PHOTOS_IN_REELS)).filter((p) => p.url) : []
+  const shopPhotoIds = shopPhotos.map((p) => p.id)
+  const shopPhotoUrls = Object.fromEntries(shopPhotos.map((p) => [p.id, p.url!]))
   const reelData = new Map(
     await Promise.all(
       posts
@@ -81,7 +86,7 @@ export default async function AutopilotPage() {
             getReelVideo(item.id),
             videoAssetIds(assetIds),
           ])
-          return [p.id, { scenes, urls, videoIds, voiceoverUrl: voice?.url ?? null, hasVideo: Boolean(video) }] as const
+          return [p.id, { scenes, urls: { ...shopPhotoUrls, ...urls }, videoIds, shopPhotoIds, voiceoverUrl: voice?.url ?? null, hasVideo: Boolean(video) }] as const
         }),
     ),
   )

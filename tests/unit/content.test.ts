@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CATEGORY_EXAMPLE_GROUP, EXAMPLE_GROUPS, exampleGroupFor } from '@/lib/config/category-examples'
 import { BUSINESS_CATEGORIES } from '@/lib/config/categories'
-import { CONTENT_STATUSES, CONTENT_TYPES, QUICK_ACTION_TYPES, STATUS_TRANSITIONS } from '@/lib/config/content'
+import { CONTENT_STATUSES, CONTENT_TYPES, STATUS_TRANSITIONS } from '@/lib/config/content'
 import { CONTACT_METHODS, PROMOTIONAL_STYLES, TONES } from '@/lib/config/marketing'
 import { canTransition, hasPromotableDetails, isEditable, statusChangeProblem } from '@/lib/content/status'
 import { en } from '@/lib/i18n/messages/en'
@@ -223,13 +223,12 @@ describe('marketing context (AI-ready input)', () => {
 
 describe('labels exist for every configured value', () => {
   const has = (key: string) => expect(en[key as keyof typeof en], key).toBeTruthy()
-  it('types, statuses, quick actions and marketing options', () => {
+  it('types, statuses and marketing options', () => {
     CONTENT_TYPES.forEach((v) => {
       has(`contentType.${v}`)
       has(`contentType.${v}.help`)
     })
     CONTENT_STATUSES.forEach((v) => has(`contentStatus.${v}`))
-    QUICK_ACTION_TYPES.forEach((v) => has(`quickAction.${v}`))
     TONES.forEach((v) => has(`tone.${v}`))
     PROMOTIONAL_STYLES.forEach((v) => has(`promotionalStyle.${v}`))
     CONTACT_METHODS.forEach((v) => has(`contactMethod.${v}`))

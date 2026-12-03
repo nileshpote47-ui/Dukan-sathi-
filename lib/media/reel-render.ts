@@ -2,18 +2,17 @@
 
 import { ArrayBufferTarget, Muxer } from 'mp4-muxer'
 import { REEL_VIDEO, REEL_VIDEO_CODECS } from '@/lib/config/media'
-import { POSTER_FONT_FAMILY } from '@/lib/media/poster-layout'
-import { buildTimeline, fitText, frameAt, frameCount, frameTimestamp, type ReelTimeline } from '@/lib/media/reel-timeline'
+import { drawReelFrame, REEL_FONT, type ReelSource } from '@/lib/media/reel-frame'
+import { buildTimeline, frameAt, frameCount, frameTimestamp, sceneBackgrounds } from '@/lib/media/reel-timeline'
 import type { StoryboardScene } from '@/lib/media/storyboard'
 
 /*
  * Reel video renderer (browser only, free: no video service). Draws each frame of the saved storyboard on a
- * 720×1280 canvas — the scene's picture (slow zoom), dark gradient, progress bars, the on-screen text and the
- * shop name — encodes it with the phone's own H.264 encoder (WebCodecs), adds the voiceover (AAC, or Opus where
+ * 720×1280 canvas with drawReelFrame (the same drawing as the live preview: picture or shop photo, typed text,
+ * shop name) — encodes it with the phone's own H.264 encoder (WebCodecs), adds the voiceover (AAC, or Opus where
  * the browser has no AAC encoder) and writes an MP4 with mp4-muxer. The server checks the file again.
  */
 
-const FONT = `"Mukta", ${POSTER_FONT_FAMILY}`
 const { width: W, height: H, fps: FPS } = REEL_VIDEO
 
 export interface ReelVideoSupport {
@@ -48,6 +47,8 @@ export interface RenderReelInput {
   audioUrl?: string | null
   /** Scene assets that are AI video clips (drawn frame by frame; their own sound is not used). */
   videoIds?: string[]
+  /** The shop's own photos, shown behind scenes that have no picture (in turn). */
+  shopPhotoIds?: string[]
   onProgress?: (fraction: number) => void
   signal?: AbortSignal
 }
@@ -93,17 +94,6 @@ async function decodeAudio(url: string): Promise<Float32Array> {
   return out
 }
 
-type Source = ImageBitmap | HTMLVideoElement
-const sizeOf = (source: Source) => (source instanceof HTMLVideoElement ? { w: source.videoWidth, h: source.videoHeight } : { w: source.width, h: source.height })
-
-function drawCover(ctx: OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D, source: Source, zoom: number) {
-  const { w: sw, h: sh } = sizeOf(source)
-  const scale = Math.max(W / sw, H / sh) * zoom
-  const w = sw * scale
-  const h = sh * scale
-  ctx.drawImage(source, (W - w) / 2, (H - h) / 2, w, h)
-}
-
 /** Loads an AI clip as a muted video element ready for seeking (from a local copy, so the canvas stays readable). */
 async function loadVideo(url: string): Promise<HTMLVideoElement> {
   const response = await fetch(url)
@@ -135,82 +125,6 @@ async function seek(video: HTMLVideoElement, seconds: number) {
   })
 }
 
-type Ctx = CanvasRenderingContext2D
-
-function drawScene(ctx: Ctx, text: string, image: Source | undefined, local: number) {
-  if (image) {
-    // Pictures get a slow zoom; AI clips already move.
-    drawCover(ctx, image, image instanceof HTMLVideoElement ? 1 : 1 + 0.08 * local)
-  } else {
-    const bg = ctx.createLinearGradient(0, 0, 0, H)
-    bg.addColorStop(0, '#0f766e')
-    bg.addColorStop(1, '#0f172a')
-    ctx.fillStyle = bg
-    ctx.fillRect(0, 0, W, H)
-  }
-  const shade = ctx.createLinearGradient(0, 0, 0, H)
-  shade.addColorStop(0, 'rgba(0,0,0,0.15)')
-  shade.addColorStop(0.45, 'rgba(0,0,0,0)')
-  shade.addColorStop(1, 'rgba(0,0,0,0.75)')
-  ctx.fillStyle = shade
-  ctx.fillRect(0, 0, W, H)
-
-  const trimmed = text.trim()
-  if (!trimmed) return
-  const maxWidth = W - 96
-  const fitted = fitText(trimmed, maxWidth, 6, { max: 68, min: 36 }, (s, size) => {
-    ctx.font = `700 ${size}px ${FONT}`
-    return ctx.measureText(s).width
-  })
-  ctx.font = `700 ${fitted.size}px ${FONT}`
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'alphabetic'
-  ctx.fillStyle = '#ffffff'
-  ctx.shadowColor = 'rgba(0,0,0,0.6)'
-  ctx.shadowBlur = 12
-  const lineHeight = Math.round(fitted.size * 1.3)
-  const bottom = H - 150
-  fitted.lines.forEach((line, i) => ctx.fillText(line, W / 2, bottom - (fitted.lines.length - 1 - i) * lineHeight))
-  ctx.shadowBlur = 0
-}
-
-function drawFrame(ctx: Ctx, timeline: ReelTimeline, t: number, images: Map<string, Source>, businessName: string) {
-  const { index, local, fadeIn } = frameAt(timeline, t)
-  const scenes = timeline.scenes
-  const current = scenes[index]
-  ctx.globalAlpha = 1
-  drawScene(ctx, current.scene.on_screen_text, current.scene.asset_id ? images.get(current.scene.asset_id) : undefined, local)
-  if (fadeIn > 0) {
-    const next = scenes[index + 1]
-    ctx.globalAlpha = fadeIn
-    drawScene(ctx, next.scene.on_screen_text, next.scene.asset_id ? images.get(next.scene.asset_id) : undefined, 0)
-    ctx.globalAlpha = 1
-  }
-
-  // Progress bars (one per scene), as in the preview.
-  const gap = 8
-  const barWidth = (W - 48 - gap * (scenes.length - 1)) / scenes.length
-  scenes.forEach((s, i) => {
-    const x = 24 + i * (barWidth + gap)
-    ctx.fillStyle = 'rgba(255,255,255,0.35)'
-    ctx.beginPath()
-    ctx.roundRect(x, 28, barWidth, 6, 3)
-    ctx.fill()
-    const filled = i < index ? 1 : i > index ? 0 : local
-    if (filled > 0) {
-      ctx.fillStyle = '#ffffff'
-      ctx.beginPath()
-      ctx.roundRect(x, 28, barWidth * filled, 6, 3)
-      ctx.fill()
-    }
-  })
-
-  ctx.font = `600 30px ${FONT}`
-  ctx.textAlign = 'center'
-  ctx.fillStyle = 'rgba(255,255,255,0.9)'
-  ctx.fillText(businessName, W / 2, H - 56, W - 96)
-}
-
 /** Render the reel to an MP4 (throws ReelRenderError). */
 export async function renderReel(input: RenderReelInput): Promise<RenderedReel> {
   const support = await reelVideoSupport()
@@ -221,10 +135,12 @@ export async function renderReel(input: RenderReelInput): Promise<RenderedReel> 
 
   // Fonts (Marathi/Hindi shaping needs the font loaded before drawing), pictures and voice.
   const sample = input.scenes.map((s) => s.on_screen_text).join(' ').slice(0, 200) || input.businessName
-  await Promise.all([document.fonts.load(`700 64px ${FONT}`, sample), document.fonts.load(`600 30px ${FONT}`, input.businessName)]).catch(() => undefined)
-  const images = new Map<string, Source>()
+  await Promise.all([document.fonts.load(`700 80px ${REEL_FONT}`, sample), document.fonts.load(`700 30px ${REEL_FONT}`, input.businessName)]).catch(() => undefined)
+  // Scene pictures and AI clips; scenes without one show the shop's photos.
+  const backgrounds = sceneBackgrounds(input.scenes, (input.shopPhotoIds ?? []).filter((id) => input.urls[id]))
+  const images = new Map<string, ReelSource>()
   const videoIds = new Set(input.videoIds ?? [])
-  for (const id of new Set(input.scenes.map((s) => s.asset_id).filter((a): a is string => Boolean(a && input.urls[a])))) {
+  for (const id of new Set(backgrounds.filter((a): a is string => Boolean(a && input.urls[a])))) {
     images.set(id, videoIds.has(id) ? await loadVideo(input.urls[id]) : await loadBitmap(input.urls[id]))
   }
   let samples: Float32Array | null = null
@@ -265,10 +181,11 @@ export async function renderReel(input: RenderReelInput): Promise<RenderedReel> 
       const at = frameAt(timeline, i / FPS)
       for (const index of at.fadeIn > 0 ? [at.index, at.index + 1] : [at.index]) {
         const timed = timeline.scenes[index]
-        const source = timed.scene.asset_id ? images.get(timed.scene.asset_id) : undefined
+        const id = backgrounds[index]
+        const source = id ? images.get(id) : undefined
         if (source instanceof HTMLVideoElement) await seek(source, Math.max(0, i / FPS - timed.start))
       }
-      drawFrame(ctx, timeline, i / FPS, images, input.businessName)
+      drawReelFrame(ctx, { timeline, t: i / FPS, backgrounds, sources: images, businessName: input.businessName })
       const frame = new VideoFrame(canvas, { timestamp: frameTimestamp(i), duration: frameTimestamp(1) })
       videoEncoder.encode(frame, { keyFrame: i % keyEvery === 0 })
       frame.close()
@@ -322,7 +239,7 @@ export async function renderReel(input: RenderReelInput): Promise<RenderedReel> 
     if (videoEncoder.state !== 'closed') videoEncoder.close()
     for (const image of images.values()) {
       if (image instanceof HTMLVideoElement) URL.revokeObjectURL(image.src)
-      else image.close()
+      else if (image instanceof ImageBitmap) image.close()
     }
   }
   input.onProgress?.(1)

@@ -51,6 +51,8 @@ interface Props {
   publishedAccountIds: string[]
   credits: { remaining: number; limit: number } | null
   defaultSchedule: string
+  /** Where to go after a successful post (e.g. back to the calendar day it was scheduled from). */
+  doneHref?: string | null
   businessName: string
   whatsappDefaults: string[]
   /** The owner's plan: how many accounts one post may go to at once (from the database). */
@@ -187,6 +189,7 @@ export function PublishForm(props: Props) {
       else if (result.results.every((r) => r.outcome === 'PUBLISHED')) toast.success(t('publishing.form.published', { channel: result.results.map(name).join(', ') }))
       else toast.success(t('publishing.form.queued'))
       const first = result.results.find((r) => r.jobId)
+      if (props.doneHref) return router.push(props.doneHref)
       router.push(first ? `/dashboard/publishing?job=${first.jobId}` : '/dashboard/publishing')
     })
   }

@@ -136,11 +136,34 @@ Tests: unit `plan-channels.test.ts` (6); pgTAP `plan_channels.test.sql` 4/4 on t
 
 **Tests.** Unit (+3): reel slot choice, reel caption, setting default. pgTAP `autopilot_reels.test.sql` 5/5 on the live database (rolled back). E2E `autopilot.spec.ts` 3/3 on Premium: 5 drafts with exactly one REEL (third post) with a storyboard → reel card → Approve all makes its video (silent, 720×1280) → both reel jobs publish that video as `media_kind: video`.
 
+## Owner UX round (owner's request, 2026-12-03)
+
+The owner checked the app on the phone and asked for four changes.
+
+**1. AI video was hard to find.** The **Make AI video (8 s)** panel used to sit inside the closed "Add a picture to this scene" section. It is now on every scene card of a saved, editable storyboard (Premium). Other plans see one "AI video for scenes: Premium plan · See plans" note at the top of the scene list (`AiVideoPremiumNote`), instead of nothing.
+
+**2. One way to start on the dashboard.** The "Write in your words" composer and the "Quick actions" cards did the same job. Owner's choice: keep the composer, remove the quick actions (`QuickActionCard` and `QUICK_ACTION_TYPES` deleted; the type cards on **Create** remain).
+
+**3. Calendar: tap a day → see its posts → schedule a post on it.**
+- Tapping a day jumps to that day's panel (`#day`), which lists its planned content and channel posts.
+- From today on, the panel has **Schedule a post on this day**: the owner's ready posts (status in `PUBLISHABLE_STATUSES`, newest 20, `getPublishableContent`) with type and status. It opens by itself when the day is empty. Drafts are not listed; the hint says to mark them ready first. With nothing ready it links to the dashboard to make one.
+- Choosing a post opens its publish page with `?date=YYYY-MM-DD`: "Schedule" is preselected and the time is that day at 10:00 IST (`defaultScheduleOn`; today → the next quarter hour at least 30 minutes away, never before 10:00; past or invalid dates are ignored). The owner chooses the accounts and the time and confirms. The usual server checks apply (plan, accounts, future time, duplicates). After scheduling, the owner is taken back to that calendar day, where the post now shows.
+- The note under the calendar now explains this (`calendar.notice`). The content page keeps the "Plan a date" note (`publishing.notice`).
+
+**4. Reel video looks like a video.**
+- One drawing function for the preview and the MP4 (`lib/media/reel-frame.ts` → `drawReelFrame`), so the preview matches the posted video. The preview is now a canvas.
+- Text sits in the middle of the frame (not at the bottom), larger (up to 80 px on 720×1280, up to 6 lines), each line on a brand-coloured strip, **typed letter by letter** with a blinking cursor (`typedCount`: 16 letters a second, done by 55% of the scene; Marathi/Hindi letters are counted as whole grapheme clusters with `Intl.Segmenter`, so a letter is never split). Lines keep their final place while typing, so nothing jumps. A paused preview shows the full text.
+- Top: progress bars and the shop name on a pill.
+- **Shop photos as backgrounds**: a scene without its own picture shows the shop's own uploaded photos (newest 8 READY uploads, `SHOP_PHOTOS_IN_REELS`), in turn (`sceneBackgrounds`), with a slow zoom and drift. No photos → a moving brand gradient. The storyboard summary says how many shop photos are used, or links to **Media** to upload some. Also in Autopilot reels.
+- **Google Business Profile photos: Coming soon.** Reading photos from the shop's Google profile needs Business Profile API access, which Google has not approved yet. Until then the owner uploads shop photos in Media.
+
+**Tests.** Unit `owner-ux.test.ts` (6): grapheme splitting, typing pace, per-line typing, background rotation, `defaultScheduleOn` cases, new texts in mr/hi. E2E: `publishing.spec.ts` new calendar test (past day offers nothing; tomorrow → ready list without drafts → publish page preset to that day 10:00 → 11:30 → scheduled → back on the day, job time checked → cancelled), Premium run 9/9; `ai-video.spec.ts` 2/2 (button on the scene card; Free sees the note); `content.spec.ts` (composer present, no quick actions). Content, reel video, experience and media suites re-run (21 passed), Autopilot on Premium 3/3.
+
 ## Premium AI video clips (owner's decision, 2026-12-03)
 
 **Decision.** Storyboard reel limits stay as they are (Free 5, Starter 30, Growth 100, Premium 200 a month). Premium also gets **12 AI video clips a month** (Google Veo Lite: 8 s, 9:16, 720p, about ₹35 a clip, so at most about ₹420 a month per Premium shop). Other plans: 0.
 
-**What the owner sees.** Reel storyboard → a scene → "Add a picture to this scene" → **Make AI video (8 s)** with "N of 12 AI videos left this month" → confirm ("uses 1 AI video") → "Making AI video… usually 1–3 minutes" → "AI video is ready and added to the scene. Save the storyboard." The clip becomes the scene's moving background in the preview, in the reel MP4 and in Autopilot reels; the owner's text and voice go on top. The scene must be saved first (the prompt is built from the saved scene). Other plans see "AI video for scenes: Premium plan. See plans". Clips are never offered as posts on their own.
+**What the owner sees.** Reel storyboard → each scene card shows **Make AI video (8 s)** (since the owner UX round below; before, it was inside "Add a picture to this scene") with "N of 12 AI videos left this month" → confirm ("uses 1 AI video") → "Making AI video… usually 1–3 minutes" → "AI video is ready and added to the scene. Save the storyboard." The clip becomes the scene's moving background in the preview, in the reel MP4 and in Autopilot reels; the owner's text and voice go on top. The scene must be saved first (the prompt is built from the saved scene). Other plans see "AI video for scenes: Premium plan. See plans". Clips are never offered as posts on their own.
 
 **How it works**
 - Provider (`services/video/`): `VideoClipProvider { start, check }`. Veo via `@google/genai` (`generateVideos` → `operations.getVideosOperation`); the model is found at runtime (Lite, then Fast) unless `VIDEO_MODEL` is set; the finished file is downloaded on the server with the same `GEMINI_API_KEY` (never logged). `VIDEO_PROVIDER=mock` for tests (refused in production).

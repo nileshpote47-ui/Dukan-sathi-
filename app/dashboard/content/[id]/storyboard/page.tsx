@@ -11,6 +11,7 @@ import { PUBLISHABLE_STATUSES, type ContentStatus } from '@/lib/config/content'
 import { isEditable } from '@/lib/content/status'
 import { getContentItem } from '@/lib/data/content'
 import { getAssetUrls, getReelVideo, listAiClips, listPictures } from '@/lib/data/media'
+import { SHOP_PHOTOS_IN_REELS } from '@/lib/config/media'
 import { isVideoClipConfigured } from '@/services/video/provider'
 import { getBillingOverview } from '@/lib/data/billing'
 import { getVoiceoverView } from '@/lib/data/voiceover'
@@ -50,6 +51,8 @@ export default async function StoryboardPage({ params }: PageProps<'/dashboard/c
   const missing = (storyboard?.scenes ?? []).map((s) => s.asset_id).filter((a): a is string => Boolean(a) && !options.some((p) => p.id === a))
   const extra = await getAssetUrls(missing)
   for (const [assetId, url] of Object.entries(extra)) options.push({ id: assetId, url, ai: false })
+  // The shop's own photos (uploads) fill scenes without a picture, in the preview and the video.
+  const shopPhotoIds = pictures.filter((p) => p.source_type === 'UPLOAD' && p.url).slice(0, SHOP_PHOTOS_IN_REELS).map((p) => p.id)
   // A picture deleted since saving is simply unassigned.
   const known = new Set(options.map((p) => p.id))
   const cleaned = storyboard && {
@@ -79,6 +82,7 @@ export default async function StoryboardPage({ params }: PageProps<'/dashboard/c
         stock={stockOptions(business.business_category, t)}
         aiVideo={{ configured: isVideoClipConfigured(), limit: aiUsage?.monthly_limit ?? 0, remaining: aiUsage?.remaining ?? 0 }}
         pendingClips={clips.filter((c) => c.status === 'GENERATING').map((c) => ({ id: c.id, sceneId: c.sceneId }))}
+        shopPhotoIds={shopPhotoIds}
       />
       <div className="mt-4">
         <VoiceoverPanel
@@ -96,6 +100,7 @@ export default async function StoryboardPage({ params }: PageProps<'/dashboard/c
           scenes={cleaned?.scenes ?? null}
           urls={Object.fromEntries(options.filter((p) => p.url).map((p) => [p.id, p.url!]))}
           videoIds={options.filter((p) => p.video).map((p) => p.id)}
+          shopPhotoIds={shopPhotoIds}
           businessName={business.business_name}
           voiceoverUrl={voiceover?.url ?? null}
           editable={isEditable(item.status as ContentStatus)}

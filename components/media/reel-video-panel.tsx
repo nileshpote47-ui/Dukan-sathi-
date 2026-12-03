@@ -35,6 +35,7 @@ export function ReelVideoPanel({
   businessName,
   voiceoverUrl,
   videoIds,
+  shopPhotoIds,
   editable,
   canPublish,
   current,
@@ -47,6 +48,8 @@ export function ReelVideoPanel({
   voiceoverUrl: string | null
   /** Scene assets that are AI video clips. */
   videoIds?: string[]
+  /** The shop's own photos, shown behind scenes without a picture. */
+  shopPhotoIds?: string[]
   editable: boolean
   /** The reel is ready to publish (status allows it). */
   canPublish: boolean
@@ -86,7 +89,7 @@ export function ReelVideoPanel({
       const { renderReel, ReelRenderError } = await import('@/lib/media/reel-render')
       let rendered
       try {
-        rendered = await renderReel({ scenes, urls, businessName, audioUrl: voiceoverUrl, videoIds, onProgress: setProgress, signal: controller.signal })
+        rendered = await renderReel({ scenes, urls, businessName, audioUrl: voiceoverUrl, videoIds, shopPhotoIds, onProgress: setProgress, signal: controller.signal })
       } catch (e) {
         if (e instanceof ReelRenderError && e.reason === 'aborted') return
         return setError(e instanceof ReelRenderError ? (RENDER_ERRORS[e.reason] ?? 'reelVideo.error.encode') : 'reelVideo.error.encode')

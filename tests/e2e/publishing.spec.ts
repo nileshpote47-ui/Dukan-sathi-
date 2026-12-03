@@ -204,6 +204,50 @@ test('duplicates need confirmation; schedule, see it under Scheduled, cancel it'
   expect(r.jobs.find((j) => j.id === jobId)!.status).toBe('CANCELLED')
 })
 
+test('calendar: tap a day, see its posts, schedule a ready post on that day, come back to it', async ({ page }) => {
+  const errors = trackPageErrors(page)
+  await login(page, users.a)
+  const dayKey = (days: number) => new Date(Date.now() + 5.5 * 3_600_000 + days * 86_400_000).toISOString().slice(0, 10)
+  const tomorrow = dayKey(1)
+
+  // A past day only lists what happened; scheduling is offered from today on.
+  await page.goto(`/dashboard/calendar?month=${dayKey(-1).slice(0, 7)}&day=${dayKey(-1)}`)
+  await expect(page.getByText('Schedule a post on this day')).toHaveCount(0)
+
+  await page.goto(`/dashboard/calendar?month=${tomorrow.slice(0, 7)}&day=${tomorrow}`)
+  // The chooser opens by itself on a day with nothing on it; otherwise one tap opens it.
+  const ready = page.getByRole('list', { name: 'Ready posts' })
+  if (!(await ready.isVisible())) await page.getByText('Schedule a post on this day').click()
+  await expect(ready.getByRole('link', { name: /Diwali rice offer/ })).toBeVisible()
+  await expect(ready.getByRole('link', { name: /Draft idea/ })).toHaveCount(0) // drafts must be marked ready first
+  await ready.getByRole('link', { name: /Diwali rice offer/ }).click()
+
+  // The publish form opens on "Schedule" with that day at 10:00 (India time); the owner picks where and when.
+  await expect(page).toHaveURL(new RegExp(`/publish\\?date=${tomorrow}$`))
+  await expect(page.getByRole('link', { name: 'Back to calendar' })).toBeVisible()
+  // (With several accounts allowed nothing is ticked in advance; "When?" appears once an account is chosen.)
+  await page.getByRole('checkbox', { name: /Facebook/ }).first().check()
+  await expect(page.getByRole('radio', { name: 'Schedule' })).toBeChecked()
+  await expect(page.getByLabel('Date and time (India time)')).toHaveValue(`${tomorrow}T10:00`)
+  await page.getByLabel('Date and time (India time)').fill(`${tomorrow}T11:30`)
+  await page.getByRole('checkbox', { name: /I checked this post/ }).check()
+  await page.getByRole('button', { name: 'Schedule post' }).click()
+
+  // Back on the same calendar day, with the post on it.
+  await page.waitForURL(new RegExp(`/dashboard/calendar\\?month=${tomorrow.slice(0, 7)}&day=${tomorrow}`))
+  const day = page.locator('#day')
+  await expect(day.getByRole('link', { name: /11:30.*Diwali rice offer/ })).toBeVisible()
+  const job = (await rows()).jobs.find((j) => j.status === 'QUEUED' && j.channel === 'FACEBOOK')!
+  expect(new Date(job.scheduled_for!).toISOString()).toBe(new Date(`${tomorrow}T11:30:00+05:30`).toISOString())
+
+  // Tidy up for the next tests: cancel it.
+  await page.goto(`/dashboard/publishing?job=${job.id}`)
+  await page.locator(`#job-${job.id}`).getByRole('button', { name: 'Cancel' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Yes, cancel' }).click()
+  await expect(page.getByText('Post cancelled.')).toBeVisible()
+  expect(errors).toEqual([])
+})
+
 test('Premium: one post goes to Facebook and Instagram at once (up to 4 accounts)', async ({ page }) => {
   await login(page, users.a)
   await openPublish(page)

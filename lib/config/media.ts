@@ -112,3 +112,6 @@ export const SCENE_TYPES = ['TEXT', 'IMAGE', 'VIDEO', 'PRODUCT', 'BRAND', 'CTA']
 export type SceneType = (typeof SCENE_TYPES)[number]
 export const SCENE_TRANSITIONS = ['cut', 'fade', 'slide'] as const
 export type SceneTransition = (typeof SCENE_TRANSITIONS)[number]
+
+/** How many of the shop's newest uploaded photos fill reel scenes that have no picture. */
+export const SHOP_PHOTOS_IN_REELS = 8

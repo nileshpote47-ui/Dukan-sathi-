@@ -16,22 +16,30 @@ import { listMediaForContent } from '@/lib/data/media'
 import { listJobsForContent, listSocialAccounts, listWhatsAppContacts } from '@/lib/data/publishing'
 import { getTranslator } from '@/lib/i18n'
 import { defaultCaption, isSchedulableDate } from '@/lib/publishing/compose'
-import { isoToIstInput } from '@/lib/utils/datetime'
+import { defaultScheduleOn, isoToIstInput } from '@/lib/utils/datetime'
 import { generatedCopySchema, hasGeneratedCopy } from '@/services/ai/output'
 import { needsReview } from '@/lib/services/publishing'
 
 export const metadata: Metadata = { title: 'Publish' }
 
-export default async function PublishPage({ params }: PageProps<'/dashboard/content/[id]/publish'>) {
-  const { id } = await params
+export default async function PublishPage({ params, searchParams }: PageProps<'/dashboard/content/[id]/publish'>) {
+  const [{ id }, query] = await Promise.all([params, searchParams])
   const [{ business, profile }, item] = await Promise.all([requireOnboardedBusiness(), getContentItem(id)])
   if (!item) notFound()
   const t = getTranslator(profile?.preferred_language)
 
+  // Opened from a calendar day (?date=YYYY-MM-DD, today or later): schedule on that day, then return to it.
+  const rawDate = Array.isArray(query.date) ? query.date[0] : query.date
+  const plannedFor = rawDate ? defaultScheduleOn(rawDate) : null
+  const calendarHref = plannedFor ? `/dashboard/calendar?month=${rawDate!.slice(0, 7)}&day=${rawDate}#day` : null
+
   const back = (
-    <Link href={`/dashboard/content/${item.id}`} className="mb-3 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground">
+    <Link
+      href={calendarHref ?? `/dashboard/content/${item.id}`}
+      className="mb-3 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
+    >
       <ArrowLeft aria-hidden className="size-4" />
-      {item.title}
+      {calendarHref ? t('calendar.back') : item.title}
     </Link>
   )
 
@@ -67,7 +75,7 @@ export default async function PublishPage({ params }: PageProps<'/dashboard/cont
     .filter((a) => a.status === 'CONNECTED' && isChannel(a.channel))
     .map((a) => ({ id: a.id, channel: a.channel as Channel, name: a.external_account_name ?? a.channel, inPlan: usable.has(a.id) }))
   const usage = billing.usage.find((u) => u.feature_key === 'social_publishing')
-  const scheduled = item.scheduled_for && isSchedulableDate(item.scheduled_for) ? isoToIstInput(item.scheduled_for) : ''
+  const scheduled = plannedFor ?? (item.scheduled_for && isSchedulableDate(item.scheduled_for) ? isoToIstInput(item.scheduled_for) : '')
 
   return (
     <>
@@ -95,6 +103,7 @@ export default async function PublishPage({ params }: PageProps<'/dashboard/cont
         maxAccounts={billing.currentPlan.max_accounts_per_post ?? 1}
         planName={billing.currentPlan.name}
         defaultSchedule={scheduled}
+        doneHref={calendarHref}
         businessName={business.business_name}
         whatsappDefaults={[copy?.short_text || item.offer_text || item.product_name || item.title, business.village || business.district || business.business_name]}
       />

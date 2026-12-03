@@ -137,6 +137,13 @@ Never mark a future phase complete. Never repeat a completed phase.
 - Fixed: CSP `upgrade-insecure-requests` only on Vercel (it broke local http runs)
 - Not yet checked live: one real Veo clip on production (owner to try)
 
+### Owner UX round (completed 2026-12-03)
+- AI video (Premium) on every reel scene card; other plans see one Premium note
+- Dashboard: "Quick actions" removed (owner's choice); the "Write in your words" composer stays
+- Calendar: tap a day → its posts; from today on, **Schedule a post on this day** lists ready posts → publish page preset to that day 10:00 IST → back to the day after scheduling
+- Reel video and preview drawn by one function (`drawReelFrame`): text in the middle, typed letter by letter, shop name on top, the shop's uploaded photos behind scenes without a picture. Google profile photos: Coming soon (needs Business Profile API approval)
+- Tests: unit `owner-ux.test.ts` (6), E2E calendar scheduling (Premium publishing 9/9), AI video 2/2, content/reel/experience/Autopilot/media re-run. See `docs/PHASE_9.md`
+
 ### Next
 - Google Search Console: domain property `dukaansathi.co.in` verified (2026-12-01, TXT record in Vercel DNS); submit `sitemap.xml`
 - After approval: connect a real Business Profile and publish one post end to end

@@ -1,7 +1,7 @@
 import 'server-only'
 import { cache } from 'react'
 import { requireUser } from '@/lib/auth/dal'
-import { CONTENT_PAGE_SIZE, type ContentStatus } from '@/lib/config/content'
+import { CONTENT_PAGE_SIZE, PUBLISHABLE_STATUSES, type ContentStatus } from '@/lib/config/content'
 import { createClient } from '@/lib/supabase/server'
 import { contentIdSchema, escapeLike, type ContentListParams } from '@/lib/validation/content'
 import type { Tables } from '@/types/database'
@@ -79,6 +79,21 @@ export async function getRecentContent(limit = 5): Promise<ContentSummary[]> {
     .order('updated_at', { ascending: false })
     .limit(limit)
   if (error) fail('recent content', error)
+  return data ?? []
+}
+
+/** Content that can be published or scheduled (ready, scheduled or already posted), newest first — the calendar's picker. */
+export async function getPublishableContent(limit = 20): Promise<ContentSummary[]> {
+  const user = await requireUser()
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('content_items')
+    .select(SUMMARY_COLUMNS)
+    .eq('owner_id', user.id)
+    .in('status', [...PUBLISHABLE_STATUSES])
+    .order('updated_at', { ascending: false })
+    .limit(limit)
+  if (error) fail('publishable content', error)
   return data ?? []
 }
 

@@ -81,6 +81,42 @@ export function fitText(text: string, maxWidth: number, maxLines: number, sizes:
   return { size: sizes.min, lines: lines.slice(0, maxLines) }
 }
 
+/** Letters as a reader sees them (grapheme clusters, so Marathi/Hindi letters with their marks stay together). */
+export function graphemes(text: string): string[] {
+  if (typeof Intl !== 'undefined' && 'Segmenter' in Intl) return [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text)].map((s) => s.segment)
+  return Array.from(text)
+}
+
+/** Typing effect: starts shortly after the scene starts, at least `rate` letters a second, and is done by `maxShare` of the scene. */
+export const TYPING = { startDelay: 0.25, rate: 16, maxShare: 0.55 } as const
+
+/** How many letters of a scene's text show `seconds` into a scene that lasts `sceneSeconds`. */
+export function typedCount(total: number, seconds: number, sceneSeconds: number): number {
+  if (total <= 0) return 0
+  const window = Math.max(0.5, sceneSeconds * TYPING.maxShare - TYPING.startDelay)
+  const rate = Math.max(TYPING.rate, total / window)
+  return Math.max(0, Math.min(total, Math.floor((seconds - TYPING.startDelay) * rate)))
+}
+
+/** Spread a typed letter count over wrapped lines (letters shown per line, first line first). */
+export function typedPerLine(lines: string[], typed: number): number[] {
+  let left = typed
+  return lines.map((line) => {
+    const n = Math.min(graphemes(line).length, Math.max(0, left))
+    left -= n
+    return n
+  })
+}
+
+/**
+ * The picture behind each scene: its own picture or AI clip, otherwise the shop's own photos in turn (so a reel is
+ * never a row of blank backgrounds when the shop has photos). Null = brand background.
+ */
+export function sceneBackgrounds(scenes: { asset_id: string | null }[], shopPhotoIds: readonly string[] = []): (string | null)[] {
+  let next = 0
+  return scenes.map((s) => s.asset_id ?? (shopPhotoIds.length ? shopPhotoIds[next++ % shopPhotoIds.length] : null))
+}
+
 /** Number of frames and the timestamp (µs) of frame i. */
 export const frameCount = (duration: number, fps: number = REEL_VIDEO.fps) => Math.round(duration * fps)
 export const frameTimestamp = (i: number, fps: number = REEL_VIDEO.fps) => Math.round((i * 1_000_000) / fps)

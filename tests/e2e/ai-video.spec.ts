@@ -71,9 +71,8 @@ test('Premium: AI video for a scene → scene background → saved → reel MP4 
   await login(page, users.a)
   await page.goto(`/dashboard/content/${reelId}/storyboard`)
 
-  // Scene 1: open its picture section and make the clip.
+  // Scene 1: the AI video button is on the scene card itself (not inside the picture section).
   const first = scenesOf(page).first()
-  await first.getByText('Add a picture to this scene').click()
   await expect(first.getByText('12 of 12 AI videos left this month')).toBeVisible()
   await first.getByRole('button', { name: 'Make AI video (8 s)' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Make AI video' }).click()
@@ -83,7 +82,6 @@ test('Premium: AI video for a scene → scene background → saved → reel MP4 
 
   // Scene 2: the AI refuses it → failed, credit released.
   const second = scenesOf(page).nth(1)
-  await second.getByText('Add a picture to this scene').click()
   await second.getByRole('button', { name: 'Make AI video (8 s)' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Make AI video' }).click()
   await expect(second.getByText(/The AI could not make a video for this scene/)).toBeVisible({ timeout: 60_000 })
@@ -125,10 +123,9 @@ test('Premium: AI video for a scene → scene background → saved → reel MP4 
 test('Free plan: AI video is shown as a Premium feature; other owners cannot see clips', async ({ page }) => {
   await login(page, users.b)
   await page.goto(`/dashboard/content/${bReelId}/storyboard`)
-  const first = scenesOf(page).first()
-  await first.getByText('Add a picture to this scene').click()
-  await expect(first.getByText('AI video for scenes: Premium plan.')).toBeVisible()
-  await expect(first.getByRole('button', { name: 'Make AI video (8 s)' })).toHaveCount(0)
+  // Shown once above the scenes, not on every scene.
+  await expect(page.getByText('AI video for scenes: Premium plan.')).toHaveCount(1)
+  await expect(page.getByRole('button', { name: 'Make AI video (8 s)' })).toHaveCount(0)
   // Nobody can claim another owner's clip either.
   const a = await apiClientFor(users.a)
   const { data } = await a.client.from('media_assets').select('id').eq('asset_type', 'VIDEO').limit(1)
