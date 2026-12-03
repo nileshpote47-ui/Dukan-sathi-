@@ -148,7 +148,7 @@ Razorpay gives live API keys only after it verifies the website ("Business websi
 
 **Footer.** All seven pages are linked on every public page (`LEGAL_LINKS` in `lib/config/site.ts`, `nav` "Policies"). The Terms link to the refund policy and the Contact page (Terms date: 3 December 2026; Privacy unchanged).
 
-**Operator details** come from server settings, not the code: `BUSINESS_LEGAL_NAME`, `SUPPORT_PHONE`, `BUSINESS_ADDRESS` (not secret, like `SUPPORT_EMAIL`; empty ones are hidden; a name equal to "Dukaan Sathi" is not repeated; pages are static, so redeploy after changing). Razorpay checks the Contact page for them. Set on 2026-12-03 from the owner's details (name as in the Razorpay KYC: Dukaan Sathi).
+**Operator details** come from server settings, not the code: `BUSINESS_LEGAL_NAME`, `SUPPORT_PHONE`, `BUSINESS_ADDRESS` (not secret, like `SUPPORT_EMAIL`; empty ones are hidden; a name equal to "Dukaan Sathi" is not repeated; pages are static, so redeploy after changing). Razorpay checks the Contact page for them. Set on 2026-12-03 from the owner's details (operator: the proprietor, as in the Razorpay KYC).
 
 **Owner action.** In Razorpay: Account & Settings → Business website details → Add website/app.
 - Website `https://dukaansathi.co.in` and the seven page links.

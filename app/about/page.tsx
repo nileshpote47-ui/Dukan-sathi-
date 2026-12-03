@@ -32,7 +32,7 @@ export default function AboutPage() {
 
       <h2>Who we are</h2>
       <p>
-        {siteConfig.legalName ? `Dukaan Sathi is run by ${siteConfig.legalName}, India.` : 'Dukaan Sathi is built and run in India.'} Questions or
+        {siteConfig.legalName ? `Dukaan Sathi is built and run in India by ${siteConfig.legalName}.` : 'Dukaan Sathi is built and run in India.'} Questions or
         ideas? See the <a href="/contact">Contact us</a> page.
       </p>
     </LegalPage>
