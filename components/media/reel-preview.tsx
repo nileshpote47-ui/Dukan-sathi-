@@ -20,6 +20,7 @@ export function ReelPreview({
   audioUrl,
   videoIds = [],
   shopPhotoIds = [],
+  reelClipId = null,
 }: {
   scenes: StoryboardScene[]
   urls: Record<string, string>
@@ -30,28 +31,34 @@ export function ReelPreview({
   videoIds?: string[]
   /** The shop's own photos, shown behind scenes without a picture. */
   shopPhotoIds?: string[]
+  /** The reel's AI video (Premium): runs behind every scene without its own picture. */
+  reelClipId?: string | null
 }) {
   const { t } = useI18n()
   const [playing, setPlaying] = useState(false)
   const [elapsed, setElapsed] = useState(0)
   const [loaded, setLoaded] = useState(0)
+  // The voiceover's length: the scenes stretch to it, as in the reel video.
+  const [audioSeconds, setAudioSeconds] = useState<number | null>(null)
   const audioRef = useRef<HTMLAudioElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const sources = useRef(new Map<string, ReelSource>())
   const videos = useRef(new Map<string, HTMLVideoElement>())
 
-  const timeline = useMemo(() => buildTimeline(scenes), [scenes])
+  const timeline = useMemo(() => buildTimeline(scenes, audioUrl ? audioSeconds : null), [scenes, audioUrl, audioSeconds])
   const total = timeline.duration
   const usablePhotos = useMemo(() => shopPhotoIds.filter((id) => urls[id]), [shopPhotoIds, urls])
-  const backgrounds = useMemo(() => sceneBackgrounds(scenes, usablePhotos), [scenes, usablePhotos])
-  const videoBackgrounds = [...new Set(backgrounds.filter((id): id is string => Boolean(id && urls[id] && videoIds.includes(id))))]
+  const clipId = reelClipId && urls[reelClipId] ? reelClipId : null
+  const backgrounds = useMemo(() => sceneBackgrounds(scenes, usablePhotos, clipId), [scenes, usablePhotos, clipId])
+  const isVideo = (id: string) => videoIds.includes(id) || id === clipId
+  const videoBackgrounds = [...new Set(backgrounds.filter((id): id is string => Boolean(id && urls[id] && isVideo(id))))]
 
   // Load pictures (and fonts) once; redraw as each arrives.
   useEffect(() => {
     let alive = true
     const done = () => alive && setLoaded((n) => n + 1)
     for (const id of new Set(backgrounds)) {
-      if (!id || !urls[id] || videoIds.includes(id) || sources.current.has(id)) continue
+      if (!id || !urls[id] || id === clipId || videoIds.includes(id) || sources.current.has(id)) continue
       const image = new Image()
       image.decoding = 'async'
       image.onload = done
@@ -65,7 +72,7 @@ export function ReelPreview({
     return () => {
       alive = false
     }
-  }, [backgrounds, urls, videoIds, scenes, businessName])
+  }, [backgrounds, urls, videoIds, clipId, scenes, businessName])
 
   const registerVideo = useCallback((id: string, element: HTMLVideoElement | null) => {
     if (element) {
@@ -97,8 +104,12 @@ export function ReelPreview({
     const started = performance.now() - elapsed * 1000
     let frame = 0
     let last = 0
-    const clips = [...videos.current.values()]
-    for (const video of clips) void video.play().catch(() => undefined)
+    const clips = [...videos.current.entries()]
+    for (const [id, video] of clips) {
+      // The reel's AI video runs through the whole reel: start it where the preview is.
+      if (id === clipId && Number.isFinite(video.duration) && video.duration > 0) video.currentTime = elapsed % video.duration
+      void video.play().catch(() => undefined)
+    }
     const tick = (now: number) => {
       const at = (now - started) / 1000
       if (at >= total) {
@@ -116,11 +127,11 @@ export function ReelPreview({
     frame = requestAnimationFrame(tick)
     return () => {
       cancelAnimationFrame(frame)
-      for (const video of clips) video.pause()
+      for (const [, video] of clips) video.pause()
     }
     // elapsed is read once when playback (re)starts.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playing, total, draw])
+  }, [playing, total, draw, clipId])
 
   // Keep the voiceover in step with the preview: start where the preview is, stop when it stops.
   useEffect(() => {
@@ -141,7 +152,15 @@ export function ReelPreview({
 
   return (
     <div className="flex flex-col items-center gap-3">
-      {audioUrl && <audio ref={audioRef} src={audioUrl} preload="auto" className="hidden" />}
+      {audioUrl && (
+        <audio
+          ref={audioRef}
+          src={audioUrl}
+          preload="auto"
+          className="hidden"
+          onLoadedMetadata={(e) => setAudioSeconds(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : null)}
+        />
+      )}
       <div className="relative aspect-[9/16] w-full max-w-[15rem] overflow-hidden rounded-2xl bg-slate-900 shadow" aria-label={t('reel.previewLabel')} role="img">
         <canvas ref={canvasRef} width={REEL_VIDEO.width} height={REEL_VIDEO.height} className="size-full" />
         {/* AI clips play here (hidden) and are drawn on the canvas. */}

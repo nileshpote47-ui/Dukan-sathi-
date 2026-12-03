@@ -5,6 +5,7 @@ import {
   type SceneTransition,
   type SceneType,
 } from '@/lib/config/media'
+import { graphemes } from '@/lib/media/reel-timeline'
 import type { AIContentResponse } from '@/services/ai/types'
 
 /*
@@ -36,10 +37,17 @@ export interface Storyboard {
   scenes: StoryboardScene[]
 }
 
-/** Seconds needed to read/say a text: about 2.5 words per second, plus a moment to look. */
-export function estimateDuration(text: string): number {
-  const words = text.trim().split(/\s+/).filter(Boolean).length
-  return Math.min(8, Math.max(2, Math.ceil(words / 2.5) + 1))
+/**
+ * Seconds a scene shows its on-screen text (owner's request: short texts get 1–3 s, not 6): about 15 letters a
+ * second to type and read, plus a moment to look; 1–8 s. A scene without text gets 2 s for its picture. When the
+ * voiceover is longer, the reel stretches all scenes alike (buildTimeline), so the voice is never cut.
+ */
+export const SCENE_SECONDS = { lettersPerSecond: 15, look: 0.6, empty: 2, max: 8 } as const
+
+export function sceneSecondsFor(text: string): number {
+  const letters = graphemes(text.replace(/\s+/g, ' ').trim()).length
+  if (!letters) return SCENE_SECONDS.empty
+  return Math.min(SCENE_SECONDS.max, Math.max(SCENE_DURATION.min, Math.ceil(letters / SCENE_SECONDS.lettersPerSecond + SCENE_SECONDS.look)))
 }
 
 /** Split a script into sentences (also on the Devanagari danda "।"). */
@@ -106,6 +114,24 @@ function visualFor(type: SceneType, product: string | null): string {
   }
 }
 
+/**
+ * The scenes' "what to show", for the reel's one AI video: in order, without repeats, and without the default
+ * opening-text and name-board directions (they ask for writing, which the video must not show).
+ */
+export function reelClipShots(scenes: Pick<StoryboardScene, 'scene_type' | 'visual_prompt'>[], productName: string | null, max: number): string[] {
+  const seen = new Set<string>()
+  const shots: string[] = []
+  for (const scene of scenes) {
+    const visual = scene.visual_prompt.trim()
+    if (!visual || seen.has(visual.toLowerCase())) continue
+    if ((scene.scene_type === 'TEXT' || scene.scene_type === 'BRAND') && visual === visualFor(scene.scene_type, productName)) continue
+    seen.add(visual.toLowerCase())
+    shots.push(visual)
+    if (shots.length >= max) break
+  }
+  return shots
+}
+
 export interface StoryboardSource {
   title: string
   language: string
@@ -132,7 +158,7 @@ export function buildStoryboard(source: StoryboardSource): Storyboard {
   scenes.push({
     id: newId(),
     scene_type: 'TEXT',
-    duration_seconds: Math.min(4, estimateDuration(hook)),
+    duration_seconds: sceneSecondsFor(hook),
     on_screen_text: hook,
     voiceover_text: hook,
     visual_prompt: visualFor('TEXT', source.productName),
@@ -141,12 +167,13 @@ export function buildStoryboard(source: StoryboardSource): Storyboard {
   })
   scriptParts.forEach((part, i) => {
     const type: SceneType = i === 0 && source.productName ? 'PRODUCT' : 'IMAGE'
+    // On-screen text stays short; the full sentence is the voice-over.
+    const onScreen = part.length > 90 ? `${part.slice(0, 87).replace(/\s+\S*$/, '')}…` : part
     scenes.push({
       id: newId(),
       scene_type: type,
-      duration_seconds: estimateDuration(part),
-      // On-screen text stays short; the full sentence is the voice-over.
-      on_screen_text: part.length > 90 ? `${part.slice(0, 87).replace(/\s+\S*$/, '')}…` : part,
+      duration_seconds: sceneSecondsFor(onScreen),
+      on_screen_text: onScreen,
       voiceover_text: part,
       visual_prompt: visualFor(type, source.productName),
       transition: 'fade',
@@ -157,7 +184,7 @@ export function buildStoryboard(source: StoryboardSource): Storyboard {
     scenes.push({
       id: newId(),
       scene_type: 'BRAND',
-      duration_seconds: 2,
+      duration_seconds: sceneSecondsFor(source.businessName),
       on_screen_text: source.businessName,
       voiceover_text: '',
       visual_prompt: visualFor('BRAND', source.productName),
@@ -169,7 +196,7 @@ export function buildStoryboard(source: StoryboardSource): Storyboard {
     scenes.push({
       id: newId(),
       scene_type: 'CTA',
-      duration_seconds: Math.max(3, estimateDuration(cta)),
+      duration_seconds: sceneSecondsFor(cta),
       on_screen_text: cta,
       voiceover_text: cta,
       visual_prompt: visualFor('CTA', source.productName),
@@ -182,7 +209,7 @@ export function buildStoryboard(source: StoryboardSource): Storyboard {
     scenes.splice(scenes.length - (cta ? 1 : 0), 0, {
       id: newId(),
       scene_type: 'BRAND',
-      duration_seconds: 3,
+      duration_seconds: sceneSecondsFor(source.businessName),
       on_screen_text: source.businessName,
       voiceover_text: '',
       visual_prompt: visualFor('BRAND', source.productName),

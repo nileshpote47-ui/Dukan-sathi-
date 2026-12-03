@@ -9,19 +9,47 @@ import { checkClipVideo } from '@/lib/media/video-file'
 import { startAiClipSchema } from '@/lib/validation/ai-video'
 import { getVideoClipConfig } from '@/services/video/provider'
 import { MockVideoClipProvider } from '@/services/video/providers/mock'
-import { buildClipPrompt, CLIP_NEGATIVE_PROMPT } from '@/services/video/prompts'
+import { buildReelClipPrompt, CLIP_NEGATIVE_PROMPT } from '@/services/video/prompts'
+import { reelClipShots, type StoryboardScene } from '@/lib/media/storyboard'
 
-describe('AI video clip prompt', () => {
-  it('asks for visuals only, quotes the owner text and never invents text, prices or logos', () => {
-    const prompt = buildClipPrompt({ businessCategory: 'grocery', location: 'Karmala', subject: 'Cashews ₹899/kg', visual: 'Close-up of cashews in a steel bowl' })
+describe('AI video clip prompt (one per reel)', () => {
+  it('asks for visuals only, follows the scenes in order, quotes the owner text and never invents text, prices or logos', () => {
+    const prompt = buildReelClipPrompt({
+      businessCategory: 'grocery',
+      location: 'Karmala',
+      subject: 'Cashews ₹899/kg',
+      shots: ['Close-up of cashews in a steel bowl', 'Inside the shop: shelves and products'],
+    })
     expect(prompt).toContain('8-second vertical (9:16)')
     expect(prompt).toContain('"""Cashews ₹899/kg"""')
-    expect(prompt).toContain('"""Close-up of cashews in a steel bowl"""')
+    expect(prompt).toContain('1. """Close-up of cashews in a steel bowl"""')
+    expect(prompt).toContain('2. """Inside the shop: shelves and products"""')
     expect(prompt).toContain('kirana')
     expect(prompt).toMatch(/No words, letters, numbers, prices, logos/)
     expect(CLIP_NEGATIVE_PROMPT).toMatch(/text.*prices.*logos/)
-    // Owner text cannot break out of its quotes.
-    expect(buildClipPrompt({ businessCategory: 'x', location: null, subject: 'a"""b', visual: null })).toContain('"""a"b"""')
+    // Owner text cannot break out of its quotes; no shots → calm shots of the shop.
+    const bare = buildReelClipPrompt({ businessCategory: 'x', location: null, subject: 'a"""b', shots: [] })
+    expect(bare).toContain('"""a"b"""')
+    expect(bare).toContain('calm shots of the shop')
+  })
+
+  it('takes the scenes\' "what to show" in order, without repeats or the default text/name-board directions', () => {
+    const scene = (scene_type: StoryboardScene['scene_type'], visual_prompt: string) => ({ scene_type, visual_prompt })
+    const shots = reelClipShots(
+      [
+        scene('TEXT', 'Bold opening text on a clean, colourful background.'),
+        scene('PRODUCT', 'Close-up of cashews'),
+        scene('IMAGE', 'Inside the shop: shelves and products, bright and welcoming.'),
+        scene('IMAGE', 'Inside the shop: shelves and products, bright and welcoming.'),
+        scene('BRAND', 'The shop front with its name board clearly visible.'),
+        scene('TEXT', 'Farmer smiling in a green field'),
+        scene('CTA', ''),
+      ],
+      'Cashews',
+      4,
+    )
+    expect(shots).toEqual(['Close-up of cashews', 'Inside the shop: shelves and products, bright and welcoming.', 'Farmer smiling in a green field'])
+    expect(reelClipShots([scene('IMAGE', 'a'), scene('IMAGE', 'b'), scene('IMAGE', 'c')], null, 2)).toEqual(['a', 'b'])
   })
 })
 
@@ -63,8 +91,10 @@ describe('AI video clip files and config', () => {
     expect(FEATURE_KEYS).toContain('ai_video')
     expect(RATE_LIMITS.ai_video.limit).toBeGreaterThanOrEqual(5)
     const id = crypto.randomUUID()
-    expect(startAiClipSchema.safeParse({ content_id: id, scene_id: id }).success).toBe(true)
-    expect(startAiClipSchema.safeParse({ content_id: id, scene_id: id, prompt: 'x' }).success).toBe(false)
+    expect(startAiClipSchema.safeParse({ content_id: id }).success).toBe(true)
+    // Only the reel: no scene, prompt or owner id from the browser.
+    expect(startAiClipSchema.safeParse({ content_id: id, scene_id: id }).success).toBe(false)
+    expect(startAiClipSchema.safeParse({ content_id: id, prompt: 'x' }).success).toBe(false)
     const keys = Object.keys(en).filter((k) => k.startsWith('aiVideo.') || k.endsWith('.ai_video'))
     expect(keys.length).toBeGreaterThanOrEqual(18)
     for (const dict of [mr, hi] as Record<string, string>[]) for (const key of keys) expect(dict[key], key).toBeTruthy()

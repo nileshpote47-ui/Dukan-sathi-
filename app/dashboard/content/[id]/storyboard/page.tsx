@@ -5,12 +5,13 @@ import { notFound, redirect } from 'next/navigation'
 import { PageHeader } from '@/components/layout/page-header'
 import { StoryboardEditor } from '@/components/media/storyboard-editor'
 import { ReelVideoPanel } from '@/components/media/reel-video-panel'
+import { ReelAiVideoPanel } from '@/components/media/ai-clip-panel'
 import { VoiceoverPanel } from '@/components/media/voiceover-panel'
 import { requireOnboardedBusiness } from '@/lib/auth/dal'
 import { PUBLISHABLE_STATUSES, type ContentStatus } from '@/lib/config/content'
 import { isEditable } from '@/lib/content/status'
 import { getContentItem } from '@/lib/data/content'
-import { getAssetUrls, getReelVideo, listAiClips, listPictures } from '@/lib/data/media'
+import { currentReelClip, getAssetUrls, getReelVideo, listAiClips, listPictures } from '@/lib/data/media'
 import { SHOP_PHOTOS_IN_REELS } from '@/lib/config/media'
 import { isVideoClipConfigured } from '@/services/video/provider'
 import { getBillingOverview } from '@/lib/data/billing'
@@ -44,8 +45,8 @@ export default async function StoryboardPage({ params }: PageProps<'/dashboard/c
 
   // Pictures for the pickers, plus any assigned picture that is older than the picker list.
   const options: { id: string; url: string | null; ai: boolean; video?: boolean }[] = [
-    // The reel's ready AI clips first (Premium), then the owner's pictures.
-    ...clips.filter((c) => c.status === 'READY' && c.url).map((c) => ({ id: c.id, url: c.url, ai: true, video: true })),
+    // Older per-scene AI clips (still usable as a scene's picture), then the owner's pictures.
+    ...clips.filter((c) => !c.reel && c.status === 'READY' && c.url).map((c) => ({ id: c.id, url: c.url, ai: true, video: true })),
     ...pictures.map((p) => ({ id: p.id, url: p.url, ai: p.source_type === 'AI_GENERATED' })),
   ]
   const missing = (storyboard?.scenes ?? []).map((s) => s.asset_id).filter((a): a is string => Boolean(a) && !options.some((p) => p.id === a))
@@ -53,6 +54,10 @@ export default async function StoryboardPage({ params }: PageProps<'/dashboard/c
   for (const [assetId, url] of Object.entries(extra)) options.push({ id: assetId, url, ai: false })
   // The shop's own photos (uploads) fill scenes without a picture, in the preview and the video.
   const shopPhotoIds = pictures.filter((p) => p.source_type === 'UPLOAD' && p.url).slice(0, SHOP_PHOTOS_IN_REELS).map((p) => p.id)
+  // The reel's one AI video (Premium): behind every scene without its own picture, in the preview and the video.
+  const reelClip = currentReelClip(clips)
+  const readyClip = reelClip?.status === 'READY' && reelClip.url ? { id: reelClip.id, url: reelClip.url } : null
+  const editable = isEditable(item.status as ContentStatus)
   // A picture deleted since saving is simply unassigned.
   const known = new Set(options.map((p) => p.id))
   const cleaned = storyboard && {
@@ -74,23 +79,31 @@ export default async function StoryboardPage({ params }: PageProps<'/dashboard/c
         contentId={item.id}
         initial={cleaned}
         hasCopy={copy.success && hasReelCopy(copy.data)}
-        editable={isEditable(item.status as ContentStatus)}
+        editable={editable}
         businessName={business.business_name}
         pictures={options}
         aiAvailable={isImageGenerationConfigured()}
         voiceoverUrl={voiceover?.url ?? null}
         stock={stockOptions(business.business_category, t)}
-        aiVideo={{ configured: isVideoClipConfigured(), limit: aiUsage?.monthly_limit ?? 0, remaining: aiUsage?.remaining ?? 0 }}
-        pendingClips={clips.filter((c) => c.status === 'GENERATING').map((c) => ({ id: c.id, sceneId: c.sceneId }))}
         shopPhotoIds={shopPhotoIds}
+        reelClip={readyClip}
       />
+      {cleaned && editable && (
+        <div className="mt-4">
+          <ReelAiVideoPanel
+            contentId={item.id}
+            access={{ configured: isVideoClipConfigured(), limit: aiUsage?.monthly_limit ?? 0, remaining: aiUsage?.remaining ?? 0 }}
+            current={reelClip && (reelClip.status === 'GENERATING' || readyClip) ? { id: reelClip.id, status: reelClip.status as 'GENERATING' | 'READY', url: reelClip.url } : null}
+          />
+        </div>
+      )}
       <div className="mt-4">
         <VoiceoverPanel
           contentId={item.id}
           available={isVoiceConfigured()}
           remaining={voiceUsage ? voiceUsage.remaining : null}
           hasLines={Boolean(storyboard && voiceoverText(storyboard))}
-          editable={isEditable(item.status as ContentStatus)}
+          editable={editable}
           current={voiceover}
         />
       </div>
@@ -98,12 +111,13 @@ export default async function StoryboardPage({ params }: PageProps<'/dashboard/c
         <ReelVideoPanel
           contentId={item.id}
           scenes={cleaned?.scenes ?? null}
-          urls={Object.fromEntries(options.filter((p) => p.url).map((p) => [p.id, p.url!]))}
+          urls={{ ...Object.fromEntries(options.filter((p) => p.url).map((p) => [p.id, p.url!])), ...(readyClip ? { [readyClip.id]: readyClip.url } : {}) }}
           videoIds={options.filter((p) => p.video).map((p) => p.id)}
           shopPhotoIds={shopPhotoIds}
+          reelClipId={readyClip?.id ?? null}
           businessName={business.business_name}
           voiceoverUrl={voiceover?.url ?? null}
-          editable={isEditable(item.status as ContentStatus)}
+          editable={editable}
           canPublish={PUBLISHABLE_STATUSES.includes(item.status as ContentStatus)}
           current={video && { url: video.url, downloadUrl: video.downloadUrl, duration: video.duration, audioCodec: video.audioCodec }}
         />

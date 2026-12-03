@@ -2,7 +2,7 @@ import 'server-only'
 import { AI_ERROR_MESSAGES } from '@/lib/ai/error-messages'
 import { requireUser } from '@/lib/auth/dal'
 import { commitUsage, releaseUsage, reserveUsage } from '@/lib/billing/usage'
-import { AI_CLIP, AI_CLIP_FOLDER, AI_CLIP_KIND } from '@/lib/config/ai-video'
+import { AI_CLIP, AI_CLIP_FOLDER, AI_CLIP_KIND, AI_CLIP_SCOPE_REEL } from '@/lib/config/ai-video'
 import { MEDIA_BUCKET, SIGNED_URL_TTL_SECONDS, VIDEO_MIME_TYPE } from '@/lib/config/media'
 import type { MessageKey } from '@/lib/i18n'
 import { checkClipVideo } from '@/lib/media/video-file'
@@ -11,11 +11,12 @@ import { createClient } from '@/lib/supabase/server'
 import type { Json } from '@/types/database'
 import { AIError } from '@/services/ai/types'
 import { getVideoClipProvider } from '@/services/video/provider'
-import { buildClipPrompt, CLIP_NEGATIVE_PROMPT } from '@/services/video/prompts'
+import { buildReelClipPrompt, CLIP_NEGATIVE_PROMPT, type ClipPromptInput } from '@/services/video/prompts'
 import { VIDEO_FOLDER } from './reel-video'
 
 /*
- * Premium AI video clips (Google Veo). A clip takes a minute or two, so it is made asynchronously:
+ * Premium AI video (Google Veo): one 8-second clip for the whole reel, made from the saved storyboard's scenes; it
+ * plays behind every scene without its own picture. A clip takes a minute or two, so it is made asynchronously:
  *   startAiClip: reserve one 'ai_video' credit → ask the provider → record a GENERATING VIDEO asset (kind ai_clip)
  *                with the operation name; any failure releases the credit.
  *   checkAiClip: called by the owner's page every few seconds → one provider check → when ready, the MP4 is checked
@@ -29,7 +30,9 @@ interface ClipMeta {
   operation: string
   usage_id: string
   model: string
-  scene_id: string
+  /** 'reel' = made for the whole reel. Older clips were made for one scene (scene_id). */
+  scope?: typeof AI_CLIP_SCOPE_REEL
+  scene_id?: string
   duration?: number
 }
 
@@ -38,31 +41,31 @@ export type ClipView = { id: string; status: 'GENERATING' | 'READY' | 'FAILED'; 
 export async function startAiClip(input: {
   contentId: string
   businessId: string
-  sceneId: string
-  subject: string
-  visual: string | null
-  businessCategory: string
-  location: string | null
+  prompt: ClipPromptInput
 }): Promise<{ ok: true; data: ClipView } | { ok: false; error: MessageKey }> {
   const user = await requireUser()
+
+  // One clip at a time per reel: a second tap while one is being made shows that one (no second charge).
+  const pending = await generatingClip(input.contentId, user.id)
+  if (pending) return { ok: true, data: { id: pending, status: 'GENERATING', url: null } }
+
   const reservation = await reserveUsage('ai_video', { type: 'content_item', id: input.contentId })
   if (!reservation.ok) return reservation
 
   let started: { operation: string; model: string }
   try {
-    started = await getVideoClipProvider().start({
-      prompt: buildClipPrompt({ businessCategory: input.businessCategory, location: input.location, subject: input.subject, visual: input.visual }),
-      negativePrompt: CLIP_NEGATIVE_PROMPT,
-    })
+    started = await getVideoClipProvider().start({ prompt: buildReelClipPrompt(input.prompt), negativePrompt: CLIP_NEGATIVE_PROMPT })
   } catch (error) {
     await releaseUsage(reservation.id)
     const code = error instanceof AIError ? error.code : 'unknown'
-    log.error('[ai-video] start failed', { code })
+    // Provider messages carry no key; they say why (e.g. the model needs a paid plan).
+    const cause = error instanceof AIError && error.cause instanceof Error ? error.cause.message : ''
+    log.error('[ai-video] start failed', { code, message: error instanceof Error ? error.message.slice(0, 200) : '', cause: cause.slice(0, 300) })
     return { ok: false, error: AI_ERROR_MESSAGES[code] }
   }
 
   const supabase = await createClient()
-  const meta: ClipMeta = { kind: AI_CLIP_KIND, operation: started.operation, usage_id: reservation.id, model: started.model, scene_id: input.sceneId }
+  const meta: ClipMeta = { kind: AI_CLIP_KIND, operation: started.operation, usage_id: reservation.id, model: started.model, scope: AI_CLIP_SCOPE_REEL }
   const { data, error } = await supabase
     .from('media_assets')
     .insert({
@@ -86,6 +89,23 @@ export async function startAiClip(input: {
   }
   log.info('[ai-video] started', { model: started.model })
   return { ok: true, data: { id: data.id, status: 'GENERATING', url: null } }
+}
+
+/** A clip of this reel still being made (not yet stale), if any. */
+async function generatingClip(contentId: string, ownerId: string): Promise<string | null> {
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from('media_assets')
+    .select('id, created_at')
+    .eq('owner_id', ownerId)
+    .eq('content_item_id', contentId)
+    .eq('asset_type', 'VIDEO')
+    .eq('status', 'GENERATING')
+    .eq('metadata->>kind', AI_CLIP_KIND)
+    .order('created_at', { ascending: false })
+    .limit(1)
+  const row = data?.[0]
+  return row && Date.now() - Date.parse(row.created_at) < AI_CLIP.staleMs ? row.id : null
 }
 
 async function fail(id: string, ownerId: string, usageId: string, reason: string, error: MessageKey): Promise<ClipView> {

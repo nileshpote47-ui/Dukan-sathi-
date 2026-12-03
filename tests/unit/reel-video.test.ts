@@ -19,13 +19,15 @@ const scene = (id: string, seconds: number, transition: 'cut' | 'fade' | 'slide'
 })
 
 describe('reel video timeline', () => {
-  it('follows the storyboard and holds the last scene until the voice ends (within 60 s)', () => {
+  it('follows the storyboard and stretches every scene alike until the voice ends (within 60 s)', () => {
     const t = buildTimeline([scene('a', 4), scene('b', 4), scene('c', 4)])
     expect(t.duration).toBe(12)
     expect(t.scenes.map((s) => [s.start, s.end])).toEqual([[0, 4], [4, 8], [8, 12]])
-    // A 15.2 s voice: the last scene is held to 15.7 s.
+    // A 15.2 s voice: the reel lasts 15.7 s and each scene gets the same share, so the voice stays with its text.
     const long = buildTimeline([scene('a', 4), scene('b', 4), scene('c', 4)], 15.2)
     expect(long.duration).toBe(15.7)
+    expect(long.scenes[0].end).toBeCloseTo(15.7 / 3)
+    expect(long.scenes[1].end).toBeCloseTo((2 * 15.7) / 3)
     expect(long.scenes[2].end).toBe(15.7)
     // Never longer than a reel may be; a short voice never shortens the video.
     expect(buildTimeline([scene('a', 10), scene('b', 10)], 90).duration).toBe(60)

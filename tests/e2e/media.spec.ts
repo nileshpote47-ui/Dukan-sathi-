@@ -174,22 +174,29 @@ test('reel: storyboard from saved reel script, edit, duration, picture, preview,
   await expect(page.getByRole('heading', { name: 'Reel storyboard' })).toBeVisible()
   await page.getByRole('button', { name: 'Create storyboard' }).click()
 
-  const scenes = page.getByRole('list', { name: 'Scenes' }).getByRole('listitem').filter({ has: page.getByRole('heading', { name: /^Scene \d+$/ }) })
+  const scenes = page.getByRole('list', { name: 'Scenes' }).getByRole('listitem').filter({ has: page.getByRole('button', { name: /^Scene \d+/ }) })
   await expect(scenes.first()).toBeVisible()
   const count = await scenes.count()
   expect(count).toBeGreaterThanOrEqual(3)
   expect(count).toBeLessThanOrEqual(8)
+  // Scenes start as short rows (little scrolling): the text shows, the fields open on a tap.
+  await expect(scenes.first().getByLabel('Text on screen')).toHaveCount(0)
+  await expect(scenes.first().getByRole('button', { name: /^Scene 1 · Text · \d s/ })).toContainText('ताज़ा बासमती चावल आ गया!')
+  await page.getByRole('button', { name: 'Open all' }).click()
   // Scene 1 is the saved hook; the last is the CTA.
   await expect(scenes.first().getByLabel('Text on screen')).toHaveValue('ताज़ा बासमती चावल आ गया!')
   await expect(scenes.last().getByLabel('Text on screen')).toHaveValue('आज ही आइए।')
 
-  // Edit scene 2 text and make scene 1 longer.
+  // Edit scene 2 text: its time follows the text (a short text gets a short time). Make scene 1 longer by hand.
   const scene2 = scenes.nth(1)
   await scene2.getByLabel('Text on screen').fill('खुशबूदार बासमती चावल')
+  await expect(scene2.getByText(/^\d+ s$/)).toHaveText('2 s')
+  await expect(scene2.getByText('Follows the text length.')).toBeVisible()
   const scene1 = scenes.first()
   const before = await scene1.getByText(/^\d+ s$/).innerText()
   await scene1.getByRole('button', { name: 'Longer' }).click()
   await expect(scene1.getByText(/^\d+ s$/)).toHaveText(`${Number.parseInt(before) + 1} s`)
+  await expect(scene1.getByText('Set by you.')).toBeVisible()
 
   // Assign an uploaded picture to scene 2.
   await scene2.getByText('Add a picture to this scene').click()
@@ -207,10 +214,14 @@ test('reel: storyboard from saved reel script, edit, duration, picture, preview,
   await page.getByRole('button', { name: 'Pause' }).click()
   await expect(page.getByText('Save the storyboard, then make the MP4 video below.')).toBeVisible()
 
-  // Save, reload: edits, duration and picture persist.
+  // Save: the scenes fold up again. Reload: edits, duration and picture persist.
   await page.getByRole('button', { name: 'Save storyboard' }).click()
   await expect(page.getByText('Storyboard saved.')).toBeVisible()
+  await expect(page.getByLabel('Text on screen')).toHaveCount(0)
   await page.reload()
+  await expect(scenes.nth(1).getByRole('button', { name: /^Scene 2/ })).toContainText('खुशबूदार बासमती चावल')
+  await scenes.first().getByRole('button', { name: /^Scene 1/ }).click()
+  await scenes.nth(1).getByRole('button', { name: /^Scene 2/ }).click()
   await expect(scenes.nth(1).getByLabel('Text on screen')).toHaveValue('खुशबूदार बासमती चावल')
   await expect(scenes.first().getByText(/^\d+ s$/)).toHaveText(`${Number.parseInt(before) + 1} s`)
   await expect(scenes.nth(1).getByText('Picture added — change')).toBeVisible()
@@ -234,7 +245,8 @@ test('reel voiceover: the saved voiceover lines become an MP3 that plays with th
   const errors = trackPageErrors(page)
   await login(page, users.a)
   await page.goto(`/dashboard/content/${ids.reel}/storyboard`)
-  const scenes = page.getByRole('list', { name: 'Scenes' }).getByRole('listitem').filter({ has: page.getByRole('heading', { name: /^Scene \d+$/ }) })
+  const scenes = page.getByRole('list', { name: 'Scenes' }).getByRole('listitem').filter({ has: page.getByRole('button', { name: /^Scene \d+/ }) })
+  await scenes.first().getByRole('button', { name: /^Scene 1/ }).click()
   await scenes.first().getByLabel('What to say (voice-over)').fill('दिवाळीसाठी खास ऑफर, काजू ₹899 किलो')
   await page.getByRole('button', { name: 'Save storyboard' }).click()
   await expect(page.getByText('Storyboard saved.')).toBeVisible()

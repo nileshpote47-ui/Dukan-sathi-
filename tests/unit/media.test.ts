@@ -4,7 +4,7 @@ import { BASIC_LAYOUT_SLUG, getPosterLayout, POSTER_LAYOUTS } from '@/lib/config
 import { inspectImage, validateImage } from '@/lib/media/image-file'
 import { posterDefaults, posterFromMetadata } from '@/lib/media/poster-defaults'
 import { clampLines, layoutPoster, wrapText, type MeasureText, type PosterTexts } from '@/lib/media/poster-layout'
-import { buildStoryboard, estimateDuration, fitDurations, hasReelCopy, splitSentences, sumDurations } from '@/lib/media/storyboard'
+import { buildStoryboard, fitDurations, hasReelCopy, sceneSecondsFor, splitSentences, sumDurations } from '@/lib/media/storyboard'
 import { imageGenerationSchema, posterSpecSchema, saveStoryboardSchema, storyboardSchema } from '@/lib/validation/media'
 import { AIError } from '@/services/ai/types'
 import { buildImagePrompt } from '@/services/media/prompts'
@@ -247,8 +247,13 @@ describe('reel storyboard', () => {
   })
 
   it('helpers: durations, sentences, fitting, copy check', () => {
-    expect(estimateDuration('one two three four five')).toBe(3)
-    expect(estimateDuration('')).toBe(2)
+    // Time follows the text: short texts 1–3 s (owner's request), longer ones up to 8 s, no text 2 s.
+    expect(sceneSecondsFor('Hi')).toBe(1)
+    expect(sceneSecondsFor('आजच भेट द्या!')).toBe(2)
+    expect(sceneSecondsFor('आनंद ॲग्रो केअर ची दर्जेदार उत्पादने आत्ता उपलब्ध!')).toBe(3)
+    expect(sceneSecondsFor('आनंद ॲग्रो केअर ची दर्जेदार उत्पादने आत्ता उपलब्ध करून देण्यात आली आहेत.')).toBe(4)
+    expect(sceneSecondsFor('x '.repeat(100))).toBe(8)
+    expect(sceneSecondsFor('')).toBe(2)
     expect(splitSentences('एक। दो! Three. Four?')).toEqual(['एक।', 'दो!', 'Three.', 'Four?'])
     expect(sumDurations(fitDurations([{ duration_seconds: 15 }, { duration_seconds: 15 }, { duration_seconds: 15 }, { duration_seconds: 15 }, { duration_seconds: 15 }]))).toBe(60)
     expect(sumDurations(fitDurations([{ duration_seconds: 1 }, { duration_seconds: 1 }, { duration_seconds: 1 }]))).toBe(8)

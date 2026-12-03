@@ -2,9 +2,9 @@ import { REEL_DURATION, REEL_VIDEO } from '@/lib/config/media'
 import type { StoryboardScene } from '@/lib/media/storyboard'
 
 /*
- * Timing for the reel video (pure, shared by the browser renderer and tests). The video follows the saved
- * storyboard; when the voiceover is longer than the scenes, the last scene is held so the voice is never cut
- * (up to the 60 s reel limit).
+ * Timing for the reel video (pure, shared by the browser renderer, the preview and tests). The video follows the
+ * saved storyboard; when the voiceover is longer than the scenes, every scene is stretched by the same factor so the
+ * voice stays roughly with its text and is never cut (up to the 60 s reel limit).
  */
 
 export interface TimedScene {
@@ -19,16 +19,19 @@ export interface ReelTimeline {
 }
 
 export function buildTimeline(scenes: Pick<StoryboardScene, 'id' | 'on_screen_text' | 'asset_id' | 'transition' | 'duration_seconds'>[], audioSeconds: number | null = null): ReelTimeline {
+  const planned = scenes.reduce((total, s) => total + s.duration_seconds, 0)
+  // The voice needs this long (half a second of room after it).
+  const wanted = audioSeconds && audioSeconds > 0 ? Math.max(planned, Math.ceil((audioSeconds + 0.5) * 10) / 10) : planned
+  const duration = Math.min(REEL_DURATION.max, Math.max(REEL_DURATION.min, wanted))
+  // Stretch (or, below the minimum, lengthen) all scenes alike; never shorter than planned.
+  const factor = planned > 0 ? Math.max(1, duration / planned) : 1
   const timed: TimedScene[] = []
   let at = 0
   for (const s of scenes) {
-    timed.push({ scene: s, start: at, end: at + s.duration_seconds })
-    at += s.duration_seconds
+    timed.push({ scene: s, start: at, end: at + s.duration_seconds * factor })
+    at += s.duration_seconds * factor
   }
-  // Hold the last scene until the voice ends (half a second of room), within the reel limit.
-  const wanted = audioSeconds ? Math.max(at, Math.ceil((audioSeconds + 0.5) * 10) / 10) : at
-  const duration = Math.min(REEL_DURATION.max, Math.max(REEL_DURATION.min, wanted))
-  if (timed.length) timed[timed.length - 1].end = duration
+  if (timed.length) timed[timed.length - 1].end = Math.max(timed[timed.length - 1].end, duration)
   // A storyboard longer than the limit is cut at the limit (cannot happen with saved storyboards, which are 8–60 s).
   return { scenes: timed.filter((t) => t.start < duration).map((t) => ({ ...t, end: Math.min(t.end, duration) })), duration }
 }
@@ -109,13 +112,20 @@ export function typedPerLine(lines: string[], typed: number): number[] {
 }
 
 /**
- * The picture behind each scene: its own picture or AI clip, otherwise the shop's own photos in turn (so a reel is
- * never a row of blank backgrounds when the shop has photos). Null = brand background.
+ * The picture behind each scene: its own picture (or an older per-scene AI clip); otherwise the reel's AI video when
+ * it has one; otherwise the shop's own photos in turn (so a reel is never a row of blank backgrounds when the shop has
+ * photos). Null = brand background.
  */
-export function sceneBackgrounds(scenes: { asset_id: string | null }[], shopPhotoIds: readonly string[] = []): (string | null)[] {
+export function sceneBackgrounds(scenes: { asset_id: string | null }[], shopPhotoIds: readonly string[] = [], reelClipId: string | null = null): (string | null)[] {
   let next = 0
-  return scenes.map((s) => s.asset_id ?? (shopPhotoIds.length ? shopPhotoIds[next++ % shopPhotoIds.length] : null))
+  return scenes.map((s) => s.asset_id ?? reelClipId ?? (shopPhotoIds.length ? shopPhotoIds[next++ % shopPhotoIds.length] : null))
 }
+
+/**
+ * Where a clip should be at reel time t: the reel's AI video runs through the whole reel (looping when the reel is
+ * longer than the clip); a per-scene clip starts with its scene.
+ */
+export const clipTime = (t: number, sceneStart: number, isReelClip: boolean) => Math.max(0, isReelClip ? t : t - sceneStart)
 
 /** Number of frames and the timestamp (µs) of frame i. */
 export const frameCount = (duration: number, fps: number = REEL_VIDEO.fps) => Math.round(duration * fps)

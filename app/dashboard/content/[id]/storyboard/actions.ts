@@ -4,8 +4,10 @@ import { revalidatePath } from 'next/cache'
 import { requireOnboardedBusiness } from '@/lib/auth/dal'
 import { withUsage } from '@/lib/billing/usage'
 import { getContentItem } from '@/lib/data/content'
-import { buildStoryboard, hasReelCopy, type Storyboard } from '@/lib/media/storyboard'
-import { ownedSceneAssetIds, saveStoryboard as saveStoryboardService } from '@/lib/services/media'
+import { buildStoryboard, hasReelCopy, reelClipShots, type Storyboard } from '@/lib/media/storyboard'
+import { deleteMediaAsset, ownedSceneAssetIds, saveStoryboard as saveStoryboardService } from '@/lib/services/media'
+import { getAiClip } from '@/lib/data/media'
+import { AI_CLIP_MAX_SHOTS } from '@/lib/config/ai-video'
 import { contentIdSchema } from '@/lib/validation/content'
 import { saveStoryboardSchema, storyboardSchema } from '@/lib/validation/media'
 import { voiceoverRecordSchema, voiceoverRequestSchema } from '@/lib/validation/voiceover'
@@ -143,8 +145,8 @@ export async function saveReelVideoAction(input: unknown): Promise<ActionResult<
 }
 
 /**
- * Premium AI video clip for one scene of the SAVED storyboard (explicit tap; one 'ai_video' credit, released if it
- * fails). The prompt is built on the server from the saved scene's visual direction and the shop's details.
+ * Premium AI video for the whole reel (explicit tap; one 'ai_video' credit, released if it fails). The prompt is built
+ * on the server from the SAVED storyboard's scenes ("what to show") and the shop's details.
  */
 export async function startAiClipAction(input: unknown): Promise<ActionResult<ClipView>> {
   const { business } = await requireOnboardedBusiness()
@@ -155,19 +157,33 @@ export async function startAiClipAction(input: unknown): Promise<ActionResult<Cl
   if (!item || item.content_type !== 'REEL') return { ok: false, error: 'errors.contentNotFound' }
   if (item.status === 'ARCHIVED') return { ok: false, error: 'errors.archivedReadOnly' }
   const saved = item.storyboard ? storyboardSchema.safeParse(item.storyboard) : null
-  const scene = saved?.success ? saved.data.scenes.find((s) => s.id === parsed.data.scene_id) : null
-  if (!scene) return { ok: false, error: 'aiVideo.error.saveFirst' }
+  if (!saved?.success) return { ok: false, error: 'aiVideo.error.saveFirst' }
   const result = await startAiClip({
     contentId: item.id,
     businessId: business.id,
-    sceneId: scene.id,
-    subject: item.product_name || item.title,
-    visual: scene.visual_prompt || scene.on_screen_text || null,
-    businessCategory: business.business_category,
-    location: business.village || business.district || null,
+    prompt: {
+      subject: item.product_name || item.title,
+      shots: reelClipShots(saved.data.scenes, item.product_name, AI_CLIP_MAX_SHOTS),
+      businessCategory: business.business_category,
+      location: business.village || business.district || null,
+    },
   })
   if (!result.ok) return result
   return { ok: true, data: result.data }
+}
+
+/** Remove the reel's AI video (the scenes go back to the shop's photos). */
+export async function removeAiClipAction(id: unknown): Promise<ActionResult> {
+  await requireOnboardedBusiness()
+  const parsed = aiClipIdSchema.safeParse(id)
+  if (!parsed.success) return { ok: false, error: 'errors.validation' }
+  const clip = await getAiClip(parsed.data)
+  if (!clip || clip.status === 'GENERATING') return { ok: false, error: 'media.error.notFound' }
+  const result = await deleteMediaAsset(clip.id)
+  if (!result.ok) return result
+  revalidatePath(`/dashboard/content/${clip.contentId}/storyboard`)
+  revalidatePath('/dashboard/media')
+  return { ok: true, message: 'aiVideo.removed' }
 }
 
 /** One status check of an AI clip (stores it and charges the credit when ready; releases it if it failed). */

@@ -136,6 +136,35 @@ Tests: unit `plan-channels.test.ts` (6); pgTAP `plan_channels.test.sql` 4/4 on t
 
 **Tests.** Unit (+3): reel slot choice, reel caption, setting default. pgTAP `autopilot_reels.test.sql` 5/5 on the live database (rolled back). E2E `autopilot.spec.ts` 3/3 on Premium: 5 drafts with exactly one REEL (third post) with a storyboard → reel card → Approve all makes its video (silent, 720×1280) → both reel jobs publish that video as `media_kind: video`.
 
+## Reel round 2 (owner's request, 2026-12-03)
+
+The owner tested reels on the phone and asked for four changes.
+
+**1. "AI is not set up" on Make AI video.** The production log showed `not_configured` from the Veo model lookup: the Gemini key's model list had no Veo Lite/Fast model. Veo is offered only on the **Gemini API paid tier**, so the likely cause is that the key's Google project has no billing. Now, when no model is listed, the app tries `veo-3.1-lite-generate-preview` anyway and logs Google's own reason (model names and Google's message only, never the key). No credit is used when starting fails. **Owner action:** turn on billing (paid tier) for the key's project in Google AI Studio, then try once more.
+
+**2. Scene time follows the text.** Scenes were 4–6 s even for short texts. New rule (`sceneSecondsFor`, `lib/media/storyboard.ts`): about 15 letters a second plus 0.6 s to look, from 1 to 8 s, and 2 s for a scene without text. Letters are counted as whole Marathi/Hindi letters. Examples: "Hi" → 1 s, "आजच भेट द्या!" → 2 s, the owner's 31-letter hook → 3 s (was 4), a 46-letter line → 4 s (was 6). This applies:
+- in new storyboards;
+- while typing a scene's text, until the owner sets the time with − / + ("Follows the text length." / "Set by you."). The reel never drops below its 8-second minimum because of this;
+- with **Fit times to text**, which applies it to every scene of an existing storyboard (then Save).
+
+When the voiceover is longer than the scenes, the reel now stretches **every scene alike** (`buildTimeline`). Before, it held the last scene. The voice stays roughly with its text and is never cut. The preview does the same once the voiceover file is loaded.
+
+**3. One AI video for the whole reel.** Per-scene clips were too short to be useful. The storyboard page now has one **AI video for the whole reel** card below the scenes (Premium, `ReelAiVideoPanel`): **Make AI video for this reel (8 s)** → confirm → made from the saved scenes.
+- **Prompt** (`buildReelClipPrompt`): the shop category and place, the product or title, and up to 4 scene "what to show" directions in order (`reelClipShots`: no repeats, no default opening-text or name-board directions, which ask for writing). Visuals only, same negative prompt as before.
+- **Where it shows:** behind every scene that has no picture of its own, instead of the shop photos (`sceneBackgrounds(…, reelClipId)`). It runs through the whole reel and loops if the reel is longer than 8 s (`clipTime`). This applies in the preview, the reel MP4 and Autopilot reels. Scenes with the owner's own picture keep it. The storyboard data is unchanged: the clip is the reel's newest READY `scope = 'reel'` clip (`currentReelClip`).
+- **One at a time:** a second tap while one is being made shows that one, with no second charge.
+- **Remove AI video** deletes the clip (the scenes go back to the shop photos); the credit is not given back.
+- **Make a new AI video** uses one more credit.
+- Older per-scene clips still render where they were assigned.
+- **Other plans:** one "AI video for reels: Premium plan" note.
+
+**4. Scenes fold up.** Scenes show as short rows: number, type, time, a picture mark and the first two lines of the text. Tap a row to edit it; **Open all / Close all** at the top. They start folded and fold again after **Save** or **Rebuild**; a new scene opens by itself. The page is now about one screen of scenes instead of several.
+
+**Tests.**
+- Unit: `sceneSecondsFor` cases, voice stretching, the reel clip in `sceneBackgrounds` and `clipTime`, the whole-reel prompt and `reelClipShots`, the input schema (only the reel id; 316 total).
+- E2E `ai-video.spec.ts` (Premium, mock): a refused video is not charged; after a scene fix, one video is made → 11 of 12 → it shows in the preview → it is stored as `scope = 'reel'` with the storyboard unchanged → the reel MP4 is made with it → Remove → shop photos again; the publish page offers only the reel video. Free plan sees the note. 2/2.
+- E2E `media.spec.ts`: rows start folded, Open all, typed text sets 2 s, − / + is "Set by you.", fold after save. `reel-video.spec.ts` re-run: 10 passed.
+
 ## Owner UX round (owner's request, 2026-12-03)
 
 The owner checked the app on the phone and asked for four changes.

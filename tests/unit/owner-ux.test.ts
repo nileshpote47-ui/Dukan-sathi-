@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { en } from '@/lib/i18n/messages/en'
 import { hi } from '@/lib/i18n/messages/hi'
 import { mr } from '@/lib/i18n/messages/mr'
-import { graphemes, sceneBackgrounds, TYPING, typedCount, typedPerLine } from '@/lib/media/reel-timeline'
+import { clipTime, graphemes, sceneBackgrounds, TYPING, typedCount, typedPerLine } from '@/lib/media/reel-timeline'
 import { defaultScheduleOn } from '@/lib/utils/datetime'
 
 /* Owner's UX round (2026-12-04): typed reel text, shop photos behind empty scenes, scheduling from a calendar day. */
@@ -34,6 +34,11 @@ describe('shop photos behind scenes without a picture', () => {
     const scenes = [{ asset_id: null }, { asset_id: 'own' }, { asset_id: null }, { asset_id: null }]
     expect(sceneBackgrounds(scenes, ['p1', 'p2'])).toEqual(['p1', 'own', 'p2', 'p1'])
     expect(sceneBackgrounds(scenes, [])).toEqual([null, 'own', null, null])
+    // The reel's AI video (Premium) goes behind every scene without its own picture, instead of the shop photos.
+    expect(sceneBackgrounds(scenes, ['p1', 'p2'], 'clip')).toEqual(['clip', 'own', 'clip', 'clip'])
+    // It runs through the whole reel; an older per-scene clip starts with its scene.
+    expect(clipTime(9.5, 8, true)).toBe(9.5)
+    expect(clipTime(9.5, 8, false)).toBe(1.5)
   })
 })
 

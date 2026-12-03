@@ -13,7 +13,7 @@ import { AUTOPILOT_CHANNELS, AUTOPILOT_DEFAULT_TIME } from '@/lib/config/autopil
 import { isChannel, type Channel } from '@/lib/config/publishing'
 import { getAutopilotSettings, listAutopilotPosts } from '@/lib/data/autopilot'
 import { getBillingOverview } from '@/lib/data/billing'
-import { getAssetUrls, getReelVideo, listShopPhotos, videoAssetIds } from '@/lib/data/media'
+import { currentReelClip, getAssetUrls, getReelVideo, listAiClips, listShopPhotos, videoAssetIds } from '@/lib/data/media'
 import { SHOP_PHOTOS_IN_REELS } from '@/lib/config/media'
 import { getVoiceoverView } from '@/lib/data/voiceover'
 import { storyboardSchema } from '@/lib/validation/media'
@@ -80,13 +80,28 @@ export default async function AutopilotPage() {
           const board = item.storyboard ? storyboardSchema.safeParse(item.storyboard) : null
           const scenes = board?.success ? board.data.scenes : []
           const assetIds = scenes.map((s) => s.asset_id).filter((a): a is string => Boolean(a))
-          const [urls, voice, video, videoIds] = await Promise.all([
+          const [urls, voice, video, videoIds, clips] = await Promise.all([
             getAssetUrls(assetIds),
             getVoiceoverView(item.voiceover, item.id),
             getReelVideo(item.id),
             videoAssetIds(assetIds),
+            listAiClips(item.id),
           ])
-          return [p.id, { scenes, urls: { ...shopPhotoUrls, ...urls }, videoIds, shopPhotoIds, voiceoverUrl: voice?.url ?? null, hasVideo: Boolean(video) }] as const
+          // The reel's AI video (Premium), if the owner made one on the storyboard.
+          const clip = currentReelClip(clips)
+          const reelClip = clip?.status === 'READY' && clip.url ? { id: clip.id, url: clip.url } : null
+          return [
+            p.id,
+            {
+              scenes,
+              urls: { ...shopPhotoUrls, ...urls, ...(reelClip ? { [reelClip.id]: reelClip.url } : {}) },
+              videoIds,
+              shopPhotoIds,
+              reelClipId: reelClip?.id ?? null,
+              voiceoverUrl: voice?.url ?? null,
+              hasVideo: Boolean(video),
+            },
+          ] as const
         }),
     ),
   )

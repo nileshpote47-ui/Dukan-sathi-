@@ -144,6 +144,13 @@ Never mark a future phase complete. Never repeat a completed phase.
 - Reel video and preview drawn by one function (`drawReelFrame`): text in the middle, typed letter by letter, shop name on top, the shop's uploaded photos behind scenes without a picture. Google profile photos: Coming soon (needs Business Profile API approval)
 - Tests: unit `owner-ux.test.ts` (6), E2E calendar scheduling (Premium publishing 9/9), AI video 2/2, content/reel/experience/Autopilot/media re-run. See `docs/PHASE_9.md`
 
+### Reel round 2 (completed 2026-12-03)
+- "AI is not set up": the Gemini key lists no Veo model (Veo is paid tier only). The Lite model is now tried anyway and Google's reason is logged; the owner needs billing on the key's Google project
+- Scene time follows the text (1–8 s, about 15 letters a second; short texts 1–3 s), also while typing and with "Fit times to text"; with a longer voiceover all scenes stretch alike
+- One Premium AI video for the whole reel (from the saved scenes, behind every scene without a picture, loops; remove / make again) instead of one per scene
+- Scenes fold into short rows (tap to edit; folded after save)
+- Tests: unit 316, E2E ai-video 2/2, media + reel-video 10/10, Autopilot (Premium) 3/3. See `docs/PHASE_9.md`
+
 ### Next
 - Google Search Console: domain property `dukaansathi.co.in` verified (2026-12-01, TXT record in Vercel DNS); submit `sitemap.xml`
 - After approval: connect a real Business Profile and publish one post end to end

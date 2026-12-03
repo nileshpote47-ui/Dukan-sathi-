@@ -1,5 +1,6 @@
 import { GenerateVideosOperation, GoogleGenAI } from '@google/genai'
-import { AI_CLIP, VEO_MODEL_PREFERENCE } from '@/lib/config/ai-video'
+import { AI_CLIP, VEO_FALLBACK_MODEL, VEO_MODEL_PREFERENCE } from '@/lib/config/ai-video'
+import { log } from '@/lib/observability/log'
 import { VIDEO_MAX_BYTES } from '@/lib/config/media'
 import { toAIError } from '@/services/ai/providers/gemini'
 import { AIError } from '@/services/ai/types'
@@ -33,7 +34,9 @@ async function resolveModel(client: GoogleGenAI, configured: string | null): Pro
     const match = names.find((n) => n.includes(tier))
     if (match) return (discovered = match)
   }
-  throw new AIError('not_configured', `No Veo Lite/Fast model available (found: ${names.join(', ') || 'none'})`)
+  // Not listed for this key: try the Lite model anyway, so Google's own answer (e.g. "paid tier only") is logged.
+  log.warn('[ai-video] no Veo Lite/Fast model listed', { found: names.join(', ').slice(0, 300) || 'none' })
+  return VEO_FALLBACK_MODEL
 }
 
 export class VeoClipProvider implements VideoClipProvider {

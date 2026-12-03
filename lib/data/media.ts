@@ -1,4 +1,5 @@
 import 'server-only'
+import { AI_CLIP_SCOPE_REEL } from '@/lib/config/ai-video'
 import { cache } from 'react'
 import { requireUser } from '@/lib/auth/dal'
 import { GENERATION_STALE_MS, MEDIA_BUCKET, REEL_VIDEO_KIND, MEDIA_EXTENSIONS, MEDIA_PAGE_SIZE, SIGNED_URL_TTL_SECONDS, type MediaMimeType, type MediaStatus } from '@/lib/config/media'
@@ -210,6 +211,8 @@ export interface AiClipView {
   status: 'GENERATING' | 'READY' | 'FAILED'
   url: string | null
   sceneId: string | null
+  /** Made for the whole reel (plays behind every scene without its own picture). */
+  reel: boolean
 }
 
 /** A reel's AI clips (newest first), with view links for the ready ones. */
@@ -232,7 +235,27 @@ export async function listAiClips(contentId: string): Promise<AiClipView[]> {
     status: r.status as AiClipView['status'],
     url: r.storage_path ? (urls.get(r.storage_path) ?? null) : null,
     sceneId: ((r.metadata ?? {}) as { scene_id?: string }).scene_id ?? null,
+    reel: ((r.metadata ?? {}) as { scope?: string }).scope === AI_CLIP_SCOPE_REEL,
   }))
+}
+
+/** The reel's current AI video: its newest whole-reel clip that is ready or still being made. */
+export const currentReelClip = (clips: AiClipView[]): AiClipView | null => clips.find((c) => c.reel && c.status !== 'FAILED') ?? null
+
+/** One of the owner's AI clips (any reel), for removing it. */
+export async function getAiClip(id: string): Promise<{ id: string; status: string; contentId: string | null } | null> {
+  if (!mediaIdSchema.safeParse(id).success) return null
+  const user = await requireUser()
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from('media_assets')
+    .select('id, status, content_item_id')
+    .eq('id', id)
+    .eq('owner_id', user.id)
+    .eq('asset_type', 'VIDEO')
+    .eq('metadata->>kind', 'ai_clip')
+    .maybeSingle()
+  return data ? { id: data.id, status: data.status, contentId: data.content_item_id } : null
 }
 
 /** Which of the owner's assets are videos (AI clips used as scene backgrounds). */
