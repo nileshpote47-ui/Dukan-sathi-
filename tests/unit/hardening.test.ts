@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { FEATURE_KEYS } from '@/lib/config/billing'
 import { RATE_LIMITS } from '@/lib/config/rate-limits'
-import { LEGAL_LINKS, publicSiteUrl, PUBLIC_ROUTES, SITEMAP_ROUTES } from '@/lib/config/site'
+import { LEGAL_LINKS, operatorName, publicSiteUrl, PUBLIC_ROUTES, SITEMAP_ROUTES } from '@/lib/config/site'
 import { formatLogEntry, redact } from '@/lib/observability/log'
 import robots from '@/app/robots'
 import sitemap from '@/app/sitemap'
@@ -73,6 +73,12 @@ describe('public routes, robots and sitemap', () => {
     expect(urls).toHaveLength(SITEMAP_ROUTES.length)
     expect(urls.some((url) => /dashboard|admin|onboarding|api/.test(url))).toBe(false)
     expect(urls.every((url) => url.startsWith(publicSiteUrl()))).toBe(true)
+  })
+
+  it('the operator name is shown only when it differs from the app name', () => {
+    expect(operatorName(undefined)).toBe('')
+    expect(operatorName(' dukaan sathi ')).toBe('')
+    expect(operatorName(' Sample Traders ')).toBe('Sample Traders')
   })
 
   it('every policy page the payment provider checks is public, in the sitemap and in the footer', () => {

@@ -1,5 +1,13 @@
+const APP_NAME = 'Dukaan Sathi'
+
+/** The operator's legal name, or '' when it is unset or just the app's own name (shown once already). */
+export function operatorName(value: string | undefined): string {
+  const name = value?.trim() ?? ''
+  return name.toLowerCase() === APP_NAME.toLowerCase() ? '' : name
+}
+
 export const siteConfig = {
-  name: 'Dukaan Sathi',
+  name: APP_NAME,
   /** Shown in browser tabs and link previews. */
   description: 'Your daily marketing assistant for your business.',
   /** Business-facing times (greetings, dates) use Indian Standard Time, not server time. */
@@ -8,7 +16,7 @@ export const siteConfig = {
   supportEmail: process.env.SUPPORT_EMAIL?.trim() ?? '',
   /** Support phone and the operator's legal name and address on the Contact page (SUPPORT_PHONE, BUSINESS_LEGAL_NAME, BUSINESS_ADDRESS; not secret). */
   supportPhone: process.env.SUPPORT_PHONE?.trim() ?? '',
-  legalName: process.env.BUSINESS_LEGAL_NAME?.trim() ?? '',
+  legalName: operatorName(process.env.BUSINESS_LEGAL_NAME),
   businessAddress: process.env.BUSINESS_ADDRESS?.trim() ?? '',
   /** Date the Privacy Policy was last changed. */
   legalUpdated: '22 November 2026',
