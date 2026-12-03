@@ -1,0 +1,50 @@
+import type { Metadata } from 'next'
+import { ContactLine, LegalPage } from '@/components/layout/legal-page'
+import { siteConfig } from '@/lib/config/site'
+
+export const metadata: Metadata = { title: 'Cancellation & Refund Policy', alternates: { canonical: '/refund-policy' } }
+
+/* Cancellation and refunds (plain language). Matches the Terms: cancelling stops the next renewal; the paid month stays active. */
+export default function RefundPolicyPage() {
+  return (
+    <LegalPage title="Cancellation & Refund Policy" updated={siteConfig.policiesUpdated}>
+      <p>
+        Dukaan Sathi has a free plan and paid monthly plans. Paid plans are subscriptions paid in Indian rupees through
+        Razorpay. Prices are shown on the <a href="/pricing">pricing page</a>.
+      </p>
+
+      <h2>Cancelling</h2>
+      <ul>
+        <li>You can cancel at any time in the app: open Billing and tap &quot;Cancel subscription&quot;. There is no cancellation fee.</li>
+        <li>Cancelling stops the next renewal, so you are not charged again. Your paid plan stays active until the end of the month you have already paid for; then your account moves to the free plan.</li>
+        <li>Your posts and other content stay in your account after you cancel.</li>
+      </ul>
+
+      <h2>Refunds</h2>
+      <ul>
+        <li>
+          A monthly payment is not refunded after that month has started, in full or in part, because the plan and its
+          monthly allowances become available as soon as you pay.
+        </li>
+        <li>
+          We refund the full amount if you were charged twice for the same month, charged after your cancellation took
+          effect, or charged while your plan did not start. Write to us within 30 days of the payment (see below).
+        </li>
+        <li>
+          Approved refunds are sent through Razorpay to the same payment method you used (UPI, card, net banking or
+          wallet) within 5–7 working days. Your bank may take a few more days to show it.
+        </li>
+        <li>If a payment fails but money was deducted, your bank or Razorpay usually returns it automatically within 5–7 working days. If it does not, write to us.</li>
+      </ul>
+
+      <h2>Price changes</h2>
+      <p>If we change a price, we tell you in the app first. The new price applies only from your next renewal.</p>
+
+      <h2>Contact</h2>
+      <p>
+        For a cancellation or refund question, <ContactLine /> with the email address of your account and the Razorpay
+        payment ID. See also the <a href="/contact">Contact us</a> page.
+      </p>
+    </LegalPage>
+  )
+}

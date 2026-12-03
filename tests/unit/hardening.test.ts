@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { FEATURE_KEYS } from '@/lib/config/billing'
 import { RATE_LIMITS } from '@/lib/config/rate-limits'
-import { publicSiteUrl, PUBLIC_ROUTES, SITEMAP_ROUTES } from '@/lib/config/site'
+import { LEGAL_LINKS, publicSiteUrl, PUBLIC_ROUTES, SITEMAP_ROUTES } from '@/lib/config/site'
 import { formatLogEntry, redact } from '@/lib/observability/log'
 import robots from '@/app/robots'
 import sitemap from '@/app/sitemap'
@@ -73,6 +73,15 @@ describe('public routes, robots and sitemap', () => {
     expect(urls).toHaveLength(SITEMAP_ROUTES.length)
     expect(urls.some((url) => /dashboard|admin|onboarding|api/.test(url))).toBe(false)
     expect(urls.every((url) => url.startsWith(publicSiteUrl()))).toBe(true)
+  })
+
+  it('every policy page the payment provider checks is public, in the sitemap and in the footer', () => {
+    const policies = ['/about', '/contact', '/pricing', '/terms', '/privacy', '/refund-policy', '/shipping-policy']
+    expect(LEGAL_LINKS.map((link) => link.href)).toEqual(expect.arrayContaining(policies))
+    for (const path of policies) {
+      expect(PUBLIC_ROUTES).toContain(path)
+      expect(SITEMAP_ROUTES).toContain(path)
+    }
   })
 })
 

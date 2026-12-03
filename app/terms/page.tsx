@@ -1,12 +1,13 @@
 import type { Metadata } from 'next'
 import { ContactLine, LegalPage } from '@/components/layout/legal-page'
+import { siteConfig } from '@/lib/config/site'
 
 export const metadata: Metadata = { title: 'Terms of Service', alternates: { canonical: '/terms' } }
 
 /* Terms of Service (plain language). Plans, prices and limits are shown on the pricing page (database). */
 export default function TermsPage() {
   return (
-    <LegalPage title="Terms of Service">
+    <LegalPage title="Terms of Service" updated={siteConfig.policiesUpdated}>
       <p>
         These terms apply when you use Dukaan Sathi. By creating an account you agree to them. Please read them; they are
         written to be simple.
@@ -40,7 +41,7 @@ export default function TermsPage() {
 
       <h2>Plans and payments</h2>
       <ul>
-        <li>Paid plans are monthly subscriptions paid through Razorpay and renew until you cancel. Cancelling stops the next renewal; you keep the plan until the end of the paid month.</li>
+        <li>Paid plans are monthly subscriptions paid through Razorpay and renew until you cancel. Cancelling stops the next renewal; you keep the plan until the end of the paid month. Refunds follow the <a href="/refund-policy">Cancellation &amp; Refund Policy</a>.</li>
         <li>Monthly limits reset each month and unused amounts do not carry over.</li>
         <li>We may change prices or plans with notice in the app; changes apply from your next renewal.</li>
       </ul>
@@ -63,7 +64,7 @@ export default function TermsPage() {
 
       <h2>Contact</h2>
       <p>
-        Questions about these terms: <ContactLine />.
+        Questions about these terms: <ContactLine />, or see the <a href="/contact">Contact us</a> page.
       </p>
     </LegalPage>
   )

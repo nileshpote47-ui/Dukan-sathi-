@@ -6,9 +6,26 @@ export const siteConfig = {
   timeZone: 'Asia/Kolkata',
   /** Support / data-request email shown on the Privacy and Terms pages (SUPPORT_EMAIL, read on the server). */
   supportEmail: process.env.SUPPORT_EMAIL?.trim() ?? '',
-  /** Date the Privacy Policy and Terms were last changed. */
+  /** Support phone and the operator's legal name and address on the Contact page (SUPPORT_PHONE, BUSINESS_LEGAL_NAME, BUSINESS_ADDRESS; not secret). */
+  supportPhone: process.env.SUPPORT_PHONE?.trim() ?? '',
+  legalName: process.env.BUSINESS_LEGAL_NAME?.trim() ?? '',
+  businessAddress: process.env.BUSINESS_ADDRESS?.trim() ?? '',
+  /** Date the Privacy Policy was last changed. */
   legalUpdated: '22 November 2026',
+  /** Date the Terms, Refund, Delivery, Contact and About pages were last changed. */
+  policiesUpdated: '3 December 2026',
 } as const
+
+/** Public policy pages, linked from the footer of every public page (the payment provider checks for them). */
+export const LEGAL_LINKS = [
+  { href: '/about', label: 'About us' },
+  { href: '/pricing', label: 'Pricing' },
+  { href: '/contact', label: 'Contact us' },
+  { href: '/terms', label: 'Terms' },
+  { href: '/privacy', label: 'Privacy Policy' },
+  { href: '/refund-policy', label: 'Cancellation & Refund Policy' },
+  { href: '/shipping-policy', label: 'Shipping & Delivery Policy' },
+] as const
 
 /** Routes that do not require a signed-in user. Everything else does. */
 export const PUBLIC_ROUTES = [
@@ -20,6 +37,10 @@ export const PUBLIC_ROUTES = [
   '/pricing',
   '/privacy',
   '/terms',
+  '/about',
+  '/contact',
+  '/refund-policy',
+  '/shipping-policy',
   // Health check for uptime monitoring (no user data).
   '/api/health',
   // Search engine files.
@@ -46,4 +67,4 @@ export function publicSiteUrl(): string {
 }
 
 /** Public pages listed in the sitemap. Dashboard, onboarding, admin and API routes are not indexed. */
-export const SITEMAP_ROUTES = ['/', '/pricing', '/signup', '/login', '/privacy', '/terms'] as const
+export const SITEMAP_ROUTES = ['/', '/pricing', '/signup', '/login', '/privacy', '/terms', '/about', '/contact', '/refund-policy', '/shipping-policy'] as const

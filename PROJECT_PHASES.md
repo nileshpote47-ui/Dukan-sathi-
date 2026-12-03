@@ -144,6 +144,12 @@ Never mark a future phase complete. Never repeat a completed phase.
 - Reel video and preview drawn by one function (`drawReelFrame`): text in the middle, typed letter by letter, shop name on top, the shop's uploaded photos behind scenes without a picture. Google profile photos: Coming soon (needs Business Profile API approval)
 - Tests: unit `owner-ux.test.ts` (6), E2E calendar scheduling (Premium publishing 9/9), AI video 2/2, content/reel/experience/Autopilot/media re-run. See `docs/PHASE_9.md`
 
+### Policy pages for Razorpay live mode (completed 2026-12-03)
+- New public pages `/about`, `/contact`, `/refund-policy` (Cancellation & Refund), `/shipping-policy` (Shipping & Delivery), linked with Pricing, Terms and Privacy in every public footer; Razorpay needs them before it gives live keys
+- Operator name, phone and address on the Contact page come from server settings (`BUSINESS_LEGAL_NAME`, `SUPPORT_PHONE`, `BUSINESS_ADDRESS`)
+- Owner: set those in Vercel, redeploy, then add the website in Razorpay (Business website details). Live keys come after Razorpay verifies it (about 3 working days)
+- Tests: unit 317, E2E hardening 7/7. See `docs/PHASE_9.md`
+
 ### Reel round 2 (completed 2026-12-03)
 - "AI is not set up": the Gemini key lists no Veo model (Veo is paid tier only). The Lite model is now tried anyway and Google's reason is logged; the owner needs billing on the key's Google project
 - Scene time follows the text (1–8 s, about 15 letters a second; short texts 1–3 s), also while typing and with "Fit times to text"; with a longer voiceover all scenes stretch alike

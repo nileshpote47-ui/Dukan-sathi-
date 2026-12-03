@@ -39,6 +39,31 @@ test('robots, sitemap, icon and landing page are launch-ready', async ({ page, r
   expect(await page.locator('meta[property="og:title"]').getAttribute('content')).toBe('Dukaan Sathi')
 })
 
+test('policy pages the payment provider checks are public and linked from the footer', async ({ page }) => {
+  await page.goto('/')
+  const footer = page.getByRole('navigation', { name: 'Policies' })
+  const pages = [
+    ['About us', '/about', 'About us'],
+    ['Pricing', '/pricing', null],
+    ['Contact us', '/contact', 'Contact us'],
+    ['Terms', '/terms', 'Terms of Service'],
+    ['Privacy Policy', '/privacy', 'Privacy Policy'],
+    ['Cancellation & Refund Policy', '/refund-policy', 'Cancellation & Refund Policy'],
+    ['Shipping & Delivery Policy', '/shipping-policy', 'Shipping & Delivery Policy'],
+  ] as const
+  for (const [link, path, heading] of pages) {
+    await expect(footer.getByRole('link', { name: link, exact: true })).toHaveAttribute('href', path)
+    const response = await page.request.get(path, { maxRedirects: 0 })
+    expect(response.status(), path).toBe(200)
+    if (heading) {
+      await page.goto(path)
+      await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible()
+    }
+  }
+  await page.goto('/contact')
+  await expect(page.getByText('Email', { exact: true })).toBeVisible()
+})
+
 test('forged or unsigned webhooks and scheduler calls are refused', async ({ request }) => {
   const runner = await request.post('/api/publishing/run', { headers: { authorization: 'Bearer guessed' } })
   expect(runner.status()).toBe(401)

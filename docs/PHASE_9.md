@@ -136,6 +136,28 @@ Tests: unit `plan-channels.test.ts` (6); pgTAP `plan_channels.test.sql` 4/4 on t
 
 **Tests.** Unit (+3): reel slot choice, reel caption, setting default. pgTAP `autopilot_reels.test.sql` 5/5 on the live database (rolled back). E2E `autopilot.spec.ts` 3/3 on Premium: 5 drafts with exactly one REEL (third post) with a storyboard → reel card → Approve all makes its video (silent, 720×1280) → both reel jobs publish that video as `media_kind: video`.
 
+## Policy pages for Razorpay live mode (2026-12-03)
+
+Razorpay gives live API keys only after it verifies the website ("Business website details": Generate Key stays off until then). Its checklist asks for About us, Contact us, Pricing, Terms, Privacy, Cancellation & Refund, and Shipping & Delivery pages. The site had Pricing, Terms and Privacy only.
+
+**New public pages** (English, the legal version, like Terms and Privacy; signed-out access, in the sitemap):
+- `/about`: what Dukaan Sathi does and for whom, the languages (from `lib/config/languages.ts`), plans, who runs it.
+- `/contact`: service name, operator, email, phone/WhatsApp, address (`ContactDetails`), and what to send for a payment question (account email + Razorpay `pay_` ID).
+- `/refund-policy`: cancel any time in Billing (no fee; stops the next renewal; the paid month stays active). A started month is not refunded. A full refund is given for a double charge, a charge after cancelling, or a plan that did not start, if the owner writes within 30 days. Refunds go back to the same method through Razorpay in 5–7 working days. Price changes apply from the next renewal (matches the Terms).
+- `/shipping-policy`: online service, nothing shipped. The plan starts when Razorpay confirms the payment. If it is not active in 24 hours, write to us (full refund if it cannot be started).
+
+**Footer.** All seven pages are linked on every public page (`LEGAL_LINKS` in `lib/config/site.ts`, `nav` "Policies"). The Terms link to the refund policy and the Contact page (Terms date: 3 December 2026; Privacy unchanged).
+
+**Operator details** come from server settings, not the code: `BUSINESS_LEGAL_NAME`, `SUPPORT_PHONE`, `BUSINESS_ADDRESS` (not secret, like `SUPPORT_EMAIL`; empty ones are hidden; pages are static, so redeploy after changing). Razorpay checks the Contact page for them.
+
+**Owner action.** Set the three values in Vercel, redeploy, then in Razorpay: Account & Settings → Business website details → Add website/app.
+- Website `https://dukaansathi.co.in` and the seven page links.
+- "Login needed to pay?" Yes, with a separate test account (never the real shop's), entered only in Razorpay's form.
+- A sample invoice: for example, a test-mode subscription invoice from Razorpay, as PDF.
+- Razorpay says it verifies within about 3 working days. Then Generate Key in Live mode, and use the live plan IDs.
+
+**Tests.** Unit: every policy page is public, in the sitemap and in the footer (317 total). E2E `hardening.spec.ts`: the footer links point to each page and each opens signed out with its heading (7/7). Phone screenshot checked.
+
 ## Reel round 2 (owner's request, 2026-12-03)
 
 The owner tested reels on the phone and asked for four changes.
