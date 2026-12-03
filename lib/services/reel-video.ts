@@ -1,5 +1,6 @@
 import 'server-only'
 import { requireUser } from '@/lib/auth/dal'
+import { AI_CLIP_FOLDER } from '@/lib/config/ai-video'
 import { MEDIA_BUCKET, REEL_VIDEO_KIND, VIDEO_MAX_BYTES, VIDEO_MIME_TYPE } from '@/lib/config/media'
 import { checkReelVideo, type VideoFileInfo } from '@/lib/media/video-file'
 import { log } from '@/lib/observability/log'
@@ -116,22 +117,26 @@ export async function saveReelVideo(input: {
     .eq('owner_id', user.id)
     .eq('content_item_id', input.contentId)
     .eq('asset_type', 'VIDEO')
+    .eq('metadata->>kind', REEL_VIDEO_KIND)
     .neq('id', row.id)
     .select('storage_path')
   const keep = new Set([input.path])
-  const leftovers = [...(old ?? []).map((o) => o.storage_path), ...(files ?? []).map((f) => `${folder}/${f.name}`)].filter(
+  // Files only (the clips/ sub-folder holds the reel's AI clips and is kept).
+  const leftovers = [...(old ?? []).map((o) => o.storage_path), ...(files ?? []).filter((f) => f.id).map((f) => `${folder}/${f.name}`)].filter(
     (p): p is string => Boolean(p) && !keep.has(p!) && p!.startsWith(`${folder}/`),
   )
   await removeFiles([...new Set(leftovers)])
   return { ok: true, data: { id: row.id, info: check.info } }
 }
 
-/** Remove all videos of a reel (rows and files), e.g. before the reel is deleted. */
+/** Remove all videos of a reel (its reel videos and AI clips, rows and files), e.g. before the reel is deleted. */
 export async function removeReelVideos(contentId: string): Promise<void> {
   const user = await requireUser()
   const supabase = await createClient()
   await supabase.from('media_assets').delete().eq('owner_id', user.id).eq('content_item_id', contentId).eq('asset_type', 'VIDEO')
   const folder = folderOf(user.id, contentId)
-  const { data: files } = await supabase.storage.from(MEDIA_BUCKET).list(folder, { limit: 100 })
-  await removeFiles((files ?? []).map((f) => `${folder}/${f.name}`))
+  for (const dir of [folder, `${folder}/${AI_CLIP_FOLDER}`]) {
+    const { data: files } = await supabase.storage.from(MEDIA_BUCKET).list(dir, { limit: 100 })
+    await removeFiles((files ?? []).filter((f) => f.id).map((f) => `${dir}/${f.name}`))
+  }
 }

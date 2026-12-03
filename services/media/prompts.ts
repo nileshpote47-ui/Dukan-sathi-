@@ -25,7 +25,7 @@ export interface ImagePromptInput {
 
 const quote = (value: string, max = 200) => `"""${value.replace(/"""/g, '"').trim().slice(0, max)}"""`
 
-const CATEGORY_SCENES: Record<string, string> = {
+export const CATEGORY_SCENES: Record<string, string> = {
   grocery: 'a neat Indian kirana (grocery) shop',
   mobile_shop: 'a small Indian mobile phone shop',
   clothing: 'an Indian clothing shop',

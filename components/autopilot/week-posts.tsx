@@ -31,7 +31,7 @@ export interface WeekPost {
   texts: PosterTexts
   idea: string
   /** The week's reel: approving makes its MP4 on this phone (unless one was already made) and schedules a Reel. */
-  reel: { scenes: StoryboardScene[]; urls: Record<string, string>; voiceoverUrl: string | null; hasVideo: boolean } | null
+  reel: { scenes: StoryboardScene[]; urls: Record<string, string>; videoIds: string[]; voiceoverUrl: string | null; hasVideo: boolean } | null
 }
 
 /*
@@ -60,6 +60,7 @@ export function AutopilotWeek({ posts, canApprove, businessName }: { posts: Week
         urls: reel.urls,
         businessName,
         audioUrl: reel.voiceoverUrl,
+        videoIds: reel.videoIds,
         onProgress: (f) => setProgress({ id: post.id, percent: Math.round(f * 100) }),
       })
       blob = rendered.blob
@@ -162,7 +163,7 @@ export function AutopilotWeek({ posts, canApprove, businessName }: { posts: Week
                 {post.idea}
               </p>
               {post.reel ? (
-                <ReelPreview scenes={post.reel.scenes} urls={post.reel.urls} businessName={businessName} audioUrl={post.reel.voiceoverUrl} />
+                <ReelPreview scenes={post.reel.scenes} urls={post.reel.urls} businessName={businessName} audioUrl={post.reel.voiceoverUrl} videoIds={post.reel.videoIds} />
               ) : (
               <div className="mx-auto w-full max-w-[16rem]">
                 <PosterCanvas

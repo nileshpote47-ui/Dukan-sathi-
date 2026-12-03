@@ -32,7 +32,12 @@ const nextConfig: NextConfig = {
           // Baseline CSP: no plugins, no <base> hijacking, no framing, HTTPS only. Scripts are not
           // restricted yet (Razorpay checkout, Meta/Google flows and Next.js inline scripts would
           // need nonces); see docs/SECURITY.md.
-          { key: 'Content-Security-Policy', value: "object-src 'none'; base-uri 'self'; frame-ancestors 'none'; upgrade-insecure-requests" },
+          // upgrade-insecure-requests only on Vercel (HTTPS): on a local http server it would send the browser to
+          // https://localhost and break local runs and end-to-end tests.
+          {
+            key: 'Content-Security-Policy',
+            value: `object-src 'none'; base-uri 'self'; frame-ancestors 'none'${process.env.VERCEL ? '; upgrade-insecure-requests' : ''}`,
+          },
           // HTTPS only (Vercel serves HTTPS; browsers ignore this header on plain HTTP/localhost).
           { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' },
         ],

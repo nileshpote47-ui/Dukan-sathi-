@@ -129,6 +129,14 @@ Never mark a future phase complete. Never repeat a completed phase.
 ### Owner's shop: complimentary Premium (2026-12-03)
 - Owner's decision: the app owner's own shop keeps Premium free of charge. New subscription provider `complimentary` (migration `20261203032104_complimentary_plan.sql`): no payment provider, nothing to cancel or renew; the billing page says "Complimentary plan" and hides price, renewal and Cancel. Added for the owner's shop by SQL (until 2099); the earlier Razorpay test-mode Premium is no longer the entitling subscription
 
+### Premium AI video clips (completed 2026-12-03)
+- Owner's decision: storyboard reel limits stay as they are; Premium gets **12 AI video clips a month** (Google Veo Lite, 8 s, 9:16, 720p; about ₹35 a clip). Plan data: feature `ai_video` (Premium 12, others 0; migration `20261203052330_ai_video.sql`)
+- Storyboard scene → **Make AI video (8 s)** (confirm, uses 1): the prompt is built on the server from the SAVED scene's "what to show" (visuals only); the page checks every few seconds; the clip is checked by content, stored in the reel's `clips/` folder and becomes the scene's moving background (preview, reel MP4, Autopilot reels). Failures, refusals and clips stuck over 10 minutes release the credit. Other plans see "AI video for scenes: Premium plan"
+- Veo model found automatically (Lite, then Fast) unless `VIDEO_MODEL` is set; same `GEMINI_API_KEY`
+- Tests: unit +5 (`ai-video.test.ts`), pgTAP `ai_video.test.sql` 9/9 (live, rolled back) and `premium_plan.test.sql` updated, E2E `ai-video.spec.ts` (Premium, mock provider) 2/2; reel video, publishing, media, Autopilot and hardening E2E re-run and passing
+- Fixed: CSP `upgrade-insecure-requests` only on Vercel (it broke local http runs)
+- Not yet checked live: one real Veo clip on production (owner to try)
+
 ### Next
 - Google Search Console: domain property `dukaansathi.co.in` verified (2026-12-01, TXT record in Vercel DNS); submit `sitemap.xml`
 - After approval: connect a real Business Profile and publish one post end to end

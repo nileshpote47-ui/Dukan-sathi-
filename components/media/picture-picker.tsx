@@ -16,6 +16,8 @@ export interface Picture {
   id: string
   url: string | null
   ai: boolean
+  /** A Premium AI video clip (shown and used as a moving scene background). */
+  video?: boolean
 }
 
 interface PicturePickerProps {
@@ -126,11 +128,15 @@ export function PicturePicker({ contentId, pictures, selectedId, onSelect, onAdd
             disabled={locked || !picture.url}
             className={cn('relative aspect-square overflow-hidden rounded-lg border bg-muted', selectedId === picture.id && 'border-primary ring-2 ring-primary')}
           >
-            {picture.url && (
-              // eslint-disable-next-line @next/next/no-img-element -- private signed URL, not optimisable
-              <img src={picture.url} alt="" loading="lazy" className="size-full object-cover" />
+            {picture.url && picture.video ? (
+              <video src={`${picture.url}#t=1`} muted playsInline preload="metadata" className="size-full object-cover" />
+            ) : (
+              picture.url && (
+                // eslint-disable-next-line @next/next/no-img-element -- private signed URL, not optimisable
+                <img src={picture.url} alt="" loading="lazy" className="size-full object-cover" />
+              )
             )}
-            {picture.ai && <span className="absolute bottom-1 left-1 rounded bg-black/60 px-1 text-[10px] font-medium text-white">AI</span>}
+            {picture.ai && <span className="absolute bottom-1 left-1 rounded bg-black/60 px-1 text-[10px] font-medium text-white">{picture.video ? 'AI ▶' : 'AI'}</span>}
             {selectedId === picture.id && <Check aria-hidden className="absolute top-1 right-1 size-5 rounded-full bg-primary p-0.5 text-primary-foreground" />}
           </button>
         ))}

@@ -78,7 +78,7 @@ export default async function PublishPage({ params }: PageProps<'/dashboard/cont
         accounts={options}
         captions={captions}
         media={media
-          .filter((m) => m.url && m.width && m.height && !needsReview(m.metadata))
+          .filter((m) => m.url && m.width && m.height && !needsReview(m.metadata) && (m.metadata as { kind?: string } | null)?.kind !== 'ai_clip')
           .map((m) => ({
             id: m.id,
             url: m.url!,

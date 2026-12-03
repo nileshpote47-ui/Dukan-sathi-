@@ -70,8 +70,8 @@ function movieDuration(view: DataView, mvhd: Box): number {
   return timescale ? duration / timescale : 0
 }
 
-/** Reads the file start and decides whether it is an acceptable 9:16 H.264 reel (8–60 s). */
-export function checkReelVideo(bytes: Uint8Array): VideoCheck {
+/** What the MP4 is (no policy): duration, size and codecs from its index. */
+export function inspectMp4(bytes: Uint8Array): VideoCheck {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   const top = [...boxes(view, 0, bytes.byteLength)]
   if (top[0]?.type !== 'ftyp') return { ok: false, reason: 'not_mp4' }
@@ -103,10 +103,33 @@ export function checkReelVideo(bytes: Uint8Array): VideoCheck {
     }
   }
   if (!video) return { ok: false, reason: 'no_video' }
+  return { ok: true, info: { duration: Math.round(duration * 10) / 10, width: video.width, height: video.height, videoCodec: video.codec, audioCodec } }
+}
+
+/** Reads the file start and decides whether it is an acceptable 9:16 H.264 reel (8–60 s). */
+export function checkReelVideo(bytes: Uint8Array): VideoCheck {
+  const inspected = inspectMp4(bytes)
+  if (!inspected.ok) return inspected
+  const { duration, audioCodec } = inspected.info
+  const video = { width: inspected.info.width, height: inspected.info.height, codec: inspected.info.videoCodec }
   if (video.codec !== 'avc1' || (audioCodec !== null && audioCodec !== 'mp4a' && audioCodec !== 'Opus')) return { ok: false, reason: 'codec' }
   // Portrait 9:16 (±2 %), at most 1080×1920.
   const ratio = video.width / video.height
   if (!video.width || !video.height || video.width > 1080 || video.height > 1920 || Math.abs(ratio - 9 / 16) > 0.02) return { ok: false, reason: 'size' }
   if (duration < REEL_DURATION.min - 0.5 || duration > REEL_DURATION.max + 0.5) return { ok: false, reason: 'duration' }
-  return { ok: true, info: { duration: Math.round(duration * 10) / 10, width: video.width, height: video.height, videoCodec: video.codec, audioCodec } }
+  return { ok: true, info: { duration, width: video.width, height: video.height, videoCodec: video.codec, audioCodec } }
+}
+
+/**
+ * An AI clip (Veo) used as a scene background: an MP4 the browser can play and draw — H.264, portrait, 2–20 s.
+ * Its own sound is never used (the reel's voiceover is).
+ */
+export function checkClipVideo(bytes: Uint8Array): VideoCheck {
+  const inspected = inspectMp4(bytes)
+  if (!inspected.ok) return inspected
+  const { width, height, videoCodec, duration } = inspected.info
+  if (videoCodec !== 'avc1') return { ok: false, reason: 'codec' }
+  if (!width || !height || width > 1920 || height > 1920 || width >= height) return { ok: false, reason: 'size' }
+  if (duration < 2 || duration > 20) return { ok: false, reason: 'duration' }
+  return inspected
 }

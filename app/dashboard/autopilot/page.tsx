@@ -13,7 +13,7 @@ import { AUTOPILOT_CHANNELS, AUTOPILOT_DEFAULT_TIME } from '@/lib/config/autopil
 import { isChannel, type Channel } from '@/lib/config/publishing'
 import { getAutopilotSettings, listAutopilotPosts } from '@/lib/data/autopilot'
 import { getBillingOverview } from '@/lib/data/billing'
-import { getAssetUrls, getReelVideo } from '@/lib/data/media'
+import { getAssetUrls, getReelVideo, videoAssetIds } from '@/lib/data/media'
 import { getVoiceoverView } from '@/lib/data/voiceover'
 import { storyboardSchema } from '@/lib/validation/media'
 import { listSocialAccounts } from '@/lib/data/publishing'
@@ -74,12 +74,14 @@ export default async function AutopilotPage() {
           const item = p.content!
           const board = item.storyboard ? storyboardSchema.safeParse(item.storyboard) : null
           const scenes = board?.success ? board.data.scenes : []
-          const [urls, voice, video] = await Promise.all([
-            getAssetUrls(scenes.map((s) => s.asset_id).filter((a): a is string => Boolean(a))),
+          const assetIds = scenes.map((s) => s.asset_id).filter((a): a is string => Boolean(a))
+          const [urls, voice, video, videoIds] = await Promise.all([
+            getAssetUrls(assetIds),
             getVoiceoverView(item.voiceover, item.id),
             getReelVideo(item.id),
+            videoAssetIds(assetIds),
           ])
-          return [p.id, { scenes, urls, voiceoverUrl: voice?.url ?? null, hasVideo: Boolean(video) }] as const
+          return [p.id, { scenes, urls, videoIds, voiceoverUrl: voice?.url ?? null, hasVideo: Boolean(video) }] as const
         }),
     ),
   )

@@ -46,6 +46,8 @@ export interface RenderReelInput {
   businessName: string
   /** Signed URL of the saved voiceover MP3, if any. */
   audioUrl?: string | null
+  /** Scene assets that are AI video clips (drawn frame by frame; their own sound is not used). */
+  videoIds?: string[]
   onProgress?: (fraction: number) => void
   signal?: AbortSignal
 }
@@ -91,18 +93,54 @@ async function decodeAudio(url: string): Promise<Float32Array> {
   return out
 }
 
-function drawCover(ctx: OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D, image: ImageBitmap, zoom: number) {
-  const scale = Math.max(W / image.width, H / image.height) * zoom
-  const w = image.width * scale
-  const h = image.height * scale
-  ctx.drawImage(image, (W - w) / 2, (H - h) / 2, w, h)
+type Source = ImageBitmap | HTMLVideoElement
+const sizeOf = (source: Source) => (source instanceof HTMLVideoElement ? { w: source.videoWidth, h: source.videoHeight } : { w: source.width, h: source.height })
+
+function drawCover(ctx: OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D, source: Source, zoom: number) {
+  const { w: sw, h: sh } = sizeOf(source)
+  const scale = Math.max(W / sw, H / sh) * zoom
+  const w = sw * scale
+  const h = sh * scale
+  ctx.drawImage(source, (W - w) / 2, (H - h) / 2, w, h)
+}
+
+/** Loads an AI clip as a muted video element ready for seeking (from a local copy, so the canvas stays readable). */
+async function loadVideo(url: string): Promise<HTMLVideoElement> {
+  const response = await fetch(url)
+  if (!response.ok) throw new ReelRenderError('picture')
+  const video = document.createElement('video')
+  video.muted = true
+  video.playsInline = true
+  video.preload = 'auto'
+  video.src = URL.createObjectURL(await response.blob())
+  await new Promise<void>((resolve, reject) => {
+    video.onloadeddata = () => resolve()
+    video.onerror = () => reject(new ReelRenderError('picture'))
+  })
+  return video
+}
+
+/** Moves a clip to a time (looping when the scene is longer than the clip). */
+async function seek(video: HTMLVideoElement, seconds: number) {
+  const duration = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 8
+  const target = Math.min(seconds % duration, duration - 0.05)
+  if (Math.abs(video.currentTime - target) < 0.001) return
+  await new Promise<void>((resolve) => {
+    const done = () => {
+      video.removeEventListener('seeked', done)
+      resolve()
+    }
+    video.addEventListener('seeked', done)
+    video.currentTime = target
+  })
 }
 
 type Ctx = CanvasRenderingContext2D
 
-function drawScene(ctx: Ctx, text: string, image: ImageBitmap | undefined, local: number) {
+function drawScene(ctx: Ctx, text: string, image: Source | undefined, local: number) {
   if (image) {
-    drawCover(ctx, image, 1 + 0.08 * local)
+    // Pictures get a slow zoom; AI clips already move.
+    drawCover(ctx, image, image instanceof HTMLVideoElement ? 1 : 1 + 0.08 * local)
   } else {
     const bg = ctx.createLinearGradient(0, 0, 0, H)
     bg.addColorStop(0, '#0f766e')
@@ -136,7 +174,7 @@ function drawScene(ctx: Ctx, text: string, image: ImageBitmap | undefined, local
   ctx.shadowBlur = 0
 }
 
-function drawFrame(ctx: Ctx, timeline: ReelTimeline, t: number, images: Map<string, ImageBitmap>, businessName: string) {
+function drawFrame(ctx: Ctx, timeline: ReelTimeline, t: number, images: Map<string, Source>, businessName: string) {
   const { index, local, fadeIn } = frameAt(timeline, t)
   const scenes = timeline.scenes
   const current = scenes[index]
@@ -184,9 +222,10 @@ export async function renderReel(input: RenderReelInput): Promise<RenderedReel> 
   // Fonts (Marathi/Hindi shaping needs the font loaded before drawing), pictures and voice.
   const sample = input.scenes.map((s) => s.on_screen_text).join(' ').slice(0, 200) || input.businessName
   await Promise.all([document.fonts.load(`700 64px ${FONT}`, sample), document.fonts.load(`600 30px ${FONT}`, input.businessName)]).catch(() => undefined)
-  const images = new Map<string, ImageBitmap>()
+  const images = new Map<string, Source>()
+  const videoIds = new Set(input.videoIds ?? [])
   for (const id of new Set(input.scenes.map((s) => s.asset_id).filter((a): a is string => Boolean(a && input.urls[a])))) {
-    images.set(id, await loadBitmap(input.urls[id]))
+    images.set(id, videoIds.has(id) ? await loadVideo(input.urls[id]) : await loadBitmap(input.urls[id]))
   }
   let samples: Float32Array | null = null
   let audioCodec: 'aac' | 'opus' | null = null
@@ -222,6 +261,13 @@ export async function renderReel(input: RenderReelInput): Promise<RenderedReel> 
     for (let i = 0; i < frames; i++) {
       check()
       if (failure) throw new ReelRenderError('encode')
+      // AI clips: show the clip's frame for this moment of the scene (and of the next scene while fading in).
+      const at = frameAt(timeline, i / FPS)
+      for (const index of at.fadeIn > 0 ? [at.index, at.index + 1] : [at.index]) {
+        const timed = timeline.scenes[index]
+        const source = timed.scene.asset_id ? images.get(timed.scene.asset_id) : undefined
+        if (source instanceof HTMLVideoElement) await seek(source, Math.max(0, i / FPS - timed.start))
+      }
       drawFrame(ctx, timeline, i / FPS, images, input.businessName)
       const frame = new VideoFrame(canvas, { timestamp: frameTimestamp(i), duration: frameTimestamp(1) })
       videoEncoder.encode(frame, { keyFrame: i % keyEvery === 0 })
@@ -274,7 +320,10 @@ export async function renderReel(input: RenderReelInput): Promise<RenderedReel> 
     throw new ReelRenderError('encode')
   } finally {
     if (videoEncoder.state !== 'closed') videoEncoder.close()
-    for (const image of images.values()) image.close()
+    for (const image of images.values()) {
+      if (image instanceof HTMLVideoElement) URL.revokeObjectURL(image.src)
+      else image.close()
+    }
   }
   input.onProgress?.(1)
   return {

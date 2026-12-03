@@ -194,6 +194,25 @@ export async function deleteMediaAsset(id: string): Promise<ServiceResult> {
 }
 
 /** Ids among `ids` that are the owner's own READY pictures. */
+/** The owner's READY pictures and AI clips among ids (what a storyboard scene may show). */
+export async function ownedSceneAssetIds(ids: string[]): Promise<Set<string>> {
+  const pictures = await ownedPictureIds(ids)
+  const rest = ids.filter((id) => !pictures.has(id))
+  if (!rest.length) return pictures
+  const user = await requireUser()
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from('media_assets')
+    .select('id')
+    .eq('owner_id', user.id)
+    .eq('asset_type', 'VIDEO')
+    .eq('metadata->>kind', 'ai_clip')
+    .eq('status', 'READY')
+    .in('id', [...new Set(rest)])
+  for (const row of data ?? []) pictures.add(row.id)
+  return pictures
+}
+
 export async function ownedPictureIds(ids: string[]): Promise<Set<string>> {
   if (!ids.length) return new Set()
   const user = await requireUser()

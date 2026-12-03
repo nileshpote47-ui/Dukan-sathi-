@@ -10,7 +10,8 @@ import { requireOnboardedBusiness } from '@/lib/auth/dal'
 import { PUBLISHABLE_STATUSES, type ContentStatus } from '@/lib/config/content'
 import { isEditable } from '@/lib/content/status'
 import { getContentItem } from '@/lib/data/content'
-import { getAssetUrls, getReelVideo, listPictures } from '@/lib/data/media'
+import { getAssetUrls, getReelVideo, listAiClips, listPictures } from '@/lib/data/media'
+import { isVideoClipConfigured } from '@/services/video/provider'
 import { getBillingOverview } from '@/lib/data/billing'
 import { getVoiceoverView } from '@/lib/data/voiceover'
 import { voiceoverText } from '@/lib/media/voiceover-text'
@@ -23,7 +24,7 @@ import { generatedCopySchema } from '@/services/ai/output'
 import { isImageGenerationConfigured } from '@/services/media/provider'
 
 export const metadata: Metadata = { title: 'Reel storyboard' }
-export const maxDuration = 60
+export const maxDuration = 120
 
 export default async function StoryboardPage({ params }: PageProps<'/dashboard/content/[id]/storyboard'>) {
   const { id } = await params
@@ -36,11 +37,16 @@ export default async function StoryboardPage({ params }: PageProps<'/dashboard/c
   const saved = item.storyboard ? storyboardSchema.safeParse(item.storyboard) : null
   const storyboard = saved?.success ? saved.data : null
 
-  const [voiceover, video] = await Promise.all([getVoiceoverView(item.voiceover, item.id), getReelVideo(item.id)])
+  const [voiceover, video, clips] = await Promise.all([getVoiceoverView(item.voiceover, item.id), getReelVideo(item.id), listAiClips(item.id)])
+  const aiUsage = billing.usage.find((row) => row.feature_key === 'ai_video')
   const voiceUsage = billing.usage.find((row) => row.feature_key === 'voiceover')
 
   // Pictures for the pickers, plus any assigned picture that is older than the picker list.
-  const options = pictures.map((p) => ({ id: p.id, url: p.url, ai: p.source_type === 'AI_GENERATED' }))
+  const options: { id: string; url: string | null; ai: boolean; video?: boolean }[] = [
+    // The reel's ready AI clips first (Premium), then the owner's pictures.
+    ...clips.filter((c) => c.status === 'READY' && c.url).map((c) => ({ id: c.id, url: c.url, ai: true, video: true })),
+    ...pictures.map((p) => ({ id: p.id, url: p.url, ai: p.source_type === 'AI_GENERATED' })),
+  ]
   const missing = (storyboard?.scenes ?? []).map((s) => s.asset_id).filter((a): a is string => Boolean(a) && !options.some((p) => p.id === a))
   const extra = await getAssetUrls(missing)
   for (const [assetId, url] of Object.entries(extra)) options.push({ id: assetId, url, ai: false })
@@ -71,6 +77,8 @@ export default async function StoryboardPage({ params }: PageProps<'/dashboard/c
         aiAvailable={isImageGenerationConfigured()}
         voiceoverUrl={voiceover?.url ?? null}
         stock={stockOptions(business.business_category, t)}
+        aiVideo={{ configured: isVideoClipConfigured(), limit: aiUsage?.monthly_limit ?? 0, remaining: aiUsage?.remaining ?? 0 }}
+        pendingClips={clips.filter((c) => c.status === 'GENERATING').map((c) => ({ id: c.id, sceneId: c.sceneId }))}
       />
       <div className="mt-4">
         <VoiceoverPanel
@@ -87,6 +95,7 @@ export default async function StoryboardPage({ params }: PageProps<'/dashboard/c
           contentId={item.id}
           scenes={cleaned?.scenes ?? null}
           urls={Object.fromEntries(options.filter((p) => p.url).map((p) => [p.id, p.url!]))}
+          videoIds={options.filter((p) => p.video).map((p) => p.id)}
           businessName={business.business_name}
           voiceoverUrl={voiceover?.url ?? null}
           editable={isEditable(item.status as ContentStatus)}

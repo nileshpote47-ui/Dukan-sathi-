@@ -10,8 +10,8 @@ select is((select price_paise from public.billing_plans where slug = 'premium'),
 select ok((select is_active and sort_order > (select sort_order from public.billing_plans where slug = 'growth') from public.billing_plans where slug = 'premium'), 'Premium is active and listed after Growth');
 select results_eq(
   $$ select e.feature_key, e.monthly_limit from public.plan_entitlements e join public.billing_plans p on p.id = e.plan_id where p.slug = 'premium' order by e.feature_key $$,
-  $$ values ('ai_text_generation'::text, 1500), ('direct_poster'::text, 120), ('image_generation'::text, 80), ('media_export'::text, 1000), ('reel_generation'::text, 200), ('social_publishing'::text, 600) $$,
-  'Premium limits: 1500 AI texts, 120 AI posters, 80 AI pictures, 1000 saved posters, 200 reels, 600 posts'
+  $$ values ('ai_text_generation'::text, 1500), ('ai_video'::text, 12), ('direct_poster'::text, 120), ('image_generation'::text, 80), ('media_export'::text, 1000), ('reel_generation'::text, 200), ('social_publishing'::text, 600), ('voiceover'::text, 100) $$,
+  'Premium limits: 1500 AI texts, 12 AI video clips, 120 AI posters, 80 AI pictures, 1000 saved posters, 200 reels, 600 posts, 100 voiceovers'
 );
 select ok(
   (select bool_and(pr.monthly_limit >= gr.monthly_limit)

@@ -40,6 +40,7 @@ All are documented in `.env.example` (placeholders only). Real values live in `.
 | `VOICE_PROVIDER`, `VOICE_MODEL` | server | unset | Defaults: `sarvam` when the key is set, `bulbul:v3`; `mock` only for tests |
 | `PIXABAY_API_KEY` | server secret | set (Production + Preview) | Free stock photos (Pixabay, 100 requests/minute for the whole app; searches cached 24 h) |
 | `STOCK_PROVIDER` | server | unset | Default `pixabay` when the key is set; `mock` only for tests |
+| `VIDEO_PROVIDER`, `VIDEO_MODEL` | server | unset | Premium AI video clips (Google Veo, same `GEMINI_API_KEY`, ~₹35 per 8 s clip). Defaults: `veo` when the key is set; the Veo Lite model the key can use is found automatically; `mock` only for tests |
 | `BILLING_PROVIDER` | server | `razorpay` | |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | server secret | test keys | |
 | `RAZORPAY_PLAN_STARTER`, `RAZORPAY_PLAN_GROWTH`, `RAZORPAY_PLAN_PREMIUM` | server | set (test mode) | Razorpay monthly plans (₹199 / ₹499 / ₹999); amounts are re-checked against `billing_plans` |

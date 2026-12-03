@@ -1443,6 +1443,21 @@ export const en = {
   'billing.feature.ai_video': "AI video clips",
   'billing.limit.ai_video': "You've used all AI video clips in your plan this month. They come back next month.",
   'billing.entitlement.ai_video': "{n} AI video clips (8 s) a month",
+  'aiVideo.make': "Make AI video (8 s)",
+  'aiVideo.making': "Making AI video…",
+  'aiVideo.makingHint': "This usually takes 1–3 minutes. You can keep editing; keep this page open.",
+  'aiVideo.left': "{n} of {limit} AI videos left this month",
+  'aiVideo.premiumOnly': "AI video for scenes: Premium plan.",
+  'aiVideo.seePlans': "See plans",
+  'aiVideo.saveFirst': "Save the storyboard first: the AI video is made from the saved scene.",
+  'aiVideo.confirmTitle': "Make an AI video for this scene?",
+  'aiVideo.confirmBody': "An 8-second moving picture is made from this scene's \"what to show\". It has no words or prices: your text and voice are added on top. Uses 1 AI video ({n} left).",
+  'aiVideo.confirm': "Make AI video",
+  'aiVideo.ready': "AI video is ready and added to the scene. Save the storyboard.",
+  'aiVideo.error.failed': "The AI video could not be made. You were not charged. Please try again.",
+  'aiVideo.error.blocked': "The AI could not make a video for this scene. Change \"what to show\" and try again. You were not charged.",
+  'aiVideo.error.notConfigured': "AI video is not available yet.",
+  'aiVideo.error.saveFirst': "Save the storyboard first, then make the AI video.",
 } as const
 
 export type MessageKey = keyof typeof en

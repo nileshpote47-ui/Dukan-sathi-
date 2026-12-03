@@ -16,12 +16,15 @@ export function ReelPreview({
   urls,
   businessName,
   audioUrl,
+  videoIds = [],
 }: {
   scenes: StoryboardScene[]
   urls: Record<string, string>
   businessName: string
   /** The reel's voiceover (signed URL); plays along with the preview. */
   audioUrl?: string | null
+  /** Scene assets that are AI video clips (played muted, looping). */
+  videoIds?: string[]
 }) {
   const { t } = useI18n()
   const [playing, setPlaying] = useState(false)
@@ -81,9 +84,13 @@ export function ReelPreview({
         aria-label={t('reel.previewLabel')}
         role="img"
       >
-        {url && (
-          // eslint-disable-next-line @next/next/no-img-element -- private signed URL
-          <img key={scene.id} src={url} alt="" className="absolute inset-0 size-full animate-[fadein_.4s_ease] object-cover" />
+        {url && scene.asset_id && videoIds.includes(scene.asset_id) ? (
+          <video key={scene.id} src={url} autoPlay muted loop playsInline className="absolute inset-0 size-full animate-[fadein_.4s_ease] object-cover" />
+        ) : (
+          url && (
+            // eslint-disable-next-line @next/next/no-img-element -- private signed URL
+            <img key={scene.id} src={url} alt="" className="absolute inset-0 size-full animate-[fadein_.4s_ease] object-cover" />
+          )
         )}
         <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-black/70" />
         <div className="absolute inset-x-3 top-3 flex gap-1" aria-hidden>

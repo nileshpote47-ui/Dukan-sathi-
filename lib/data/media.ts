@@ -1,7 +1,7 @@
 import 'server-only'
 import { cache } from 'react'
 import { requireUser } from '@/lib/auth/dal'
-import { GENERATION_STALE_MS, MEDIA_BUCKET, MEDIA_EXTENSIONS, MEDIA_PAGE_SIZE, SIGNED_URL_TTL_SECONDS, type MediaMimeType, type MediaStatus } from '@/lib/config/media'
+import { GENERATION_STALE_MS, MEDIA_BUCKET, REEL_VIDEO_KIND, MEDIA_EXTENSIONS, MEDIA_PAGE_SIZE, SIGNED_URL_TTL_SECONDS, type MediaMimeType, type MediaStatus } from '@/lib/config/media'
 import { createClient } from '@/lib/supabase/server'
 import { mediaIdSchema, type MediaListParams } from '@/lib/validation/media'
 import type { Tables } from '@/types/database'
@@ -164,6 +164,7 @@ export async function getReelVideo(contentId: string): Promise<ReelVideoView | n
     .eq('owner_id', user.id)
     .eq('content_item_id', contentId)
     .eq('asset_type', 'VIDEO')
+    .eq('metadata->>kind', REEL_VIDEO_KIND)
     .eq('status', 'READY')
     .order('created_at', { ascending: false })
     .limit(1)
@@ -185,4 +186,44 @@ export async function getReelVideo(contentId: string): Promise<ReelVideoView | n
     audioCodec: typeof meta.audio_codec === 'string' ? meta.audio_codec : null,
     fileSize: data.file_size,
   }
+}
+
+export interface AiClipView {
+  id: string
+  status: 'GENERATING' | 'READY' | 'FAILED'
+  url: string | null
+  sceneId: string | null
+}
+
+/** A reel's AI clips (newest first), with view links for the ready ones. */
+export async function listAiClips(contentId: string): Promise<AiClipView[]> {
+  const user = await requireUser()
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('media_assets')
+    .select('id, status, storage_path, metadata, created_at')
+    .eq('owner_id', user.id)
+    .eq('content_item_id', contentId)
+    .eq('asset_type', 'VIDEO')
+    .eq('metadata->>kind', 'ai_clip')
+    .order('created_at', { ascending: false })
+    .limit(30)
+  if (error) fail('ai clips', error)
+  const urls = await signPaths((data ?? []).filter((r) => r.status === 'READY' && r.storage_path).map((r) => r.storage_path!))
+  return (data ?? []).map((r) => ({
+    id: r.id,
+    status: r.status as AiClipView['status'],
+    url: r.storage_path ? (urls.get(r.storage_path) ?? null) : null,
+    sceneId: ((r.metadata ?? {}) as { scene_id?: string }).scene_id ?? null,
+  }))
+}
+
+/** Which of the owner's assets are videos (AI clips used as scene backgrounds). */
+export async function videoAssetIds(ids: string[]): Promise<string[]> {
+  const unique = [...new Set(ids)].filter((id) => mediaIdSchema.safeParse(id).success)
+  if (!unique.length) return []
+  const user = await requireUser()
+  const supabase = await createClient()
+  const { data } = await supabase.from('media_assets').select('id').eq('owner_id', user.id).eq('asset_type', 'VIDEO').in('id', unique)
+  return (data ?? []).map((r) => r.id)
 }

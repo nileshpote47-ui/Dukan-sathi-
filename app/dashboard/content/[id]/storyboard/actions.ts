@@ -5,7 +5,7 @@ import { requireOnboardedBusiness } from '@/lib/auth/dal'
 import { withUsage } from '@/lib/billing/usage'
 import { getContentItem } from '@/lib/data/content'
 import { buildStoryboard, hasReelCopy, type Storyboard } from '@/lib/media/storyboard'
-import { ownedPictureIds, saveStoryboard as saveStoryboardService } from '@/lib/services/media'
+import { ownedSceneAssetIds, saveStoryboard as saveStoryboardService } from '@/lib/services/media'
 import { contentIdSchema } from '@/lib/validation/content'
 import { saveStoryboardSchema, storyboardSchema } from '@/lib/validation/media'
 import { voiceoverRecordSchema, voiceoverRequestSchema } from '@/lib/validation/voiceover'
@@ -22,6 +22,9 @@ import { generatedCopySchema } from '@/services/ai/output'
 import { allowRequest } from '@/lib/security/rate-limit'
 import { saveReelVideo, startReelVideoUpload } from '@/lib/services/reel-video'
 import { saveReelVideoSchema } from '@/lib/validation/reel-video'
+import { checkAiClip, startAiClip, type ClipView } from '@/lib/services/ai-video'
+import { aiClipIdSchema, startAiClipSchema } from '@/lib/validation/ai-video'
+import { isVideoClipConfigured } from '@/services/video/provider'
 
 /*
  * Reel storyboard actions. The structure is built on the server from the item's SAVED
@@ -65,7 +68,7 @@ export async function saveStoryboard(input: unknown): Promise<ActionResult> {
 
   // Every assigned picture must be one of the owner's own ready pictures.
   const assigned = storyboard.scenes.map((s) => s.asset_id).filter((v): v is string => Boolean(v))
-  const owned = await ownedPictureIds(assigned)
+  const owned = await ownedSceneAssetIds(assigned)
   if (assigned.some((assetId) => !owned.has(assetId))) return { ok: false, error: 'media.error.notFound' }
 
   const result = await saveStoryboardService(content_id, storyboard)
@@ -137,4 +140,43 @@ export async function saveReelVideoAction(input: unknown): Promise<ActionResult<
   revalidatePath(`/dashboard/content/${item.id}/storyboard`)
   revalidatePath(`/dashboard/content/${item.id}`)
   return { ok: true, data: { id: result.data!.id }, message: 'reelVideo.saved' }
+}
+
+/**
+ * Premium AI video clip for one scene of the SAVED storyboard (explicit tap; one 'ai_video' credit, released if it
+ * fails). The prompt is built on the server from the saved scene's visual direction and the shop's details.
+ */
+export async function startAiClipAction(input: unknown): Promise<ActionResult<ClipView>> {
+  const { business } = await requireOnboardedBusiness()
+  const parsed = startAiClipSchema.safeParse(input)
+  if (!parsed.success) return { ok: false, error: 'errors.validation' }
+  if (!isVideoClipConfigured()) return { ok: false, error: 'aiVideo.error.notConfigured' }
+  const item = await getContentItem(parsed.data.content_id)
+  if (!item || item.content_type !== 'REEL') return { ok: false, error: 'errors.contentNotFound' }
+  if (item.status === 'ARCHIVED') return { ok: false, error: 'errors.archivedReadOnly' }
+  const saved = item.storyboard ? storyboardSchema.safeParse(item.storyboard) : null
+  const scene = saved?.success ? saved.data.scenes.find((s) => s.id === parsed.data.scene_id) : null
+  if (!scene) return { ok: false, error: 'aiVideo.error.saveFirst' }
+  const result = await startAiClip({
+    contentId: item.id,
+    businessId: business.id,
+    sceneId: scene.id,
+    subject: item.product_name || item.title,
+    visual: scene.visual_prompt || scene.on_screen_text || null,
+    businessCategory: business.business_category,
+    location: business.village || business.district || null,
+  })
+  if (!result.ok) return result
+  return { ok: true, data: result.data }
+}
+
+/** One status check of an AI clip (stores it and charges the credit when ready; releases it if it failed). */
+export async function checkAiClipAction(id: unknown): Promise<ActionResult<ClipView>> {
+  await requireOnboardedBusiness()
+  const parsed = aiClipIdSchema.safeParse(id)
+  if (!parsed.success) return { ok: false, error: 'errors.validation' }
+  const view = await checkAiClip(parsed.data)
+  if (!view) return { ok: false, error: 'media.error.notFound' }
+  if (view.status === 'READY') revalidatePath('/dashboard/media')
+  return { ok: true, data: view }
 }

@@ -16,6 +16,7 @@ import { sumDurations, type Storyboard, type StoryboardScene } from '@/lib/media
 import type { MessageKey } from '@/lib/i18n'
 import { useI18n } from '@/lib/i18n/provider'
 import { cn } from '@/lib/utils/cn'
+import { AiClipPanel, type AiVideoAccess } from './ai-clip-panel'
 import { PicturePicker, type Picture } from './picture-picker'
 import type { StockOptions } from './stock-photo-search'
 import { ReelPreview } from './reel-preview'
@@ -31,6 +32,9 @@ interface StoryboardEditorProps {
   /** Signed URL of the saved voiceover; plays with the preview. */
   voiceoverUrl?: string | null
   stock?: StockOptions
+  /** Premium AI video clips: access and clips still being made (by scene). */
+  aiVideo?: AiVideoAccess
+  pendingClips?: { id: string; sceneId: string | null }[]
 }
 
 const newScene = (): StoryboardScene => ({
@@ -48,7 +52,7 @@ const newScene = (): StoryboardScene => ({
  * Reel storyboard: generate scenes from the saved reel script, edit texts and durations,
  * reorder, assign pictures, preview, save. Nothing is saved or generated automatically.
  */
-export function StoryboardEditor({ contentId, initial, hasCopy, editable, businessName, pictures: initialPictures, aiAvailable, voiceoverUrl, stock }: StoryboardEditorProps) {
+export function StoryboardEditor({ contentId, initial, hasCopy, editable, businessName, pictures: initialPictures, aiAvailable, voiceoverUrl, stock, aiVideo, pendingClips = [] }: StoryboardEditorProps) {
   const { t } = useI18n()
   const toast = useToast()
   const busyRef = useRef(false)
@@ -58,8 +62,15 @@ export function StoryboardEditor({ contentId, initial, hasCopy, editable, busine
   const [busy, setBusy] = useState<'generate' | 'save' | null>(null)
   const [error, setError] = useState<MessageKey | null>(null)
   const [confirmRebuild, setConfirmRebuild] = useState(false)
+  // Scenes in the saved storyboard (AI clips are made from saved scenes only).
+  const [savedIds, setSavedIds] = useState(() => new Set((initial?.scenes ?? []).map((s) => s.id)))
+  const [pending, setPending] = useState<Record<string, string>>(() =>
+    Object.fromEntries(pendingClips.filter((c) => c.sceneId).map((c) => [c.sceneId!, c.id])),
+  )
+  const [clipsLeft, setClipsLeft] = useState(aiVideo?.remaining ?? 0)
 
   const urls = Object.fromEntries(pictures.filter((p) => p.url).map((p) => [p.id, p.url!]))
+  const videoIds = pictures.filter((p) => p.video).map((p) => p.id)
   const scenes = storyboard?.scenes ?? []
   const total = sumDurations(scenes)
   const totalOk = total >= REEL_DURATION.min && total <= REEL_DURATION.max
@@ -98,6 +109,7 @@ export function StoryboardEditor({ contentId, initial, hasCopy, editable, busine
         return
       }
       setDirty(false)
+      setSavedIds(new Set(storyboard.scenes.map((s) => s.id)))
       toast.success(t('reel.saved'))
     })
 
@@ -142,7 +154,7 @@ export function StoryboardEditor({ contentId, initial, hasCopy, editable, busine
         <div className="flex flex-col gap-3 lg:sticky lg:top-4">
           <Card className="p-3">
             <CardTitle className="mb-3 text-base">{t('reel.preview')}</CardTitle>
-            <ReelPreview scenes={scenes} urls={urls} businessName={businessName} audioUrl={voiceoverUrl} />
+            <ReelPreview scenes={scenes} urls={urls} businessName={businessName} audioUrl={voiceoverUrl} videoIds={videoIds} />
           </Card>
           <Card className="p-3 text-sm">
             <p className={cn('font-medium', !totalOk && 'text-destructive')}>
@@ -274,6 +286,32 @@ export function StoryboardEditor({ contentId, initial, hasCopy, editable, busine
                       stock={stock}
                     />
                   ) : null}
+                  {editable && aiVideo && (
+                    <div className="mt-3">
+                      <AiClipPanel
+                        contentId={contentId}
+                        sceneId={scene.id}
+                        saved={savedIds.has(scene.id)}
+                        access={{ ...aiVideo, remaining: clipsLeft }}
+                        pendingId={pending[scene.id] ?? null}
+                        onPending={(id) =>
+                          setPending((prev) => {
+                            const next = { ...prev }
+                            if (id) next[scene.id] = id
+                            else delete next[scene.id]
+                            return next
+                          })
+                        }
+                        onSpent={() => setClipsLeft((n) => Math.max(0, n - 1))}
+                        onReady={(clip) => {
+                          setPictures((prev) => [{ id: clip.id, url: clip.url, ai: true, video: true }, ...prev.filter((p) => p.id !== clip.id)])
+                          updateScene(scene.id, { asset_id: clip.id })
+                          toast.success(t('aiVideo.ready'))
+                        }}
+                        disabled={busy !== null}
+                      />
+                    </div>
+                  )}
                 </div>
               </details>
             </Card>
