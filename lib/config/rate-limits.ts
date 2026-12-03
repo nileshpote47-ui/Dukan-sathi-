@@ -11,6 +11,8 @@ export const RATE_LIMITS = {
   social_publishing: { limit: 30, windowSeconds: 10 * 60 },
   direct_poster: { limit: 6, windowSeconds: 10 * 60 },
   voiceover: { limit: 10, windowSeconds: 10 * 60 },
+  // AI video clips cost money each: a few per 10 minutes at most (status checks are not counted).
+  ai_video: { limit: 5, windowSeconds: 30 * 60 },
   // Free stock photo search and save (Pixabay allows 100 requests a minute for the whole app).
   stock_search: { limit: 30, windowSeconds: 5 * 60 },
   stock_save: { limit: 20, windowSeconds: 10 * 60 },

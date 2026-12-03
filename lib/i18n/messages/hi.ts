@@ -1288,4 +1288,7 @@ export const hi: Partial<Messages> = {
   'analytics.exportHint': "चुनी गई तारीखों की CSV फ़ाइलें, आपके रिकॉर्ड के लिए।",
   'contentStatus.SCHEDULED': "नियोजित",
   'billing.complimentary': "मुफ्त प्लान: कोई भुगतान नहीं, रिन्यू करने की ज़रूरत नहीं।",
+  'billing.feature.ai_video': "AI वीडियो क्लिप",
+  'billing.limit.ai_video': "इस महीने आपके प्लान की सभी AI वीडियो क्लिप इस्तेमाल हो गईं। अगले महीने फिर मिलेंगी।",
+  'billing.entitlement.ai_video': "हर महीने {n} AI वीडियो क्लिप (8 सेकंड)",
 }

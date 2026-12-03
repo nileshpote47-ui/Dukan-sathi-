@@ -17,7 +17,7 @@ export function UsageList({ usage, t, compact }: { usage: UsageRow[]; t: Transla
   const picturesReady = isImageGenerationConfigured()
   return (
     <ul className="flex flex-col gap-4">
-      {usage.map((row) => {
+      {usage.filter((row) => row.monthly_limit > 0).map((row) => {
         const level = usageLevel(row.remaining, row.monthly_limit, LOW_USAGE_SHARE)
         const label =
           t(FEATURE_LABELS[row.feature_key as FeatureKey]) + (row.feature_key === 'image_generation' && !picturesReady ? ` (${t('common.comingSoon')})` : '')

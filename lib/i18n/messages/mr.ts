@@ -1288,4 +1288,7 @@ export const mr: Partial<Messages> = {
   'analytics.media': "जतन केलेले फोटो आणि पोस्टर: {created} ({ai} AI फोटो, {uploaded} अपलोड, {posters} पोस्टर).",
   'analytics.exportHint': "निवडलेल्या तारखांसाठी CSV फाइल्स, तुमच्या नोंदीसाठी.",
   'billing.complimentary': "मोफत plan: कोणतेही पैसे भरायचे नाहीत, renew करायची गरज नाही.",
+  'billing.feature.ai_video': "AI video clips",
+  'billing.limit.ai_video': "या महिन्यातल्या तुमच्या plan मधल्या सगळ्या AI video clips वापरल्या गेल्या. पुढच्या महिन्यात परत मिळतील.",
+  'billing.entitlement.ai_video': "महिन्याला {n} AI video clips (8 सेकंद)",
 }

@@ -1440,6 +1440,9 @@ export const en = {
   'autopilot.reelVideoReady': "The video is ready. Approve schedules it as a Reel.",
   'autopilot.error.noVideo': "Make the reel video first, then approve.",
   'billing.complimentary': "Complimentary plan: free of charge, nothing to pay or renew.",
+  'billing.feature.ai_video': "AI video clips",
+  'billing.limit.ai_video': "You've used all AI video clips in your plan this month. They come back next month.",
+  'billing.entitlement.ai_video': "{n} AI video clips (8 s) a month",
 } as const
 
 export type MessageKey = keyof typeof en
