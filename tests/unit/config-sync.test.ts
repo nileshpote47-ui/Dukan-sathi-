@@ -9,6 +9,7 @@ import { BUCKET_MAX_BYTES, MEDIA_ASSET_TYPES, MEDIA_MIME_TYPES, MEDIA_SOURCE_TYP
 import { POSTER_LAYOUTS } from '@/lib/config/poster-templates'
 import {
   BILLING_PROVIDERS,
+  SUBSCRIPTION_PROVIDERS,
   FEATURE_KEYS,
   FREE_PLAN_SLUG,
   LEDGER_STATES,
@@ -118,6 +119,9 @@ describe('config matches the database', () => {
     expect(tableCheck('plan_entitlements', 'feature_key')).toEqual(FEATURE_KEYS.filter((f) => f !== 'social_publishing' && f !== 'direct_poster' && f !== 'voiceover'))
     expect(tableCheck('business_subscriptions', 'status')).toEqual([...SUBSCRIPTION_STATUSES])
     expect(tableCheck('business_subscriptions', 'provider')).toEqual([...BILLING_PROVIDERS])
+    // Later widened by a named constraint (latest wins): complimentary subscriptions.
+    const providers = [...allMigrations.matchAll(/business_subscriptions_provider_check\s+check \(provider in \(([^)]*)\)\)/g)].at(-1)
+    expect([...providers![1].matchAll(/'([^']+)'/g)].map((m) => m[1])).toEqual([...SUBSCRIPTION_PROVIDERS])
     expect(tableCheck('billing_payments', 'status')).toEqual([...PAYMENT_STATUSES])
     expect(tableCheck('usage_ledger', 'transaction_type')).toEqual([...LEDGER_TRANSACTION_TYPES])
     expect(tableCheck('usage_ledger', 'state')).toEqual([...LEDGER_STATES])

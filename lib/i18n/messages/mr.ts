@@ -1287,4 +1287,5 @@ export const mr: Partial<Messages> = {
   'analytics.rangeUsageHint': "यशस्वी वापरच मोजला जातो; अयशस्वी प्रयत्न कधीच मोजले जात नाहीत.",
   'analytics.media': "जतन केलेले फोटो आणि पोस्टर: {created} ({ai} AI फोटो, {uploaded} अपलोड, {posters} पोस्टर).",
   'analytics.exportHint': "निवडलेल्या तारखांसाठी CSV फाइल्स, तुमच्या नोंदीसाठी.",
+  'billing.complimentary': "मोफत plan: कोणतेही पैसे भरायचे नाहीत, renew करायची गरज नाही.",
 }

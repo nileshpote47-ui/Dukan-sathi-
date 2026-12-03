@@ -126,6 +126,9 @@ Never mark a future phase complete. Never repeat a completed phase.
 - Retried the failed Nov 29 reel on @agrimitraa (owner approved): published
 - Still owner-only: `MEDIA_PROVIDER=gemini` in Vercel, Supabase Pro + leaked-password protection, custom SMTP + confirm email, Razorpay live, Meta App Review
 
+### Owner's shop: complimentary Premium (2026-12-03)
+- Owner's decision: the app owner's own shop keeps Premium free of charge. New subscription provider `complimentary` (migration `20261203032104_complimentary_plan.sql`): no payment provider, nothing to cancel or renew; the billing page says "Complimentary plan" and hides price, renewal and Cancel. Added for the owner's shop by SQL (until 2099); the earlier Razorpay test-mode Premium is no longer the entitling subscription
+
 ### Next
 - Google Search Console: domain property `dukaansathi.co.in` verified (2026-12-01, TXT record in Vercel DNS); submit `sitemap.xml`
 - After approval: connect a real Business Profile and publish one post end to end

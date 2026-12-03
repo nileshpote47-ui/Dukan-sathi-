@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { requireOnboardedBusiness, requireUser } from '@/lib/auth/dal'
-import { isPaidPlanSlug, planRank, type PaidPlanSlug } from '@/lib/config/billing'
+import { isComplimentary, isPaidPlanSlug, planRank, type PaidPlanSlug } from '@/lib/config/billing'
 import { getBillingOverview } from '@/lib/data/billing'
 import type { MessageKey } from '@/lib/i18n'
 import { createClient } from '@/lib/supabase/server'
@@ -108,7 +108,7 @@ export async function cancelSubscription(): Promise<ActionResult> {
   await requireOnboardedBusiness()
   const overview = await getBillingOverview()
   const sub = overview.current
-  if (!sub || sub.cancel_at_period_end) return { ok: false, error: 'billing.error.nothingToCancel' }
+  if (!sub || sub.cancel_at_period_end || isComplimentary(sub)) return { ok: false, error: 'billing.error.nothingToCancel' }
   try {
     await getBillingProvider(sub.provider as 'razorpay' | 'mock').cancelSubscription(sub.provider_subscription_id, { atCycleEnd: true })
   } catch (error) {

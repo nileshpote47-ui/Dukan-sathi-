@@ -7,7 +7,7 @@ import { UsageList } from '@/components/billing/usage-list'
 import { PageHeader } from '@/components/layout/page-header'
 import { Card, CardTitle } from '@/components/ui/card'
 import { requireOnboardedBusiness } from '@/lib/auth/dal'
-import { isPaidPlanSlug, planRank } from '@/lib/config/billing'
+import { isComplimentary, isPaidPlanSlug, planRank } from '@/lib/config/billing'
 import { formatPrice, nextPeriodStartIso } from '@/lib/billing/format'
 import { getBillingOverview } from '@/lib/data/billing'
 import { getTranslator, type MessageKey } from '@/lib/i18n'
@@ -29,6 +29,7 @@ export default async function BillingPage({ searchParams }: PageProps<'/dashboar
   const locale = intlLocale(profile?.preferred_language)
   const { current, currentPlan, state, plans, usage, payments } = overview
   const periodEnd = current?.current_period_end ? formatDate(current.current_period_end, locale) : ''
+  const comp = isComplimentary(current)
   const paymentsOnline = isBillingConfigured()
   const expected = typeof activating === 'string' && isPaidPlanSlug(activating) ? plans.find((p) => p.slug === activating) : undefined
   const resetDate = usage[0]?.period_start ? formatDate(nextPeriodStartIso(usage[0].period_start), locale) : ''
@@ -48,7 +49,8 @@ export default async function BillingPage({ searchParams }: PageProps<'/dashboar
               {t(`billing.state.${state}` as MessageKey)}
             </span>
           </p>
-          {current && (
+          {comp && <p className="mt-3 rounded-xl bg-success-soft p-3 text-sm">{t('billing.complimentary')}</p>}
+          {current && !comp && (
             <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
               <dt className="text-muted-foreground">{t('billing.period')}</dt>
               <dd>
@@ -61,14 +63,14 @@ export default async function BillingPage({ searchParams }: PageProps<'/dashboar
             </dl>
           )}
           <p className="mt-3 text-sm text-muted-foreground">
-            {state === 'renewing' && t('billing.renewsOn', { date: periodEnd })}
+            {state === 'renewing' && !comp && t('billing.renewsOn', { date: periodEnd })}
             {state === 'cancel_at_period_end' && t('billing.endsOn', { date: periodEnd })}
             {state === 'past_due' && t('billing.pastDueHint', { date: periodEnd })}
             {state === 'expired' && t('billing.expiredHint')}
             {state === 'free' && t('billing.freeHint')}
             {state === 'activating' && t('billing.activating')}
           </p>
-          {current && !current.cancel_at_period_end && current.status === 'ACTIVE' && (
+          {current && !comp && !current.cancel_at_period_end && current.status === 'ACTIVE' && (
             <div className="mt-4">
               <CancelSubscriptionButton until={periodEnd} />
             </div>

@@ -1287,4 +1287,5 @@ export const hi: Partial<Messages> = {
   'analytics.media': "सेव की गई फ़ोटो और पोस्टर: {created} ({ai} AI फ़ोटो, {uploaded} अपलोड, {posters} पोस्टर)।",
   'analytics.exportHint': "चुनी गई तारीखों की CSV फ़ाइलें, आपके रिकॉर्ड के लिए।",
   'contentStatus.SCHEDULED': "नियोजित",
+  'billing.complimentary': "मुफ्त प्लान: कोई भुगतान नहीं, रिन्यू करने की ज़रूरत नहीं।",
 }

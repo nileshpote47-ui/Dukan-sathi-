@@ -1439,6 +1439,7 @@ export const en = {
   'autopilot.reelHint': "Approve makes the video on this phone (keep the page open), then schedules it as a Reel. To add your voice first, tap Change.",
   'autopilot.reelVideoReady': "The video is ready. Approve schedules it as a Reel.",
   'autopilot.error.noVideo': "Make the reel video first, then approve.",
+  'billing.complimentary': "Complimentary plan: free of charge, nothing to pay or renew.",
 } as const
 
 export type MessageKey = keyof typeof en

@@ -42,6 +42,9 @@ export const LEDGER_STATES = ['PENDING', 'COMMITTED', 'RELEASED'] as const
 
 export const BILLING_PROVIDERS = ['razorpay', 'mock'] as const
 export type BillingProviderId = (typeof BILLING_PROVIDERS)[number]
+/** Who a subscription row comes from: a payment provider, or 'complimentary' (free of charge, added by an operator). */
+export const SUBSCRIPTION_PROVIDERS = [...BILLING_PROVIDERS, 'complimentary'] as const
+export const isComplimentary = (sub: { provider: string } | null | undefined) => sub?.provider === 'complimentary'
 
 export const FREE_PLAN_SLUG = 'free'
 /** Plans that can be bought, in upgrade order. */
