@@ -72,6 +72,14 @@ export function AuthForm({ mode, next }: { mode: 'login' | 'signup'; next?: stri
           />
         </FormField>
 
+        {!isSignup && (
+          <p className="-mt-2 text-right text-sm">
+            <Link href="/forgot-password" className="inline-block min-h-11 content-center font-medium text-primary underline-offset-4 hover:underline">
+              {t('auth.forgotLink')}
+            </Link>
+          </p>
+        )}
+
         <FormError message={formError} />
 
         <Button type="submit" size="lg" fullWidth loading={pending}>
