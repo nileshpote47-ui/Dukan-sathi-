@@ -11,7 +11,7 @@ How Dukaan Sathi is built, configured and deployed. Security model: [SECURITY.md
 | AI text | Google Gemini (`AI_MODEL=gemini-3.5-flash-lite`) | |
 | AI pictures | Off (`MEDIA_PROVIDER` unset); posters from templates + uploaded photos work | Set `MEDIA_PROVIDER=gemini` to enable (may need a paid Gemini tier) |
 | Direct posters | OpenAI `gpt-image-2.6-sunburst` (~$0.04 each), limits Free 3 / Starter 30 / Growth 70 per month | Owner must confirm text before publishing |
-| Payments | Razorpay **live mode** on Production (2026-12-04); Preview stays on test mode | First real payment check pending (owner) |
+| Payments | Razorpay **live mode** on Production (2026-12-04); Preview stays on test mode | First real ₹199 Starter payment verified 2026-12-04 (captured; live webhooks signed and processed) |
 | Social | Meta app in **development mode** (Facebook Pages + Instagram) | App Review is a launch step; WhatsApp / Google not configured |
 
 ## Local development
@@ -141,7 +141,7 @@ Until configured, each channel shows "Not set up yet" and cannot be selected.
 | UX | Mobile and desktop, accessibility, en/mr/hi checked | ✅ |
 | **Manual** | Supabase **Pro** plan (backups, no pausing) + leaked-password protection | ⏳ owner |
 | **Manual** | Custom SMTP, then turn "Confirm email" back on (off today) | ⏳ owner |
-| **Manual** | Razorpay **live** keys, plans and webhook | ✅ 2026-12-04 (first real ₹199 payment check: ⏳ owner) |
+| **Manual** | Razorpay **live** keys, plans and webhook | ✅ 2026-12-04 (first real ₹199 payment verified) |
 | **Manual** | Meta Business Verification + App Review → Live mode | ⏳ owner |
 | **Manual** | AI pictures: set `MEDIA_PROVIDER=gemini` (Production + Preview) and redeploy; until then plans show AI pictures as "Coming soon" | ⏳ owner |
 | Billing | Paid prices final (Starter ₹199, Growth ₹499, Premium ₹999; migration `20261202051815_launch_readiness`) | ✅ (owner, 2026-12-02) |

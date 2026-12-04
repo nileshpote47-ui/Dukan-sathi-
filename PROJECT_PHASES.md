@@ -147,7 +147,7 @@ Never mark a future phase complete. Never repeat a completed phase.
 ### Razorpay live mode (2026-12-04)
 - Razorpay verified the website. Production now uses the live keys (entered by the owner in Vercel), the three live monthly plans and the live webhook (secret in Vault `razorpay_webhook_secret`). Preview stays on test mode
 - Before that, two test-mode subscriptions (owner's test shops) activated through signed webhooks with no failed events
-- Pending: one real ₹199 payment by the owner (check UPI Autopay appears), then cancel. See `docs/DEPLOYMENT.md` (Razorpay)
+- First real payment (2026-12-04): ₹199 Starter captured; `subscription.activated`, `charged` and `authenticated` arrived signed with the live secret and were processed; the plan became active. See `docs/DEPLOYMENT.md` (Razorpay)
 
 ### Policy pages for Razorpay live mode (completed 2026-12-03)
 - New public pages `/about`, `/contact`, `/refund-policy` (Cancellation & Refund), `/shipping-policy` (Shipping & Delivery), linked with Pricing, Terms and Privacy in every public footer; Razorpay needs them before it gives live keys
