@@ -8,9 +8,21 @@ import { allowedChannels } from '@/lib/billing/channels'
 import { isBusinessProfileApproved } from '@/services/publishing/env'
 import { isImageGenerationConfigured } from '@/services/media/provider'
 import type { MessageKey, Translate } from '@/lib/i18n'
+import { en } from '@/lib/i18n/messages/en'
 import { cn } from '@/lib/utils/cn'
 
 /** One plan: name, price per month, monthly limits (from the database), and an action. */
+/**
+ * The plan's one-line description in the page's language. The database holds the English text; a Marathi/Hindi
+ * translation keyed by the plan's slug is used when one exists, otherwise the database text is shown.
+ */
+function planDescription(plan: Plan, t: Translate): string | null {
+  const key = `billing.planDescription.${plan.slug}`
+  if (!(key in en)) return plan.description
+  const translated = t(key as MessageKey)
+  return translated === en[key as MessageKey] ? plan.description : translated
+}
+
 export function PlanCard({ plan, t, current, action }: { plan: Plan; t: Translate; current?: boolean; action?: ReactNode }) {
   const gbpReady = isBusinessProfileApproved()
   // AI pictures are switched on per environment (MEDIA_PROVIDER); never sell them as ready when off.
@@ -22,7 +34,7 @@ export function PlanCard({ plan, t, current, action }: { plan: Plan; t: Translat
           <h3 className="text-lg font-bold">{plan.name}</h3>
           {current && <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">{t('billing.currentPlan')}</span>}
         </div>
-        <p className="mt-1 text-sm text-muted-foreground">{plan.description}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{planDescription(plan, t)}</p>
       </div>
       <div>
         <p className="text-3xl font-bold">

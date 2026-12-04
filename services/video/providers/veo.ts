@@ -11,6 +11,9 @@ import type { ClipRequest, ClipStatus, VideoClipProvider } from '../types'
  * Everything Veo-specific stays here. One clip per tap, no automatic retries.
  */
 
+/** Gemini Developer API (the same API and key as the text AI). */
+const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta'
+
 let discovered: string | null = null
 
 /** VIDEO_MODEL, or the Lite (then Fast) Veo model this key can use, found once per server instance. */
@@ -50,26 +53,43 @@ export class VeoClipProvider implements VideoClipProvider {
     this.client = new GoogleGenAI({ apiKey })
   }
 
+  /**
+   * Starts a clip with the Gemini API's own `predictLongRunning` endpoint. The SDK's generateVideos() now runs only on
+   * Vertex AI ("This method is only supported by the Gemini Enterprise Agent Platform"), so the start is a plain
+   * request with the same key; checking the operation still goes through the SDK, which supports the Gemini API.
+   */
   async start({ prompt, negativePrompt }: ClipRequest) {
     const model = await resolveModel(this.client, this.configuredModel)
+    const body = {
+      instances: [{ prompt }],
+      parameters: {
+        aspectRatio: AI_CLIP.aspectRatio,
+        resolution: AI_CLIP.resolution,
+        durationSeconds: AI_CLIP.seconds,
+        ...(negativePrompt ? { negativePrompt } : {}),
+      },
+    }
+    let res: Response
     try {
-      const operation = await this.client.models.generateVideos({
-        model,
-        prompt,
-        config: {
-          numberOfVideos: 1,
-          aspectRatio: AI_CLIP.aspectRatio,
-          resolution: AI_CLIP.resolution,
-          durationSeconds: AI_CLIP.seconds,
-          negativePrompt,
-          httpOptions: { timeout: 30_000, retryOptions: { attempts: 1 } },
-        },
+      res = await fetch(`${GEMINI_API_BASE}/models/${encodeURIComponent(model)}:predictLongRunning`, {
+        method: 'POST',
+        // The key goes in a header, never in a URL that could be logged.
+        headers: { 'content-type': 'application/json', 'x-goog-api-key': this.apiKey },
+        body: JSON.stringify(body),
+        cache: 'no-store',
+        signal: AbortSignal.timeout(30_000),
       })
-      if (!operation.name) throw new AIError('invalid_response', 'Veo returned no operation')
-      return { operation: operation.name, model }
     } catch (error) {
       throw toAIError(error)
     }
+    if (!res.ok) {
+      const detail = await res.text().catch(() => '')
+      log.warn('[ai-video] Veo start refused', { status: res.status, model, detail: detail.slice(0, 300) })
+      throw toAIError({ status: res.status })
+    }
+    const operation = (await res.json().catch(() => null)) as { name?: unknown } | null
+    if (!operation || typeof operation.name !== 'string' || !operation.name) throw new AIError('invalid_response', 'Veo returned no operation')
+    return { operation: operation.name, model }
   }
 
   async check(name: string): Promise<ClipStatus> {

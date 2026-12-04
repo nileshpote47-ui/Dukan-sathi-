@@ -100,3 +100,31 @@ describe('AI video clip files and config', () => {
     for (const dict of [mr, hi] as Record<string, string>[]) for (const key of keys) expect(dict[key], key).toBeTruthy()
   })
 })
+
+describe('Veo clip start (Gemini API, not Vertex AI)', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('starts the clip with predictLongRunning, the key in a header and the clip settings, and returns the operation', async () => {
+    const { VeoClipProvider } = await import('@/services/video/providers/veo')
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ name: 'models/veo-lite/operations/op1' }), { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    const started = await new VeoClipProvider('test-key', 'veo-lite').start({ prompt: 'A shop', negativePrompt: 'text' })
+    expect(started).toEqual({ operation: 'models/veo-lite/operations/op1', model: 'veo-lite' })
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toBe('https://generativelanguage.googleapis.com/v1beta/models/veo-lite:predictLongRunning')
+    expect(url).not.toContain('test-key')
+    expect((init.headers as Record<string, string>)['x-goog-api-key']).toBe('test-key')
+    expect(JSON.parse(String(init.body))).toEqual({
+      instances: [{ prompt: 'A shop' }],
+      parameters: { aspectRatio: AI_CLIP.aspectRatio, resolution: AI_CLIP.resolution, durationSeconds: AI_CLIP.seconds, negativePrompt: 'text' },
+    })
+  })
+
+  it('turns a refused start into a friendly error (429 → rate_limited, 403 → not_configured)', async () => {
+    const { VeoClipProvider } = await import('@/services/video/providers/veo')
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{"error":{}}', { status: 429 })))
+    await expect(new VeoClipProvider('k', 'veo-lite').start({ prompt: 'p', negativePrompt: '' })).rejects.toMatchObject({ code: 'rate_limited' })
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{"error":{}}', { status: 403 })))
+    await expect(new VeoClipProvider('k', 'veo-lite').start({ prompt: 'p', negativePrompt: '' })).rejects.toMatchObject({ code: 'not_configured' })
+  })
+})

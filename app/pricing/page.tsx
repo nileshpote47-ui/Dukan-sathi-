@@ -57,7 +57,7 @@ export default async function PricingPage() {
         </div>
         <p className="mt-6 text-sm text-muted-foreground">{t('billing.pricingNote')}</p>
       </main>
-      <LegalFooter />
+      <LegalFooter t={t} />
     </div>
   )
 }
