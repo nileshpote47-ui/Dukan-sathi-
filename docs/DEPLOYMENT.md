@@ -11,7 +11,7 @@ How Dukaan Sathi is built, configured and deployed. Security model: [SECURITY.md
 | AI text | Google Gemini (`AI_MODEL=gemini-3.5-flash-lite`) | |
 | AI pictures | Off (`MEDIA_PROVIDER` unset); posters from templates + uploaded photos work | Set `MEDIA_PROVIDER=gemini` to enable (may need a paid Gemini tier) |
 | Direct posters | OpenAI `gpt-image-2.6-sunburst` (~$0.04 each), limits Free 3 / Starter 30 / Growth 70 per month | Owner must confirm text before publishing |
-| Payments | Razorpay **test mode** | Live keys are a launch step |
+| Payments | Razorpay **live mode** on Production (2026-12-04); Preview stays on test mode | First real payment check pending (owner) |
 | Social | Meta app in **development mode** (Facebook Pages + Instagram) | App Review is a launch step; WhatsApp / Google not configured |
 
 ## Local development
@@ -42,8 +42,8 @@ All are documented in `.env.example` (placeholders only). Real values live in `.
 | `STOCK_PROVIDER` | server | unset | Default `pixabay` when the key is set; `mock` only for tests |
 | `VIDEO_PROVIDER`, `VIDEO_MODEL` | server | unset | Premium AI video clips (Google Veo, same `GEMINI_API_KEY`, ~₹35 per 8 s clip). Defaults: `veo` when the key is set; the Veo Lite model the key can use is found automatically (if the key lists none, `veo-3.1-lite-generate-preview` is tried and Google's reason is logged). **Veo needs the Gemini API paid tier** (billing on the key's Google project); `mock` only for tests |
 | `BILLING_PROVIDER` | server | `razorpay` | |
-| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | server secret | test keys | |
-| `RAZORPAY_PLAN_STARTER`, `RAZORPAY_PLAN_GROWTH`, `RAZORPAY_PLAN_PREMIUM` | server | set (test mode) | Razorpay monthly plans (₹199 / ₹499 / ₹999); amounts are re-checked against `billing_plans` |
+| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | server secret | Production: live keys (2026-12-04, entered by the owner); Preview: test keys | |
+| `RAZORPAY_PLAN_STARTER`, `RAZORPAY_PLAN_GROWTH`, `RAZORPAY_PLAN_PREMIUM` | server | Production: live plans; Preview: test plans | Razorpay monthly plans (₹199 / ₹499 / ₹999); amounts are re-checked against `billing_plans` at checkout (a mismatch is refused) |
 | `RAZORPAY_WEBHOOK_SECRET` | server secret | optional | Authoritative copy is Vault `razorpay_webhook_secret` |
 | `PUBLISHING_SERVER_SECRET` | server secret | set | Same value as Vault `publishing_server_secret` |
 | `SOCIAL_TOKEN_ENCRYPTION_KEY` | server secret | set | AES-256-GCM key for stored social tokens; changing it disconnects every account |
@@ -96,7 +96,7 @@ Replace `<app>` with the production origin: `https://dukaansathi.co.in` since 20
 | Scheduler | Vault `publishing_runner_url` | `<app>/api/publishing/run` |
 
 ## Razorpay
-Test mode today. To go live: create live plans with the same amounts as `billing_plans`, set live `RAZORPAY_KEY_ID`/`RAZORPAY_KEY_SECRET`/`RAZORPAY_PLAN_*` in Vercel (Production), add the live webhook with a new secret and store it in Vault (`vault.update_secret`), redeploy, then make one real low-value subscription and cancel it. Payment state changes only through signed webhooks (`billing_process_webhook`).
+**Live mode on Production since 2026-12-04** (website verified by Razorpay; Contact, Refund, Shipping and About pages added for it). Preview keeps the test keys and test plans. Vault `razorpay_webhook_secret` now holds the **live** webhook secret, so test-mode webhooks (Preview) are refused until a separate secret is configured. Steps used to go live: create live plans with the same amounts as `billing_plans`, set live `RAZORPAY_KEY_ID`/`RAZORPAY_KEY_SECRET`/`RAZORPAY_PLAN_*` in Vercel (Production), add the live webhook with a new secret and store it in Vault (`vault.update_secret`), redeploy, then make one real low-value subscription and cancel it. Payment state changes only through signed webhooks (`billing_process_webhook`).
 
 ## Social providers
 - **Meta**: the app is in development mode — only people with a role on the app can connect. For real customers: Business Verification + App Review for `pages_show_list`, `pages_manage_posts`, `pages_read_engagement`, `instagram_basic`, `instagram_content_publish`, `business_management`, then switch the app to Live. Submission pack (paste-ready texts, screencast script, reviewer steps): [META_APP_REVIEW.md](META_APP_REVIEW.md).
@@ -141,7 +141,7 @@ Until configured, each channel shows "Not set up yet" and cannot be selected.
 | UX | Mobile and desktop, accessibility, en/mr/hi checked | ✅ |
 | **Manual** | Supabase **Pro** plan (backups, no pausing) + leaked-password protection | ⏳ owner |
 | **Manual** | Custom SMTP, then turn "Confirm email" back on (off today) | ⏳ owner |
-| **Manual** | Razorpay **live** keys, plans and webhook | ⏳ owner |
+| **Manual** | Razorpay **live** keys, plans and webhook | ✅ 2026-12-04 (first real ₹199 payment check: ⏳ owner) |
 | **Manual** | Meta Business Verification + App Review → Live mode | ⏳ owner |
 | **Manual** | AI pictures: set `MEDIA_PROVIDER=gemini` (Production + Preview) and redeploy; until then plans show AI pictures as "Coming soon" | ⏳ owner |
 | Billing | Paid prices final (Starter ₹199, Growth ₹499, Premium ₹999; migration `20261202051815_launch_readiness`) | ✅ (owner, 2026-12-02) |

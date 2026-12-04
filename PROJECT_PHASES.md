@@ -144,6 +144,11 @@ Never mark a future phase complete. Never repeat a completed phase.
 - Reel video and preview drawn by one function (`drawReelFrame`): text in the middle, typed letter by letter, shop name on top, the shop's uploaded photos behind scenes without a picture. Google profile photos: Coming soon (needs Business Profile API approval)
 - Tests: unit `owner-ux.test.ts` (6), E2E calendar scheduling (Premium publishing 9/9), AI video 2/2, content/reel/experience/Autopilot/media re-run. See `docs/PHASE_9.md`
 
+### Razorpay live mode (2026-12-04)
+- Razorpay verified the website. Production now uses the live keys (entered by the owner in Vercel), the three live monthly plans and the live webhook (secret in Vault `razorpay_webhook_secret`). Preview stays on test mode
+- Before that, two test-mode subscriptions (owner's test shops) activated through signed webhooks with no failed events
+- Pending: one real ₹199 payment by the owner (check UPI Autopay appears), then cancel. See `docs/DEPLOYMENT.md` (Razorpay)
+
 ### Policy pages for Razorpay live mode (completed 2026-12-03)
 - New public pages `/about`, `/contact`, `/refund-policy` (Cancellation & Refund), `/shipping-policy` (Shipping & Delivery), linked with Pricing, Terms and Privacy in every public footer; Razorpay needs them before it gives live keys
 - Operator name, phone and address on the Contact page come from server settings (`BUSINESS_LEGAL_NAME`, `SUPPORT_PHONE`, `BUSINESS_ADDRESS`)
