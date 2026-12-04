@@ -136,6 +136,21 @@ Tests: unit `plan-channels.test.ts` (6); pgTAP `plan_channels.test.sql` 4/4 on t
 
 **Tests.** Unit (+3): reel slot choice, reel caption, setting default. pgTAP `autopilot_reels.test.sql` 5/5 on the live database (rolled back). E2E `autopilot.spec.ts` 3/3 on Premium: 5 drafts with exactly one REEL (third post) with a storyboard → reel card → Approve all makes its video (silent, 720×1280) → both reel jobs publish that video as `media_kind: video`.
 
+## Logo and app icon (owner's request, 2026-12-04)
+
+The owner sent two images: the horizontal logo (green rounded tile with an orange-awning shop, smile and spark; "Dukaan" green, "Sathi" orange) and a square app icon (the same tile with "DukaanSathi" inside). Originals: `docs/brand/source-logo-horizontal.png`, `docs/brand/source-app-icon.png`.
+
+**Where it shows**
+- Every page header (`Logo`, `components/layout/logo.tsx`): the wordmark at 40 px high, `alt` "Dukaan Sathi". Dark mode swaps in a copy with light "Dukaan" letters through `<picture>` + `getImageProps`, so only one file is downloaded. Files: `public/brand/logo-wordmark.png`, `logo-wordmark-dark.png` (white background removed).
+- Browser tab: `app/icon.png` (the tile only, 192 px, transparent corners) and `app/favicon.ico` (16/32/48). The old `app/icon.svg` is gone.
+- Phone home screen: `app/apple-icon.png` (180 px) and `app/manifest.ts` (name, start `/dashboard`, icons `public/brand/app-icon-192.png` / `-512.png` from the square icon, full-bleed green so phones apply their own rounded mask). `display: 'browser'` so Facebook/Google sign-in and Razorpay checkout keep working as in the browser.
+- Link previews (WhatsApp, Facebook): `app/opengraph-image.png` (1200×630, the logo on the page background).
+- Meta/Google app icon: `docs/brand/app-icon-1024.png`, `-512`, `-120` replaced with the new icon (`docs/META_APP_REVIEW.md`).
+
+The site colours (teal buttons) are unchanged.
+
+**Tests.** E2E `hardening.spec.ts`: icon, favicon, apple icon, link-preview image and manifest answer 200, the manifest lists both icons, `og:image` is set and the header logo image is visible (7/7). Unit 320, lint, typecheck, build. Phone screenshots checked in light and dark mode (home, login, pricing).
+
 ## Policy pages for Razorpay live mode (2026-12-03)
 
 Razorpay gives live API keys only after it verifies the website ("Business website details": Generate Key stays off until then). Its checklist asks for About us, Contact us, Pricing, Terms, Privacy, Cancellation & Refund, and Shipping & Delivery pages. The site had Pricing, Terms and Privacy only.

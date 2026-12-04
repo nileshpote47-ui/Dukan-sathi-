@@ -231,5 +231,5 @@ GET /api/health ─► app + database check (200 / 503)
 
 - Functions run in Mumbai (`vercel.json` → `bom1`), next to the database (`ap-south-1`).
 - Error boundaries (`app/error.tsx`, `app/global-error.tsx`, dashboard, onboarding) use `retry()` so "Try again" fetches the page again.
-- Public SEO files: `app/robots.ts`, `app/sitemap.ts`, `app/icon.svg`, Open Graph metadata in `app/layout.tsx`.
+- Public SEO files: `app/robots.ts`, `app/sitemap.ts`, Open Graph metadata in `app/layout.tsx`. Brand: `app/icon.png`, `app/favicon.ico`, `app/apple-icon.png`, `app/opengraph-image.png`, `app/manifest.ts`; header logo `components/layout/logo.tsx` with `public/brand/`; originals in `docs/brand/`.
 - Details: [DEPLOYMENT.md](DEPLOYMENT.md), [SECURITY.md](SECURITY.md), [OPERATIONS.md](OPERATIONS.md), [PHASE_8.md](PHASE_8.md).

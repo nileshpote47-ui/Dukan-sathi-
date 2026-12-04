@@ -31,12 +31,19 @@ test('robots, sitemap, icon and landing page are launch-ready', async ({ page, r
   const sitemap = await (await request.get('/sitemap.xml')).text()
   expect(sitemap).toContain('/pricing')
   expect(sitemap).not.toMatch(/dashboard|admin|onboarding/)
-  expect((await request.get('/icon.svg')).status()).toBe(200)
+  for (const path of ['/icon.png', '/favicon.ico', '/apple-icon.png', '/opengraph-image.png', '/brand/app-icon-512.png']) {
+    expect((await request.get(path)).status(), path).toBe(200)
+  }
+  const manifest = await (await request.get('/manifest.webmanifest')).json()
+  expect(manifest.name).toBe('Dukaan Sathi')
+  expect(manifest.icons.map((icon: { sizes: string }) => icon.sizes)).toEqual(['192x192', '512x512'])
 
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await expect(page.getByText(/coming soon/i)).toHaveCount(0)
   expect(await page.locator('meta[property="og:title"]').getAttribute('content')).toBe('Dukaan Sathi')
+  expect(await page.locator('meta[property="og:image"]').getAttribute('content')).toContain('/opengraph-image.png')
+  await expect(page.getByRole('link', { name: 'Dukaan Sathi' }).first().locator('img')).toBeVisible()
 })
 
 test('policy pages the payment provider checks are public and linked from the footer', async ({ page }) => {

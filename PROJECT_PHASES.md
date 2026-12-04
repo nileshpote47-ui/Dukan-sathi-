@@ -144,6 +144,10 @@ Never mark a future phase complete. Never repeat a completed phase.
 - Reel video and preview drawn by one function (`drawReelFrame`): text in the middle, typed letter by letter, shop name on top, the shop's uploaded photos behind scenes without a picture. Google profile photos: Coming soon (needs Business Profile API approval)
 - Tests: unit `owner-ux.test.ts` (6), E2E calendar scheduling (Premium publishing 9/9), AI video 2/2, content/reel/experience/Autopilot/media re-run. See `docs/PHASE_9.md`
 
+### Logo and app icon (completed 2026-12-04)
+- The owner's logo in every page header (dark-mode copy with light letters), the shop tile as the browser-tab icon, the square app icon for the phone home screen (`apple-icon`, `manifest.webmanifest`) and the Meta/Google app icon (`docs/brand/`), and a link-preview image for WhatsApp/Facebook
+- Tests: E2E hardening 7/7 (icons, manifest, preview image, header logo), unit 320. See `docs/PHASE_9.md`
+
 ### Razorpay live mode (2026-12-04)
 - Razorpay verified the website. Production now uses the live keys (entered by the owner in Vercel), the three live monthly plans and the live webhook (secret in Vault `razorpay_webhook_secret`). Preview stays on test mode
 - Before that, two test-mode subscriptions (owner's test shops) activated through signed webhooks with no failed events
