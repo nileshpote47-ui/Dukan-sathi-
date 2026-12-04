@@ -26,13 +26,13 @@ export const siteConfig = {
 
 /** Public policy pages, linked from the footer of every public page (the payment provider checks for them). */
 export const LEGAL_LINKS = [
-  { href: '/about', label: 'About us' },
-  { href: '/pricing', label: 'Pricing' },
-  { href: '/contact', label: 'Contact us' },
-  { href: '/terms', label: 'Terms' },
-  { href: '/privacy', label: 'Privacy Policy' },
-  { href: '/refund-policy', label: 'Cancellation & Refund Policy' },
-  { href: '/shipping-policy', label: 'Shipping & Delivery Policy' },
+  { key: 'about', href: '/about', label: 'About us' },
+  { key: 'pricing', href: '/pricing', label: 'Pricing' },
+  { key: 'contact', href: '/contact', label: 'Contact us' },
+  { key: 'terms', href: '/terms', label: 'Terms' },
+  { key: 'privacy', href: '/privacy', label: 'Privacy Policy' },
+  { key: 'refund', href: '/refund-policy', label: 'Cancellation & Refund Policy' },
+  { key: 'shipping', href: '/shipping-policy', label: 'Shipping & Delivery Policy' },
 ] as const
 
 /** Routes that do not require a signed-in user. Everything else does. */
@@ -40,6 +40,7 @@ export const PUBLIC_ROUTES = [
   '/',
   '/login',
   '/signup',
+  '/forgot-password',
   '/auth/confirm',
   '/auth/error',
   '/pricing',
@@ -64,7 +65,7 @@ export const PUBLIC_ROUTES = [
 ] as const
 
 /** Signed-in users visiting these are sent to the dashboard. */
-export const AUTH_ROUTES = ['/login', '/signup'] as const
+export const AUTH_ROUTES = ['/login', '/signup', '/forgot-password'] as const
 
 /** The app's public origin (no trailing slash), for canonical URLs, robots and the sitemap. */
 export function publicSiteUrl(): string {

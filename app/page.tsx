@@ -52,7 +52,7 @@ export default async function HomePage() {
         </div>
         <p className="mt-6 text-sm text-muted-foreground">{t('landing.note')}</p>
       </main>
-      <LegalFooter />
+      <LegalFooter t={t} />
     </div>
   )
 }
