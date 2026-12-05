@@ -74,11 +74,31 @@ export interface AIContentRequest {
   generation: GenerationOptions
 }
 
+/**
+ * AI video parts (owner's request, 2026-12-05): from the SAVED reel storyboard, what each part (about 8-10 seconds) of
+ * the reel's AI video shows. Each part becomes one 8-second video without words; the owner's text and voice go on top.
+ */
+export interface VideoPartsRequest {
+  context: MarketingContext
+  reel: { title: string; product?: string; language: LanguageCode }
+  /** The reel's parts in order, each with its scenes (owner text from the saved storyboard). */
+  parts: { seconds: number; scenes: { onScreenText: string; voiceover: string; visual: string }[] }[]
+}
+
+export interface VideoPartsResponse {
+  /** One look shared by every part (English), so the parts fit together. */
+  look: string
+  /** Exactly one per requested part, in order: a short note for the owner (reel language) and the video direction (English). */
+  parts: { summary: string; prompt: string }[]
+}
+
 export interface AIProvider {
   readonly id: string
   readonly model: string
   /** Returns validated, normalized output or throws AIError. */
   generateContent(request: AIContentRequest): Promise<AIContentResponse>
+  /** Writes the reel's AI video parts (validated, exactly one per part) or throws AIError. */
+  writeVideoParts(request: VideoPartsRequest): Promise<VideoPartsResponse>
 }
 
 export interface AIGenerationResult {

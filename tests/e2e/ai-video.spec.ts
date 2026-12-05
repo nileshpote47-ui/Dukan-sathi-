@@ -2,10 +2,12 @@ import { expect, test, type Page } from '@playwright/test'
 import { apiClientFor, cleanupBusinesses, hasTestUsers, login, resetBusiness, trackPageErrors, users } from './helpers'
 
 /*
- * Premium AI video with the MOCK video provider (VIDEO_PROVIDER=mock): one 8-second clip for the whole reel, made from
- * the saved scenes, one 'ai_video' credit (released when it fails), behind every scene without a picture, and the
- * reel MP4 made with it. Needs E2E_PLAN=premium (temporary Premium subscription for user A, see README); user B (Free) sees
- * that AI video is a Premium feature.
+ * Premium AI video in parts (owner's request, 2026-12-05) with the MOCK AI writer and MOCK video provider
+ * (AI_PROVIDER=mock, VIDEO_PROVIDER=mock). AI writes the parts (about 8-10 s of whole scenes each) from the SAVED
+ * storyboard for one 'ai_text_generation' credit; the owner makes each part's video one by one ('ai_video', given back
+ * when it fails); a part's video plays behind its scenes without a picture and goes into the reel MP4. When the
+ * storyboard changes, the parts are written again. Needs E2E_PLAN=premium (temporary Premium subscription for user A,
+ * see README); user B (Free) sees that AI video is a Premium feature.
  */
 test.describe.configure({ mode: 'serial', timeout: 180_000 })
 test.skip(!hasTestUsers, 'Set E2E_USER_* (see tests/e2e/README.md)')
@@ -37,13 +39,14 @@ test.beforeAll(async () => {
   const insert = async (client: typeof a.client, businessId: string, visuals: string[]) => {
     const { data, error } = await client
       .from('content_items')
-      .insert({ business_id: businessId, title: 'Cashew reel', content_type: 'REEL', product_name: 'Cashews', storyboard: storyboard(visuals) } as never)
+      .insert({ business_id: businessId, title: 'Cashew reel', content_type: 'REEL', language: 'en', product_name: 'Cashews', storyboard: storyboard(visuals) } as never)
       .select('id')
       .single()
     expect(error).toBeNull()
     return data!.id as string
   }
-  reelId = await insert(a.client, a.businessId, ['Close-up of cashews in a steel bowl', '[mock:blocked] something the AI refuses', 'Shop counter'])
+  // The AI writer fails on the first try (not charged).
+  reelId = await insert(a.client, a.businessId, ['Close-up of cashews in a steel bowl', 'Shop counter [mock:parts-fail]', 'Farmer at the counter'])
   bReelId = await insert(b.client, b.businessId, ['Phones on a shelf', 'Counter', 'Shop front'])
 })
 
@@ -59,72 +62,159 @@ test.afterAll(async () => {
 
 const scenesOf = (page: Page) => page.getByRole('list', { name: 'Scenes' }).getByRole('listitem').filter({ has: page.getByRole('button', { name: /^Scene \d+/ }) })
 
-async function used() {
+async function used(feature = 'ai_video') {
   const { client } = await apiClientFor(users.a)
-  const row = ((await client.rpc('billing_usage_summary')).data ?? []).find((r) => r.feature_key === 'ai_video')
+  const row = ((await client.rpc('billing_usage_summary')).data ?? []).find((r) => r.feature_key === feature)
   return { used: row?.used ?? -1, reserved: row?.reserved ?? -1, limit: row?.monthly_limit ?? -1 }
 }
 
-test('Premium: one AI video for the whole reel → behind every scene without a picture → reel MP4 made with it; a refused video is not charged', async ({ page }) => {
+async function clipsOf(id: string) {
+  const { client } = await apiClientFor(users.a)
+  const { data } = await client
+    .from('media_assets')
+    .select('id, status, storage_path, mime_type, width, height, metadata')
+    .eq('asset_type', 'VIDEO')
+    .eq('content_item_id', id)
+    .eq('metadata->>kind', 'ai_clip')
+  return data ?? []
+}
+
+async function planOf(id: string) {
+  const { client } = await apiClientFor(users.a)
+  const { data } = await client.from('content_items').select('ai_video_plan').eq('id', id).single()
+  return data!.ai_video_plan as { key: string; parts: { id: string; scene_ids: string[]; start: number; end: number; summary: string; prompt: string }[] } | null
+}
+
+async function setScenes(visuals: string[]) {
+  const { client } = await apiClientFor(users.a)
+  const { error } = await client.from('content_items').update({ storyboard: storyboard(visuals) } as never).eq('id', reelId)
+  expect(error).toBeNull()
+}
+
+test('Premium: AI writes the parts → the owner makes part 1, then part 2 → videos behind their scenes → reel MP4; failures are not charged', async ({ page }) => {
   const errors = trackPageErrors(page)
   expect(await used()).toMatchObject({ used: 0, limit: 12 })
+  const writes = (await used('ai_text_generation')).used
   await login(page, users.a)
   await page.goto(`/dashboard/content/${reelId}/storyboard`)
 
-  // One button below the storyboard (not one per scene).
-  const panel = page.getByRole('region', { name: 'AI video for the whole reel' })
-  await expect(panel.getByText('12 of 12 AI videos left this month')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Make AI video for this reel (8 s)' })).toHaveCount(1)
-  await expect(scenesOf(page).first().getByRole('button', { name: /Make AI video/ })).toHaveCount(0)
+  // Before the parts are written: how many parts this reel needs, and one button (not one per scene).
+  const panel = page.getByRole('region', { name: 'AI video for the reel (in parts)' })
+  await expect(panel.getByText('Your reel is 12 seconds long, so its AI video is made in 2 part(s) of about 8–10 seconds.', { exact: false })).toBeVisible()
+  await expect(panel.getByRole('button', { name: /Make part/ })).toHaveCount(0)
+  await expect(scenesOf(page).first().getByRole('button', { name: /AI video/ })).toHaveCount(0)
 
-  // The saved scenes include one the AI refuses → nothing charged.
-  await panel.getByRole('button', { name: 'Make AI video for this reel (8 s)' }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Make AI video' }).click()
-  await expect(panel.getByText(/The AI could not make this video/)).toBeVisible({ timeout: 60_000 })
-  await expect.poll(async () => (await used()).reserved, { timeout: 15_000 }).toBe(0)
-  expect((await used()).used).toBe(0)
+  // The AI writer fails → a friendly message, nothing charged, nothing saved.
+  await panel.getByRole('button', { name: 'Write AI video parts' }).click()
+  await expect(panel.getByRole('alert')).toBeVisible({ timeout: 30_000 })
+  expect(await used('ai_text_generation')).toMatchObject({ used: writes, reserved: 0 })
+  expect(await planOf(reelId)).toBeNull()
 
-  // The owner changes that scene's "what to show" and saves; the video is made from the saved scenes.
-  const { client } = await apiClientFor(users.a)
-  await client.from('content_items').update({ storyboard: storyboard(['Close-up of cashews in a steel bowl', 'Shop counter', 'Farmer at the counter']) } as never).eq('id', reelId)
+  // The owner fixes the scenes (one the video AI refuses) and saves; AI writes the parts from the saved scenes.
+  await setScenes(['Close-up of cashews in a steel bowl', '[mock:blocked] something the AI refuses', 'Shop counter'])
   await page.reload()
-  await panel.getByRole('button', { name: 'Make AI video for this reel (8 s)' }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Make AI video' }).click()
-  await expect(page.getByText('AI video is ready. It now plays behind your scenes.')).toBeVisible({ timeout: 60_000 })
-  await expect(panel.getByText('In use behind your scenes (preview and reel video).')).toBeVisible({ timeout: 15_000 })
-  await expect(panel.getByText('11 of 12 AI videos left this month')).toBeVisible()
-  await expect(page.getByText("Scenes without a picture show the reel's AI video.")).toBeVisible()
-  // The preview plays it behind the scenes.
-  await expect(page.getByRole('img', { name: 'Reel preview' }).locator('video')).toHaveCount(1)
+  await panel.getByRole('button', { name: 'Write AI video parts' }).click()
+  await expect(page.getByText('The AI video parts are written. Now make the video for part 1.')).toBeVisible({ timeout: 30_000 })
+  expect(await used('ai_text_generation')).toMatchObject({ used: writes + 1, reserved: 0 })
+  const list = panel.getByRole('list', { name: 'AI video parts' })
+  await expect(list.getByRole('listitem')).toHaveCount(2)
+  const part1 = list.getByRole('listitem', { name: 'Part 1', exact: true })
+  const part2 = list.getByRole('listitem', { name: 'Part 2', exact: true })
+  await expect(part1).toContainText('0–4 s · scene 1')
+  await expect(part1).toContainText('Part 1: Scene 1 text')
+  await expect(part2).toContainText('4–12 s · scenes 2–3')
+  await expect(part2).toContainText('Part 2: Scene 2 text')
+  await expect(panel.getByText('12 of 12 AI videos left this month')).toBeVisible()
+
+  // Saved on the reel: each part is whole scenes of at most 10 s, with its own direction for the video AI.
+  const first = await planOf(reelId)
+  expect(first!.parts.map((p) => [p.start, p.end, p.scene_ids.length])).toEqual([
+    [0, 4, 1],
+    [4, 12, 2],
+  ])
+  expect(first!.parts[1].prompt).toContain('[mock:blocked]')
+
+  // Part 1 first; the page then asks for part 2.
+  await part1.getByRole('button', { name: 'Make part 1 video' }).click()
+  await expect(page.getByRole('dialog', { name: 'Make the video for part 1?' })).toBeVisible()
+  await page.getByRole('dialog').getByRole('button', { name: 'Make video' }).click()
+  await expect(page.getByText('Part 1 video is ready. Now make the video for part 2.')).toBeVisible({ timeout: 60_000 })
+  await expect(part1.getByRole('button', { name: 'Make part 1 again' })).toBeVisible({ timeout: 15_000 })
+  await expect(part1.locator('video')).toHaveCount(1)
   expect(await used()).toMatchObject({ used: 1, reserved: 0 })
 
-  const { data: clips } = await client.from('media_assets').select('id, status, storage_path, mime_type, width, height, metadata').eq('asset_type', 'VIDEO').eq('content_item_id', reelId)
-  const ready = clips!.filter((c) => c.status === 'READY')
-  expect(ready).toHaveLength(1)
-  expect(ready[0]).toMatchObject({ mime_type: 'video/mp4', width: 720, height: 1280, metadata: { kind: 'ai_clip', scope: 'reel' } })
-  expect(ready[0].storage_path).toMatch(new RegExp(`/videos/${reelId}/clips/[0-9a-f-]{36}\\.mp4$`))
-  expect(clips!.filter((c) => c.status === 'FAILED')).toHaveLength(1)
-  // The storyboard itself is unchanged (the reel's AI video is not a scene picture).
+  // Part 2's scenes are refused by the video AI → not charged.
+  await part2.getByRole('button', { name: 'Make part 2 video' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Make video' }).click()
+  await expect(panel.getByText(/The AI could not make this video/)).toBeVisible({ timeout: 60_000 })
+  await expect(panel.getByText('11 of 12 AI videos left this month')).toBeVisible()
+  await expect.poll(async () => (await used()).reserved, { timeout: 15_000 }).toBe(0)
+  expect((await used()).used).toBe(1)
+
+  // The owner changes the scenes after the parts were written → the parts must be written again first.
+  await setScenes(['Close-up of cashews in a steel bowl', 'Shop counter', 'Farmer at the counter'])
+  await page.reload()
+  await expect(panel.getByText('You changed the storyboard after the parts were written.', { exact: false })).toBeVisible()
+  await expect(part1.getByRole('button', { name: 'Make part 1 again' })).toBeDisabled()
+  await expect(part2.getByRole('button', { name: 'Make part 2 video' })).toBeDisabled()
+  await panel.getByRole('button', { name: 'Write the parts again' }).click()
+  // Part 1 has a video, so the owner is asked first.
+  await page.getByRole('dialog', { name: 'Write the AI video parts again?' }).getByRole('button', { name: 'Write the parts again' }).click()
+  await expect(page.getByText('The AI video parts are written. Now make the video for part 1.')).toBeVisible({ timeout: 30_000 })
+  expect(await used('ai_text_generation')).toMatchObject({ used: writes + 2, reserved: 0 })
+  await expect(panel.getByText('You changed the storyboard', { exact: false })).toHaveCount(0)
+  await expect(part1.locator('video')).toHaveCount(0)
+  // The old parts' videos (and the refused one) are removed; the plan is new.
+  expect(await clipsOf(reelId)).toEqual([])
+  const plan = await planOf(reelId)
+  expect(plan!.key).not.toBe(first!.key)
+  expect(plan!.parts.map((p) => p.id)).not.toContain(first!.parts[0].id)
+
+  // Part 1, then part 2.
+  await part1.getByRole('button', { name: 'Make part 1 video' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Make video' }).click()
+  await expect(page.getByText('Part 1 video is ready. Now make the video for part 2.')).toBeVisible({ timeout: 60_000 })
+  await expect(part2.getByRole('button', { name: 'Make part 2 video' })).toBeEnabled({ timeout: 15_000 })
+  await part2.getByRole('button', { name: 'Make part 2 video' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Make video' }).click()
+  await expect(page.getByText("All parts' videos are ready. They now play behind your scenes.")).toBeVisible({ timeout: 60_000 })
+  await expect(part2.locator('video')).toHaveCount(1, { timeout: 15_000 })
+  await expect(panel.getByText('9 of 12 AI videos left this month')).toBeVisible()
+  expect(await used()).toMatchObject({ used: 3, reserved: 0 })
+
+  // One current video per part, stored with its part.
+  const ready = (await clipsOf(reelId)).filter((c) => c.status === 'READY')
+  expect(ready).toHaveLength(2)
+  for (const clip of ready) {
+    expect(clip).toMatchObject({ mime_type: 'video/mp4', width: 720, height: 1280, metadata: { kind: 'ai_clip', scope: 'part' } })
+    expect(clip.storage_path).toMatch(new RegExp(`/videos/${reelId}/clips/[0-9a-f-]{36}\\.mp4$`))
+  }
+  expect(ready.map((c) => (c.metadata as { part_id: string }).part_id).sort()).toEqual(plan!.parts.map((p) => p.id).sort())
+
+  // Both play behind their scenes in the preview; the storyboard itself is unchanged.
+  await expect(page.getByText('Scenes without a picture show the AI video of their part.')).toBeVisible()
+  await expect(page.getByRole('img', { name: 'Reel preview' }).locator('video')).toHaveCount(2)
+  const { client } = await apiClientFor(users.a)
   const { data: item } = await client.from('content_items').select('storyboard').eq('id', reelId).single()
   expect((item!.storyboard as { scenes: { asset_id: string | null }[] }).scenes.every((s) => s.asset_id === null)).toBe(true)
 
-  // The reel video is made with it; making the video keeps the AI video.
+  // The reel video is made with them; making the video keeps the parts' videos.
   await page.getByRole('button', { name: 'Make video' }).click()
   await expect(page.getByText(/Your video \(\d+ s\)/)).toBeVisible({ timeout: 90_000 })
   const { data: after } = await client.from('media_assets').select('metadata, status').eq('asset_type', 'VIDEO').eq('content_item_id', reelId)
   expect(after!.filter((r) => (r.metadata as { kind?: string }).kind === 'reel_video')).toHaveLength(1)
-  expect(after!.filter((r) => (r.metadata as { kind?: string }).kind === 'ai_clip' && r.status === 'READY')).toHaveLength(1)
+  expect(after!.filter((r) => (r.metadata as { kind?: string }).kind === 'ai_clip' && r.status === 'READY')).toHaveLength(2)
 
-  // Removing it brings back the shop photos (the credit is not given back).
-  await panel.getByRole('button', { name: 'Remove AI video' }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Remove AI video' }).click()
+  // Removing part 2's video brings back the shop photos there (the credit is not given back).
+  await part2.getByRole('button', { name: 'Remove AI video' }).click()
+  await page.getByRole('dialog', { name: "Remove this part's video?" }).getByRole('button', { name: 'Remove AI video' }).click()
   await expect(page.getByText('AI video removed.')).toBeVisible()
-  await expect(panel.getByRole('button', { name: 'Make AI video for this reel (8 s)' })).toBeVisible()
-  await expect(page.getByRole('img', { name: 'Reel preview' }).locator('video')).toHaveCount(0)
-  expect((await client.from('media_assets').select('id').eq('id', ready[0].id)).data).toEqual([])
-  expect((await used()).used).toBe(1)
+  await expect(part2.getByRole('button', { name: 'Make part 2 video' })).toBeVisible()
+  await expect(page.getByRole('img', { name: 'Reel preview' }).locator('video')).toHaveCount(1)
+  expect((await clipsOf(reelId)).filter((c) => c.status === 'READY')).toHaveLength(1)
+  expect((await used()).used).toBe(3)
 
-  // The AI video is never offered as a post on its own.
+  // The parts' videos are never offered as a post on their own.
   await client.from('content_items').update({ status: 'READY' } as never).eq('id', reelId)
   await page.goto('/dashboard/accounts')
   await page.locator('div[aria-label="Facebook & Instagram"]').getByRole('link', { name: 'Connect' }).click()
@@ -135,15 +225,16 @@ test('Premium: one AI video for the whole reel → behind every scene without a 
   expect(errors).toEqual([])
 })
 
-test('Free plan: AI video is shown as a Premium feature; other owners cannot see clips', async ({ page }) => {
+test('Free plan: AI video is shown as a Premium feature; other owners cannot see the parts or their videos', async ({ page }) => {
   await login(page, users.b)
   await page.goto(`/dashboard/content/${bReelId}/storyboard`)
   // Shown once below the storyboard.
   await expect(page.getByText('AI video for reels: Premium plan.')).toHaveCount(1)
-  await expect(page.getByRole('button', { name: /Make AI video/ })).toHaveCount(0)
-  // Nobody can claim another owner's clip either.
+  await expect(page.getByRole('button', { name: /Write AI video parts|Make part/ })).toHaveCount(0)
+  // Nobody can read another owner's parts or claim their videos.
   const a = await apiClientFor(users.a)
-  const { data } = await a.client.from('media_assets').select('id').eq('asset_type', 'VIDEO').limit(1)
+  const { data } = await a.client.from('media_assets').select('id').eq('asset_type', 'VIDEO').limit(5)
   const b = await apiClientFor(users.b)
   expect((await b.client.from('media_assets').select('id').in('id', (data ?? []).map((r) => r.id))).data).toEqual([])
+  expect((await b.client.from('content_items').select('ai_video_plan').eq('id', reelId)).data).toEqual([])
 })

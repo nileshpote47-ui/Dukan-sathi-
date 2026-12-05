@@ -13,7 +13,8 @@ import { AUTOPILOT_CHANNELS, AUTOPILOT_DEFAULT_TIME } from '@/lib/config/autopil
 import { isChannel, type Channel } from '@/lib/config/publishing'
 import { getAutopilotSettings, listAutopilotPosts } from '@/lib/data/autopilot'
 import { getBillingOverview } from '@/lib/data/billing'
-import { currentReelClip, getAssetUrls, getReelVideo, listAiClips, listShopPhotos, videoAssetIds } from '@/lib/data/media'
+import { getAssetUrls, getReelVideo, listAiClips, listShopPhotos, readyPartClips, videoAssetIds } from '@/lib/data/media'
+import { readAiVideoPlan } from '@/lib/services/ai-video'
 import { SHOP_PHOTOS_IN_REELS } from '@/lib/config/media'
 import { getVoiceoverView } from '@/lib/data/voiceover'
 import { storyboardSchema } from '@/lib/validation/media'
@@ -87,17 +88,16 @@ export default async function AutopilotPage() {
             videoAssetIds(assetIds),
             listAiClips(item.id),
           ])
-          // The reel's AI video (Premium), if the owner made one on the storyboard.
-          const clip = currentReelClip(clips)
-          const reelClip = clip?.status === 'READY' && clip.url ? { id: clip.id, url: clip.url } : null
+          // The reel's AI video parts (Premium), if the owner made them on the storyboard.
+          const partClips = readyPartClips(readAiVideoPlan(item.ai_video_plan)?.parts ?? [], clips)
           return [
             p.id,
             {
               scenes,
-              urls: { ...shopPhotoUrls, ...urls, ...(reelClip ? { [reelClip.id]: reelClip.url } : {}) },
+              urls: { ...shopPhotoUrls, ...urls, ...Object.fromEntries(partClips.map((c) => [c.clipId, c.url])) },
               videoIds,
               shopPhotoIds,
-              reelClipId: reelClip?.id ?? null,
+              partClips: partClips.map(({ clipId, sceneIds }) => ({ clipId, sceneIds })),
               voiceoverUrl: voice?.url ?? null,
               hasVideo: Boolean(video),
             },

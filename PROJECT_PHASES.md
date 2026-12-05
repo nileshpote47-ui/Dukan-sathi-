@@ -167,6 +167,14 @@ Never mark a future phase complete. Never repeat a completed phase.
 - AI copy with a stray `_` inside a Marathi/Hindi word ("मिळ_ते") is cleaned when it is generated
 - Tests: unit 366 (`translate.test.ts` 10, `ai.test.ts` +2); E2E `carousel.spec.ts` 3/3 (swipe, keys, folded list, buttons under Save) and `media.spec.ts` 8/8 (Marathi search, expired links). No database change. See `docs/PHASE_9.md`
 
+### AI video in parts (completed 2026-12-05)
+- Owner's request: one 8-second AI video made from the whole storyboard came out poorly, so the reel's AI video is now made **in parts of about 8–10 seconds**. This replaces "one AI video for the whole reel"
+- The saved storyboard is split into parts of whole scenes, at most 10 s each (`splitIntoParts()`). **Write AI video parts** (1 AI writing credit): AI rewrites the owner's scenes separately for each part, as a direction for the video AI (English, visuals only) and a short summary for the owner in the reel's language (`writeVideoParts()`, the one AI entry point besides `generateMarketingContent()`)
+- The owner then makes the parts' videos **one by one** (1 AI video each, given back when it fails): "Part 1 video is ready. Now make the video for part 2." Each part's video plays behind its own scenes without a picture, stretched to fit (at least 0.75× speed), in the preview and the MP4
+- If the storyboard changes after the parts were written, the parts must be written again (checked on the server); their old videos are removed
+- Migration `20261205090910_ai_video_parts.sql` (`content_items.ai_video_plan`, reels only, 1–8 parts)
+- Tests: unit 373 (`ai-video.test.ts` rewritten, `owner-ux.test.ts`); pgTAP `ai_video.test.sql` 16/16 live (rolled back); E2E `ai-video.spec.ts` 2/2 (mock AI and video, temporary test Premium removed after) and `reel-video.spec.ts` 3/3 (Free plan: preview and MP4 unchanged). Live AI video still needs billing on the Gemini key's Google project (Veo is paid-tier only). See `docs/PHASE_9.md`
+
 ### Logo and app icon (completed 2026-12-04)
 - The owner's logo in every page header (dark-mode copy with light letters), the shop tile as the browser-tab icon, the square app icon for the phone home screen (`apple-icon`, `manifest.webmanifest`) and the Meta/Google app icon (`docs/brand/`), and a link-preview image for WhatsApp/Facebook
 - Tests: E2E hardening 7/7 (icons, manifest, preview image, header logo), unit 320. See `docs/PHASE_9.md`

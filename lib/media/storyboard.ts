@@ -114,24 +114,6 @@ function visualFor(type: SceneType, product: string | null): string {
   }
 }
 
-/**
- * The scenes' "what to show", for the reel's one AI video: in order, without repeats, and without the default
- * opening-text and name-board directions (they ask for writing, which the video must not show).
- */
-export function reelClipShots(scenes: Pick<StoryboardScene, 'scene_type' | 'visual_prompt'>[], productName: string | null, max: number): string[] {
-  const seen = new Set<string>()
-  const shots: string[] = []
-  for (const scene of scenes) {
-    const visual = scene.visual_prompt.trim()
-    if (!visual || seen.has(visual.toLowerCase())) continue
-    if ((scene.scene_type === 'TEXT' || scene.scene_type === 'BRAND') && visual === visualFor(scene.scene_type, productName)) continue
-    seen.add(visual.toLowerCase())
-    shots.push(visual)
-    if (shots.length >= max) break
-  }
-  return shots
-}
-
 export interface StoryboardSource {
   title: string
   language: string

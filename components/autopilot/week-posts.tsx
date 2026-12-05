@@ -16,6 +16,7 @@ import { AUTOPILOT_POSTER_RATIO } from '@/lib/config/autopilot'
 import type { MessageKey } from '@/lib/i18n'
 import { useI18n } from '@/lib/i18n/provider'
 import type { PosterTexts } from '@/lib/media/poster-layout'
+import type { PartClip } from '@/lib/media/reel-timeline'
 import type { StoryboardScene } from '@/lib/media/storyboard'
 import { cn } from '@/lib/utils/cn'
 
@@ -31,7 +32,7 @@ export interface WeekPost {
   texts: PosterTexts
   idea: string
   /** The week's reel: approving makes its MP4 on this phone (unless one was already made) and schedules a Reel. */
-  reel: { scenes: StoryboardScene[]; urls: Record<string, string>; videoIds: string[]; shopPhotoIds: string[]; reelClipId: string | null; voiceoverUrl: string | null; hasVideo: boolean } | null
+  reel: { scenes: StoryboardScene[]; urls: Record<string, string>; videoIds: string[]; shopPhotoIds: string[]; partClips: PartClip[]; voiceoverUrl: string | null; hasVideo: boolean } | null
 }
 
 /*
@@ -62,7 +63,7 @@ export function AutopilotWeek({ posts, canApprove, businessName }: { posts: Week
         audioUrl: reel.voiceoverUrl,
         videoIds: reel.videoIds,
         shopPhotoIds: reel.shopPhotoIds,
-        reelClipId: reel.reelClipId,
+        partClips: reel.partClips,
         onProgress: (f) => setProgress({ id: post.id, percent: Math.round(f * 100) }),
       })
       blob = rendered.blob
@@ -165,7 +166,7 @@ export function AutopilotWeek({ posts, canApprove, businessName }: { posts: Week
                 {post.idea}
               </p>
               {post.reel ? (
-                <ReelPreview scenes={post.reel.scenes} urls={post.reel.urls} businessName={businessName} audioUrl={post.reel.voiceoverUrl} videoIds={post.reel.videoIds} shopPhotoIds={post.reel.shopPhotoIds} reelClipId={post.reel.reelClipId} />
+                <ReelPreview scenes={post.reel.scenes} urls={post.reel.urls} businessName={businessName} audioUrl={post.reel.voiceoverUrl} videoIds={post.reel.videoIds} shopPhotoIds={post.reel.shopPhotoIds} partClips={post.reel.partClips} />
               ) : (
               <div className="mx-auto w-full max-w-[16rem]">
                 <PosterCanvas

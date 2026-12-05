@@ -18,6 +18,7 @@ import { useI18n } from '@/lib/i18n/provider'
 import { cn } from '@/lib/utils/cn'
 import { PicturePicker, type Picture } from './picture-picker'
 import type { StockOptions } from './stock-photo-search'
+import type { PartClip } from '@/lib/media/reel-timeline'
 import { ReelPreview } from './reel-preview'
 
 interface StoryboardEditorProps {
@@ -33,8 +34,8 @@ interface StoryboardEditorProps {
   stock?: StockOptions
   /** The shop's own photos, shown behind scenes without a picture. */
   shopPhotoIds?: string[]
-  /** The reel's AI video (Premium), shown behind scenes without a picture in the preview. */
-  reelClip?: { id: string; url: string } | null
+  /** The reel's ready AI video parts (Premium): each plays behind its scenes without a picture in the preview. */
+  partClips?: (PartClip & { url: string })[]
 }
 
 const newScene = (): StoryboardScene => ({
@@ -65,7 +66,7 @@ export function StoryboardEditor({
   voiceoverUrl,
   stock,
   shopPhotoIds = [],
-  reelClip = null,
+  partClips = [],
 }: StoryboardEditorProps) {
   const { t } = useI18n()
   const toast = useToast()
@@ -82,7 +83,7 @@ export function StoryboardEditor({
 
   const urls = {
     ...Object.fromEntries(pictures.filter((p) => p.url).map((p) => [p.id, p.url!])),
-    ...(reelClip ? { [reelClip.id]: reelClip.url } : {}),
+    ...Object.fromEntries(partClips.map((p) => [p.clipId, p.url])),
   }
   const videoIds = pictures.filter((p) => p.video).map((p) => p.id)
   const scenes = storyboard?.scenes ?? []
@@ -210,7 +211,7 @@ export function StoryboardEditor({
               audioUrl={voiceoverUrl}
               videoIds={videoIds}
               shopPhotoIds={shopPhotoIds}
-              reelClipId={reelClip?.id ?? null}
+              partClips={partClips}
             />
           </Card>
           <Card className="p-3 text-sm">
@@ -224,7 +225,7 @@ export function StoryboardEditor({
               })}
             </p>
             {scenes.some((s) => !s.asset_id) &&
-              (reelClip ? (
+              (partClips.length ? (
                 <p className="mt-2 text-xs text-muted-foreground">{t('reel.aiVideoUsed')}</p>
               ) : shopPhotoIds.length ? (
                 <p className="mt-2 text-xs text-muted-foreground">{t('reel.shopPhotosUsed', { n: shopPhotoIds.length })}</p>

@@ -1,3 +1,4 @@
+import { AI_VIDEO_PARTS } from '@/lib/config/ai-video'
 import { REEL_DURATION, REEL_VIDEO } from '@/lib/config/media'
 import type { StoryboardScene } from '@/lib/media/storyboard'
 
@@ -111,21 +112,50 @@ export function typedPerLine(lines: string[], typed: number): number[] {
   })
 }
 
-/**
- * The picture behind each scene: its own picture (or an older per-scene AI clip); otherwise the reel's AI video when
- * it has one; otherwise the shop's own photos in turn (so a reel is never a row of blank backgrounds when the shop has
- * photos). Null = brand background.
- */
-export function sceneBackgrounds(scenes: { asset_id: string | null }[], shopPhotoIds: readonly string[] = [], reelClipId: string | null = null): (string | null)[] {
-  let next = 0
-  return scenes.map((s) => s.asset_id ?? reelClipId ?? (shopPhotoIds.length ? shopPhotoIds[next++ % shopPhotoIds.length] : null))
+/** An AI video part: its video plays behind these scenes (those without their own picture). */
+export interface PartClip {
+  clipId: string
+  sceneIds: string[]
 }
 
 /**
- * Where a clip should be at reel time t: the reel's AI video runs through the whole reel (looping when the reel is
- * longer than the clip); a per-scene clip starts with its scene.
+ * The picture behind each scene: its own picture (or an older per-scene AI clip); otherwise the video of its AI video
+ * part; otherwise the shop's own photos in turn (so a reel is never a row of blank backgrounds when the shop has
+ * photos). Null = brand background.
  */
-export const clipTime = (t: number, sceneStart: number, isReelClip: boolean) => Math.max(0, isReelClip ? t : t - sceneStart)
+export function sceneBackgrounds(scenes: { id: string; asset_id: string | null }[], shopPhotoIds: readonly string[] = [], partClips: readonly PartClip[] = []): (string | null)[] {
+  let next = 0
+  return scenes.map((s) => s.asset_id ?? partClips.find((p) => p.sceneIds.includes(s.id))?.clipId ?? (shopPhotoIds.length ? shopPhotoIds[next++ % shopPhotoIds.length] : null))
+}
+
+export interface ClipSpan {
+  start: number
+  end: number
+}
+
+/**
+ * Where a video plays on the timeline: a part video from its part's first scene to its last (also when the voiceover
+ * stretched the scenes); any other video (an older per-scene clip) with its own scene.
+ */
+export function clipSpan(timeline: ReelTimeline, index: number, clipId: string, partClips: readonly PartClip[] = []): ClipSpan {
+  const part = partClips.find((p) => p.clipId === clipId)
+  const scenes = part ? timeline.scenes.filter((s) => part.sceneIds.includes(s.scene.id)) : []
+  if (scenes.length) return { start: Math.min(...scenes.map((s) => s.start)), end: Math.max(...scenes.map((s) => s.end)) }
+  const own = timeline.scenes[index]
+  return own ? { start: own.start, end: own.end } : { start: 0, end: timeline.duration }
+}
+
+/** How fast a video plays over its span: normal speed when it fits; a longer span plays it slower (never slower than minRate), then holds its last frame. */
+export function clipRate(span: ClipSpan, clipSeconds: number): number {
+  const length = span.end - span.start
+  return length > clipSeconds ? Math.max(AI_VIDEO_PARTS.minRate, clipSeconds / length) : 1
+}
+
+/** Seconds into the video at reel time t: from its first frame at the span's start to its last frame. */
+export function clipTime(t: number, span: ClipSpan, clipSeconds: number): number {
+  const at = Math.max(0, (t - span.start) * clipRate(span, clipSeconds))
+  return Math.min(at, Math.max(0, clipSeconds - 0.05))
+}
 
 /** Number of frames and the timestamp (µs) of frame i. */
 export const frameCount = (duration: number, fps: number = REEL_VIDEO.fps) => Math.round(duration * fps)

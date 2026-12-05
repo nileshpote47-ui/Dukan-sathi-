@@ -1,8 +1,8 @@
 import { ApiError, FinishReason, GoogleGenAI, ThinkingLevel } from '@google/genai'
 import { AI_TIMEOUT_MS } from '@/lib/config/ai'
-import { normalizeAIOutput, outputJsonSchema } from '../output'
-import { buildPrompt } from '../prompts'
-import { AIError, type AIContentRequest, type AIContentResponse, type AIProvider } from '../types'
+import { normalizeAIOutput, normalizeVideoParts, outputJsonSchema, videoPartsJsonSchema } from '../output'
+import { buildPrompt, buildVideoPartsPrompt, type BuiltPrompt } from '../prompts'
+import { AIError, type AIContentRequest, type AIContentResponse, type AIProvider, type VideoPartsRequest, type VideoPartsResponse } from '../types'
 import { log } from '@/lib/observability/log'
 
 /**
@@ -49,7 +49,23 @@ export class GeminiProvider implements AIProvider {
   }
 
   async generateContent(request: AIContentRequest): Promise<AIContentResponse> {
-    const prompt = buildPrompt(request)
+    const text = await this.json(buildPrompt(request), outputJsonSchema(request.request.type), {
+      // A little more variety when the owner asks for another version.
+      temperature: request.generation.previous ? 1.0 : 0.7,
+      // Bounds time and cost: a runaway reply fails fast instead of running to the deadline.
+      maxOutputTokens: 1024,
+    })
+    return normalizeAIOutput(request.request.type, text)
+  }
+
+  async writeVideoParts(request: VideoPartsRequest): Promise<VideoPartsResponse> {
+    // Up to 8 parts of 40-90 English words plus a short note each.
+    const text = await this.json(buildVideoPartsPrompt(request), videoPartsJsonSchema(request.parts.length), { temperature: 0.7, maxOutputTokens: 3072 })
+    return normalizeVideoParts(text, request.parts.length)
+  }
+
+  /** One structured-JSON call; returns the reply text or throws AIError. */
+  private async json(prompt: BuiltPrompt, schema: object, options: { temperature: number; maxOutputTokens: number }): Promise<string> {
     let response: Awaited<ReturnType<GeminiClient['models']['generateContent']>>
     try {
       response = await this.client.models.generateContent({
@@ -58,11 +74,9 @@ export class GeminiProvider implements AIProvider {
         config: {
           systemInstruction: prompt.system,
           responseMimeType: 'application/json',
-          responseJsonSchema: outputJsonSchema(request.request.type),
-          // A little more variety when the owner asks for another version.
-          temperature: request.generation.previous ? 1.0 : 0.7,
-          // Bounds time and cost: a runaway reply fails fast instead of running to the deadline.
-          maxOutputTokens: 1024,
+          responseJsonSchema: schema,
+          temperature: options.temperature,
+          maxOutputTokens: options.maxOutputTokens,
           // Short marketing copy needs no deep reasoning; higher thinking levels made requests
           // (especially reel scripts) slow enough to hit the deadline. Gemini 3 models take thinkingLevel.
           ...(this.model.startsWith('gemini-3') ? { thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL } } : {}),
@@ -94,7 +108,7 @@ export class GeminiProvider implements AIProvider {
     if (!response.text?.trim()) {
       throw new AIError('empty_response', `Empty response (finish reason: ${finishReason ?? 'none'})`)
     }
-    return normalizeAIOutput(request.request.type, response.text)
+    return response.text
   }
 }
 

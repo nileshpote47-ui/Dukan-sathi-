@@ -10,6 +10,7 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardTitle } from '@/components/ui/card'
 import type { MessageKey } from '@/lib/i18n'
 import { useI18n } from '@/lib/i18n/provider'
+import type { PartClip } from '@/lib/media/reel-timeline'
 import type { StoryboardScene } from '@/lib/media/storyboard'
 
 /*
@@ -36,7 +37,7 @@ export function ReelVideoPanel({
   voiceoverUrl,
   videoIds,
   shopPhotoIds,
-  reelClipId,
+  partClips,
   editable,
   canPublish,
   current,
@@ -51,8 +52,8 @@ export function ReelVideoPanel({
   videoIds?: string[]
   /** The shop's own photos, shown behind scenes without a picture. */
   shopPhotoIds?: string[]
-  /** The reel's AI video (Premium): behind every scene without its own picture. */
-  reelClipId?: string | null
+  /** The reel's ready AI video parts (Premium): each behind its scenes without their own picture. */
+  partClips?: PartClip[]
   editable: boolean
   /** The reel is ready to publish (status allows it). */
   canPublish: boolean
@@ -92,7 +93,7 @@ export function ReelVideoPanel({
       const { renderReel, ReelRenderError } = await import('@/lib/media/reel-render')
       let rendered
       try {
-        rendered = await renderReel({ scenes, urls, businessName, audioUrl: voiceoverUrl, videoIds, shopPhotoIds, reelClipId, onProgress: setProgress, signal: controller.signal })
+        rendered = await renderReel({ scenes, urls, businessName, audioUrl: voiceoverUrl, videoIds, shopPhotoIds, partClips, onProgress: setProgress, signal: controller.signal })
       } catch (e) {
         if (e instanceof ReelRenderError && e.reason === 'aborted') return
         return setError(e instanceof ReelRenderError ? (RENDER_ERRORS[e.reason] ?? 'reelVideo.error.encode') : 'reelVideo.error.encode')

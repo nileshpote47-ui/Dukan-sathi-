@@ -1,28 +1,40 @@
 import 'server-only'
 import { AI_ERROR_MESSAGES } from '@/lib/ai/error-messages'
 import { requireUser } from '@/lib/auth/dal'
-import { commitUsage, releaseUsage, reserveUsage } from '@/lib/billing/usage'
-import { AI_CLIP, AI_CLIP_FOLDER, AI_CLIP_KIND, AI_CLIP_SCOPE_REEL } from '@/lib/config/ai-video'
+import { commitUsage, releaseUsage, reserveUsage, withUsage } from '@/lib/billing/usage'
+import { AI_CLIP, AI_CLIP_FOLDER, AI_CLIP_KIND, AI_CLIP_SCOPE_PART } from '@/lib/config/ai-video'
+import { isLanguageCode } from '@/lib/config/languages'
 import { MEDIA_BUCKET, SIGNED_URL_TTL_SECONDS, VIDEO_MIME_TYPE } from '@/lib/config/media'
 import type { MessageKey } from '@/lib/i18n'
+import { buildMarketingContext } from '@/lib/marketing/context'
+import { splitIntoParts, storyboardKey } from '@/lib/media/ai-video-parts'
+import type { Storyboard } from '@/lib/media/storyboard'
 import { checkClipVideo } from '@/lib/media/video-file'
 import { log } from '@/lib/observability/log'
 import { createClient } from '@/lib/supabase/server'
-import type { Json } from '@/types/database'
-import { AIError } from '@/services/ai/types'
+import { aiVideoPlanSchema, type AiVideoPlan } from '@/lib/validation/ai-video'
+import type { ActionResult } from '@/lib/validation/result'
+import type { Json, Tables } from '@/types/database'
+import { writeVideoParts } from '@/services/ai/service'
+import { AIError, type VideoPartsRequest } from '@/services/ai/types'
 import { getVideoClipProvider } from '@/services/video/provider'
-import { buildReelClipPrompt, CLIP_NEGATIVE_PROMPT, type ClipPromptInput } from '@/services/video/prompts'
+import { buildPartClipPrompt, CLIP_NEGATIVE_PROMPT, type ClipPromptInput } from '@/services/video/prompts'
+import { deleteMediaAsset } from './media'
 import { VIDEO_FOLDER } from './reel-video'
 
 /*
- * Premium AI video (Google Veo): one 8-second clip for the whole reel, made from the saved storyboard's scenes; it
- * plays behind every scene without its own picture. A clip takes a minute or two, so it is made asynchronously:
- *   startAiClip: reserve one 'ai_video' credit → ask the provider → record a GENERATING VIDEO asset (kind ai_clip)
- *                with the operation name; any failure releases the credit.
- *   checkAiClip: called by the owner's page every few seconds → one provider check → when ready, the MP4 is checked
- *                by content, stored in the reel's clips folder, the asset becomes READY and the credit is committed;
- *                a failed, blocked or stale clip becomes FAILED and the credit is released.
- * Visuals only: the prompt forbids text/prices/logos; the reel maker adds the owner's text and voice.
+ * Premium AI video (Google Veo), in PARTS since the owner's request of 2026-12-05: one 8-second video made from the
+ * whole storyboard came out rushed, so the reel is split into parts of about 8-10 seconds.
+ *   writeAiVideoPlan: one AI writing credit → the SAVED storyboard split into parts (splitIntoParts) → AI rewrites
+ *                     each part's scenes into its own visual direction plus a short note for the owner → saved on
+ *                     content_items.ai_video_plan; the old parts' videos are removed.
+ *   startAiClip:      one part (explicit tap): reserve one 'ai_video' credit → ask the provider → record a GENERATING
+ *                     VIDEO asset (kind ai_clip, scope part, part_id); any failure releases the credit. One video
+ *                     being made at a time per reel.
+ *   checkAiClip:      called by the owner's page every few seconds → one provider check → when ready, the MP4 is
+ *                     checked by content and stored, the asset becomes READY, the credit is committed and the part's
+ *                     older video is removed; a failed, blocked or stale video becomes FAILED and the credit is released.
+ * Visuals only: the prompts forbid text/prices/logos; the reel maker adds the owner's text and voice.
  */
 
 interface ClipMeta {
@@ -30,10 +42,106 @@ interface ClipMeta {
   operation: string
   usage_id: string
   model: string
-  /** 'reel' = made for the whole reel. Older clips were made for one scene (scene_id). */
-  scope?: typeof AI_CLIP_SCOPE_REEL
+  /** 'part' = made for one AI video part (part_id). Older clips were made for the whole reel or for one scene. */
+  scope?: string
+  part_id?: string
   scene_id?: string
   duration?: number
+}
+
+/** The reel's saved AI video parts, or null. */
+export function readAiVideoPlan(raw: unknown): AiVideoPlan | null {
+  const parsed = raw ? aiVideoPlanSchema.safeParse(raw) : null
+  return parsed?.success ? parsed.data : null
+}
+
+/**
+ * Write the reel's AI video parts from its SAVED storyboard (explicit tap; one 'ai_text_generation' credit, released
+ * if the AI fails). The parts replace any earlier ones, and the earlier parts' videos are removed (they were made
+ * for directions that no longer exist). Refused while a part video is being made.
+ */
+export async function writeAiVideoPlan(input: {
+  item: Pick<Tables<'content_items'>, 'id' | 'title' | 'product_name' | 'language'>
+  storyboard: Storyboard
+  business: Tables<'businesses'>
+  profile: Pick<Tables<'profiles'>, 'preferred_language'> | null
+}): Promise<ActionResult<AiVideoPlan>> {
+  const user = await requireUser()
+  const { item, storyboard } = input
+  if (await generatingClip(item.id, user.id)) return { ok: false, error: 'aiVideo.error.busy' }
+
+  const planned = splitIntoParts(storyboard.scenes)
+  const scenes = new Map(storyboard.scenes.map((s) => [s.id, s]))
+  const context = buildMarketingContext(input.business, input.profile)
+  const request: VideoPartsRequest = {
+    context,
+    reel: { title: item.title, product: item.product_name ?? undefined, language: isLanguageCode(item.language) ? item.language : context.preferences.language },
+    parts: planned.map((part) => ({
+      seconds: part.end - part.start,
+      scenes: part.sceneIds.map((id) => scenes.get(id)!).map((s) => ({ onScreenText: s.on_screen_text, voiceover: s.voiceover_text, visual: s.visual_prompt })),
+    })),
+  }
+
+  const written = await withUsage('ai_text_generation', { type: 'content_item', id: item.id }, async () => {
+    try {
+      const result = await writeVideoParts(request)
+      return { ok: true, data: result }
+    } catch (error) {
+      return { ok: false, error: AI_ERROR_MESSAGES[error instanceof AIError ? error.code : 'unknown'] }
+    }
+  })
+  if (!written.ok || !written.data) return { ok: false, error: written.ok ? 'ai.error.failed' : written.error }
+
+  const plan = aiVideoPlanSchema.safeParse({
+    version: 1,
+    key: storyboardKey(storyboard.scenes),
+    written_at: new Date().toISOString(),
+    look: written.data.look,
+    parts: planned.map((part, i) => ({
+      id: globalThis.crypto.randomUUID(),
+      scene_ids: part.sceneIds,
+      start: part.start,
+      end: part.end,
+      summary: written.data!.parts[i].summary,
+      prompt: written.data!.parts[i].prompt,
+    })),
+  })
+  if (!plan.success) {
+    log.error('[ai-video] parts invalid', { issues: plan.error.issues.length })
+    return { ok: false, error: 'ai.error.invalid' }
+  }
+
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('content_items')
+    .update({ ai_video_plan: plan.data as unknown as Json })
+    .eq('id', item.id)
+    .eq('owner_id', user.id)
+    .eq('content_type', 'REEL')
+    .select('id')
+  if (error || !data?.length) {
+    log.error('[ai-video] save parts', { code: error?.code })
+    return { ok: false, error: 'errors.saveFailed' }
+  }
+  await removeClips(item.id, user.id, (meta) => meta.scope === AI_CLIP_SCOPE_PART)
+  log.info('[ai-video] parts written', { parts: plan.data.parts.length })
+  return { ok: true, data: plan.data }
+}
+
+/** Remove this reel's finished (not GENERATING) AI clips that match. */
+async function removeClips(contentId: string, ownerId: string, match: (meta: Partial<ClipMeta>, id: string) => boolean) {
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from('media_assets')
+    .select('id, metadata')
+    .eq('owner_id', ownerId)
+    .eq('content_item_id', contentId)
+    .eq('asset_type', 'VIDEO')
+    .eq('metadata->>kind', AI_CLIP_KIND)
+    .neq('status', 'GENERATING')
+  for (const row of data ?? []) {
+    if (match((row.metadata ?? {}) as Partial<ClipMeta>, row.id)) await deleteMediaAsset(row.id)
+  }
 }
 
 export type ClipView = { id: string; status: 'GENERATING' | 'READY' | 'FAILED'; url: string | null; error?: MessageKey }
@@ -41,11 +149,12 @@ export type ClipView = { id: string; status: 'GENERATING' | 'READY' | 'FAILED'; 
 export async function startAiClip(input: {
   contentId: string
   businessId: string
+  partId: string
   prompt: ClipPromptInput
 }): Promise<{ ok: true; data: ClipView } | { ok: false; error: MessageKey }> {
   const user = await requireUser()
 
-  // One clip at a time per reel: a second tap while one is being made shows that one (no second charge).
+  // One video at a time per reel: a second tap while one is being made shows that one (no second charge).
   const pending = await generatingClip(input.contentId, user.id)
   if (pending) return { ok: true, data: { id: pending, status: 'GENERATING', url: null } }
 
@@ -54,7 +163,7 @@ export async function startAiClip(input: {
 
   let started: { operation: string; model: string }
   try {
-    started = await getVideoClipProvider().start({ prompt: buildReelClipPrompt(input.prompt), negativePrompt: CLIP_NEGATIVE_PROMPT })
+    started = await getVideoClipProvider().start({ prompt: buildPartClipPrompt(input.prompt), negativePrompt: CLIP_NEGATIVE_PROMPT })
   } catch (error) {
     await releaseUsage(reservation.id)
     const code = error instanceof AIError ? error.code : 'unknown'
@@ -65,7 +174,7 @@ export async function startAiClip(input: {
   }
 
   const supabase = await createClient()
-  const meta: ClipMeta = { kind: AI_CLIP_KIND, operation: started.operation, usage_id: reservation.id, model: started.model, scope: AI_CLIP_SCOPE_REEL }
+  const meta: ClipMeta = { kind: AI_CLIP_KIND, operation: started.operation, usage_id: reservation.id, model: started.model, scope: AI_CLIP_SCOPE_PART, part_id: input.partId }
   const { data, error } = await supabase
     .from('media_assets')
     .insert({
@@ -87,11 +196,11 @@ export async function startAiClip(input: {
     log.error('[ai-video] record failed', { code: error?.code })
     return { ok: false, error: 'errors.saveFailed' }
   }
-  log.info('[ai-video] started', { model: started.model })
+  log.info('[ai-video] started', { model: started.model, part: input.prompt.part })
   return { ok: true, data: { id: data.id, status: 'GENERATING', url: null } }
 }
 
-/** A clip of this reel still being made (not yet stale), if any. */
+/** A video of this reel still being made (not yet stale), if any. */
 async function generatingClip(contentId: string, ownerId: string): Promise<string | null> {
   const supabase = await createClient()
   const { data } = await supabase
@@ -184,6 +293,8 @@ export async function checkAiClip(id: string): Promise<ClipView | null> {
     return checkAiClip(id)
   }
   await commitUsage(meta.usage_id)
+  // One video per part: the part's older video (if any) is removed.
+  if (meta.part_id && asset.content_item_id) await removeClips(asset.content_item_id, user.id, (m, other) => other !== id && m.part_id === meta.part_id)
   log.info('[ai-video] ready', { seconds: checked.info.duration })
   const { data: signed } = await supabase.storage.from(MEDIA_BUCKET).createSignedUrl(path, SIGNED_URL_TTL_SECONDS)
   return { id, status: 'READY', url: signed?.signedUrl ?? null }

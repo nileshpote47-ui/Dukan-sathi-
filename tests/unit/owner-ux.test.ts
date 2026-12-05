@@ -31,14 +31,14 @@ describe('reel text typed letter by letter', () => {
 
 describe('shop photos behind scenes without a picture', () => {
   it('keeps chosen pictures and fills the rest with shop photos in turn', () => {
-    const scenes = [{ asset_id: null }, { asset_id: 'own' }, { asset_id: null }, { asset_id: null }]
+    const scenes = [{ id: 's1', asset_id: null }, { id: 's2', asset_id: 'own' }, { id: 's3', asset_id: null }, { id: 's4', asset_id: null }]
     expect(sceneBackgrounds(scenes, ['p1', 'p2'])).toEqual(['p1', 'own', 'p2', 'p1'])
     expect(sceneBackgrounds(scenes, [])).toEqual([null, 'own', null, null])
-    // The reel's AI video (Premium) goes behind every scene without its own picture, instead of the shop photos.
-    expect(sceneBackgrounds(scenes, ['p1', 'p2'], 'clip')).toEqual(['clip', 'own', 'clip', 'clip'])
-    // It runs through the whole reel; an older per-scene clip starts with its scene.
-    expect(clipTime(9.5, 8, true)).toBe(9.5)
-    expect(clipTime(9.5, 8, false)).toBe(1.5)
+    // An AI video part (Premium) goes behind its scenes without their own picture, instead of the shop photos.
+    expect(sceneBackgrounds(scenes, ['p1', 'p2'], [{ clipId: 'clip', sceneIds: ['s1', 's2', 's3'] }])).toEqual(['clip', 'own', 'clip', 'p1'])
+    // An older per-scene clip starts with its scene and holds its last frame.
+    expect(clipTime(9.5, { start: 8, end: 12 }, 8)).toBe(1.5)
+    expect(clipTime(30, { start: 8, end: 40 }, 8)).toBeCloseTo(7.95)
   })
 })
 

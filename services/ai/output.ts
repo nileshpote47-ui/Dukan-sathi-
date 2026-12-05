@@ -1,6 +1,7 @@
 import { z } from 'zod'
+import { AI_VIDEO_PARTS } from '@/lib/config/ai-video'
 import type { ContentType } from '@/lib/config/content'
-import { AIError, type AIContentResponse, type OutputField } from './types'
+import { AIError, type AIContentResponse, type OutputField, type VideoPartsResponse } from './types'
 
 /*
  * Output structure per content type. Providers are asked for the type-specific keys
@@ -224,6 +225,64 @@ export function normalizeAIOutput(type: ContentType, raw: unknown): AIContentRes
 
   if (Object.keys(result).length === 0) throw new AIError('empty_response', 'Provider output had no usable fields')
   return result
+}
+
+/** JSON schema for the AI video parts (exactly `count` parts). */
+export function videoPartsJsonSchema(count: number) {
+  return {
+    type: 'object',
+    properties: {
+      look: { type: 'string', description: 'One shared look for every part, in English' },
+      parts: {
+        type: 'array',
+        minItems: count,
+        maxItems: count,
+        items: {
+          type: 'object',
+          properties: {
+            summary: { type: 'string', description: "What this part's video shows, for the owner, in the reel's language" },
+            video_prompt: { type: 'string', description: "The part's video direction for the video model, in English" },
+          },
+          required: ['summary', 'video_prompt'],
+        },
+      },
+    },
+    required: ['look', 'parts'],
+  }
+}
+
+const oneLine = (value: string, max: number) => {
+  const text = tidy(value).replace(/\s+/g, ' ')
+  return text.length > max ? `${text.slice(0, max).replace(/\s+\S*$/, '')}…` : text
+}
+
+/**
+ * A provider's raw AI video parts (JSON text or object) → exactly `count` parts with a note and a direction each,
+ * on one line and within the limits. Throws AIError('empty_response' | 'invalid_response').
+ */
+export function normalizeVideoParts(raw: unknown, count: number): VideoPartsResponse {
+  let data: unknown = raw
+  if (typeof raw === 'string') {
+    const text = raw.trim().replace(/^```(?:json)?\s*/i, '').replace(/```$/, '').trim()
+    if (!text) throw new AIError('empty_response', 'Provider returned empty text')
+    try {
+      data = JSON.parse(text)
+    } catch (cause) {
+      throw new AIError('invalid_response', 'Provider returned text that is not JSON', { cause })
+    }
+  }
+  const source = data && typeof data === 'object' && !Array.isArray(data) ? (data as Record<string, unknown>) : null
+  if (!source || !Array.isArray(source.parts)) throw new AIError('invalid_response', 'Video parts are not a list')
+  if (source.parts.length !== count) throw new AIError('invalid_response', `Expected ${count} video parts, got ${source.parts.length}`)
+  const parts = source.parts.map((part, i) => {
+    const item = part && typeof part === 'object' ? (part as Record<string, unknown>) : {}
+    const summary = typeof item.summary === 'string' ? oneLine(item.summary, AI_VIDEO_PARTS.summaryMax) : ''
+    const prompt = typeof item.video_prompt === 'string' ? oneLine(item.video_prompt, AI_VIDEO_PARTS.promptMax) : ''
+    if (!summary || !prompt) throw new AIError('invalid_response', `Video part ${i + 1} is incomplete`)
+    return { summary, prompt }
+  })
+  const look = typeof source.look === 'string' ? oneLine(source.look, AI_VIDEO_PARTS.lookMax) : ''
+  return { look, parts }
 }
 
 /**

@@ -578,6 +578,7 @@ export type Database = {
       }
       content_items: {
         Row: {
+          ai_video_plan: Json | null
           business_id: string
           call_to_action: string | null
           carousel: Json | null
@@ -606,6 +607,7 @@ export type Database = {
           ai_generated_at: string | null
         }
         Insert: {
+          ai_video_plan?: Json | null
           business_id: string
           call_to_action?: string | null
           carousel?: Json | null
@@ -634,6 +636,7 @@ export type Database = {
           ai_generated_at?: string | null
         }
         Update: {
+          ai_video_plan?: Json | null
           business_id?: string
           call_to_action?: string | null
           carousel?: Json | null

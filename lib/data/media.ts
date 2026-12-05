@@ -1,5 +1,5 @@
 import 'server-only'
-import { AI_CLIP_SCOPE_REEL } from '@/lib/config/ai-video'
+import { AI_CLIP_SCOPE_PART } from '@/lib/config/ai-video'
 import { cache } from 'react'
 import { requireUser } from '@/lib/auth/dal'
 import { CAROUSEL_SLIDE_KIND, GENERATION_STALE_MS, MEDIA_BUCKET, REEL_VIDEO_KIND, MEDIA_EXTENSIONS, MEDIA_PAGE_SIZE, SIGNED_URL_TTL_SECONDS, type CarouselAspectRatio, type MediaMimeType, type MediaStatus } from '@/lib/config/media'
@@ -217,8 +217,8 @@ export interface AiClipView {
   status: 'GENERATING' | 'READY' | 'FAILED'
   url: string | null
   sceneId: string | null
-  /** Made for the whole reel (plays behind every scene without its own picture). */
-  reel: boolean
+  /** Made for this AI video part (AiVideoPart.id). */
+  partId: string | null
 }
 
 /** A reel's AI clips (newest first), with view links for the ready ones. */
@@ -241,12 +241,20 @@ export async function listAiClips(contentId: string): Promise<AiClipView[]> {
     status: r.status as AiClipView['status'],
     url: r.storage_path ? (urls.get(r.storage_path) ?? null) : null,
     sceneId: ((r.metadata ?? {}) as { scene_id?: string }).scene_id ?? null,
-    reel: ((r.metadata ?? {}) as { scope?: string }).scope === AI_CLIP_SCOPE_REEL,
+    partId: ((r.metadata ?? {}) as { scope?: string; part_id?: string }).scope === AI_CLIP_SCOPE_PART ? (((r.metadata ?? {}) as { part_id?: string }).part_id ?? null) : null,
   }))
 }
 
-/** The reel's current AI video: its newest whole-reel clip that is ready or still being made. */
-export const currentReelClip = (clips: AiClipView[]): AiClipView | null => clips.find((c) => c.reel && c.status !== 'FAILED') ?? null
+/** A part's current video: its newest one that is ready or still being made (clips are newest first). */
+export const currentPartClip = (clips: AiClipView[], partId: string): AiClipView | null =>
+  clips.find((c) => c.partId === partId && c.status !== 'FAILED') ?? null
+
+/** The ready videos of a reel's AI video parts, with the scenes each plays behind (for the preview and the reel video). */
+export const readyPartClips = (parts: { id: string; scene_ids: string[] }[], clips: AiClipView[]): { clipId: string; sceneIds: string[]; url: string }[] =>
+  parts.flatMap((p) => {
+    const clip = currentPartClip(clips, p.id)
+    return clip?.status === 'READY' && clip.url ? [{ clipId: clip.id, sceneIds: p.scene_ids, url: clip.url }] : []
+  })
 
 /** One of the owner's AI clips (any reel), for removing it. */
 export async function getAiClip(id: string): Promise<{ id: string; status: string; contentId: string | null } | null> {

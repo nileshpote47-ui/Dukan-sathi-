@@ -1,9 +1,10 @@
 'use client'
 
 import { ArrayBufferTarget, Muxer } from 'mp4-muxer'
+import { AI_CLIP } from '@/lib/config/ai-video'
 import { REEL_VIDEO, REEL_VIDEO_CODECS } from '@/lib/config/media'
 import { drawReelFrame, REEL_FONT, type ReelSource } from '@/lib/media/reel-frame'
-import { buildTimeline, clipTime, frameAt, frameCount, frameTimestamp, sceneBackgrounds } from '@/lib/media/reel-timeline'
+import { buildTimeline, clipSpan, clipTime, frameAt, frameCount, frameTimestamp, sceneBackgrounds, type PartClip } from '@/lib/media/reel-timeline'
 import type { StoryboardScene } from '@/lib/media/storyboard'
 
 /*
@@ -49,8 +50,8 @@ export interface RenderReelInput {
   videoIds?: string[]
   /** The shop's own photos, shown behind scenes that have no picture (in turn). */
   shopPhotoIds?: string[]
-  /** The reel's AI video (Premium): runs behind every scene without its own picture, instead of the shop photos. */
-  reelClipId?: string | null
+  /** The reel's AI video parts (Premium): each part's video plays behind its scenes without their own picture. */
+  partClips?: PartClip[]
   onProgress?: (fraction: number) => void
   signal?: AbortSignal
 }
@@ -139,10 +140,10 @@ export async function renderReel(input: RenderReelInput): Promise<RenderedReel> 
   const sample = input.scenes.map((s) => s.on_screen_text).join(' ').slice(0, 200) || input.businessName
   await Promise.all([document.fonts.load(`700 80px ${REEL_FONT}`, sample), document.fonts.load(`700 30px ${REEL_FONT}`, input.businessName)]).catch(() => undefined)
   // Scene pictures and AI clips; scenes without one show the shop's photos.
-  const reelClipId = input.reelClipId && input.urls[input.reelClipId] ? input.reelClipId : null
-  const backgrounds = sceneBackgrounds(input.scenes, (input.shopPhotoIds ?? []).filter((id) => input.urls[id]), reelClipId)
+  const partClips = (input.partClips ?? []).filter((p) => input.urls[p.clipId])
+  const backgrounds = sceneBackgrounds(input.scenes, (input.shopPhotoIds ?? []).filter((id) => input.urls[id]), partClips)
   const images = new Map<string, ReelSource>()
-  const videoIds = new Set([...(input.videoIds ?? []), ...(reelClipId ? [reelClipId] : [])])
+  const videoIds = new Set([...(input.videoIds ?? []), ...partClips.map((p) => p.clipId)])
   for (const id of new Set(backgrounds.filter((a): a is string => Boolean(a && input.urls[a])))) {
     images.set(id, videoIds.has(id) ? await loadVideo(input.urls[id]) : await loadBitmap(input.urls[id]))
   }
@@ -180,14 +181,16 @@ export async function renderReel(input: RenderReelInput): Promise<RenderedReel> 
     for (let i = 0; i < frames; i++) {
       check()
       if (failure) throw new ReelRenderError('encode')
-      // AI clips: show the clip's frame for this moment (the reel's AI video runs through the whole reel; an older
+      // AI videos: show the video's frame for this moment (a part video runs over its part's scenes; an older
       // per-scene clip starts with its scene), also for the next scene while fading in.
       const at = frameAt(timeline, i / FPS)
       for (const index of at.fadeIn > 0 ? [at.index, at.index + 1] : [at.index]) {
-        const timed = timeline.scenes[index]
         const id = backgrounds[index]
         const source = id ? images.get(id) : undefined
-        if (source instanceof HTMLVideoElement) await seek(source, clipTime(i / FPS, timed.start, id === reelClipId))
+        if (id && source instanceof HTMLVideoElement) {
+          const seconds = Number.isFinite(source.duration) && source.duration > 0 ? source.duration : AI_CLIP.seconds
+          await seek(source, clipTime(i / FPS, clipSpan(timeline, index, id, partClips), seconds))
+        }
       }
       drawReelFrame(ctx, { timeline, t: i / FPS, backgrounds, sources: images, businessName: input.businessName })
       const frame = new VideoFrame(canvas, { timestamp: frameTimestamp(i), duration: frameTimestamp(1) })

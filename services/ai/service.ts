@@ -1,6 +1,6 @@
 import 'server-only'
 import { getAIProvider } from './provider'
-import { AIError, type AIContentRequest, type AIGenerationResult } from './types'
+import { AIError, type AIContentRequest, type AIGenerationResult, type VideoPartsRequest, type VideoPartsResponse } from './types'
 import { log } from '@/lib/observability/log'
 
 /** Rough upper bound for the prompt (input fields are already length-limited by validation). */
@@ -31,6 +31,38 @@ export async function generateMarketingContent(request: AIContentRequest): Promi
       code: aiError.code,
       reason: aiError.message,
       // Provider's short error text (no prompt, output or key) to tell overload from misconfiguration.
+      detail: aiError.cause instanceof Error ? aiError.cause.message.slice(0, 300) : undefined,
+      ms: Date.now() - started,
+    })
+    throw aiError
+  }
+}
+
+/** Upper bound for an AI video parts request (up to 8 scenes of saved storyboard text). */
+const MAX_PARTS_REQUEST_CHARS = 12_000
+
+/**
+ * The entry point for the reel's AI video parts (owner's request, 2026-12-05): same rules as above — the configured
+ * provider, a size limit, exactly one call (no automatic retries), metadata-only logs.
+ */
+export async function writeVideoParts(request: VideoPartsRequest): Promise<VideoPartsResponse & { provider: string; model: string }> {
+  if (!request.parts.length || JSON.stringify(request).length > MAX_PARTS_REQUEST_CHARS) {
+    throw new AIError('invalid_request', 'Video parts request is empty or too large')
+  }
+  const provider = getAIProvider()
+  const started = Date.now()
+  try {
+    const result = await provider.writeVideoParts(request)
+    log.info('[ai] ok', { provider: provider.id, model: provider.model, type: 'VIDEO_PARTS', parts: result.parts.length, ms: Date.now() - started })
+    return { ...result, provider: provider.id, model: provider.model }
+  } catch (error) {
+    const aiError = error instanceof AIError ? error : new AIError('unknown', 'Unexpected AI error', { cause: error })
+    log.error('[ai] failed', {
+      provider: provider.id,
+      model: provider.model,
+      type: 'VIDEO_PARTS',
+      code: aiError.code,
+      reason: aiError.message,
       detail: aiError.cause instanceof Error ? aiError.cause.message.slice(0, 300) : undefined,
       ms: Date.now() - started,
     })

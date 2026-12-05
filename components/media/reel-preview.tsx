@@ -3,9 +3,10 @@
 import { Pause, Play, RotateCcw } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { AI_CLIP } from '@/lib/config/ai-video'
 import { REEL_VIDEO } from '@/lib/config/media'
 import { drawReelFrame, REEL_FONT, type ReelSource } from '@/lib/media/reel-frame'
-import { buildTimeline, frameAt, sceneBackgrounds } from '@/lib/media/reel-timeline'
+import { buildTimeline, clipRate, clipSpan, clipTime, frameAt, sceneBackgrounds, type PartClip } from '@/lib/media/reel-timeline'
 import type { StoryboardScene } from '@/lib/media/storyboard'
 import { useI18n } from '@/lib/i18n/provider'
 
@@ -20,19 +21,19 @@ export function ReelPreview({
   audioUrl,
   videoIds = [],
   shopPhotoIds = [],
-  reelClipId = null,
+  partClips = [],
 }: {
   scenes: StoryboardScene[]
   urls: Record<string, string>
   businessName: string
   /** The reel's voiceover (signed URL); plays along with the preview. */
   audioUrl?: string | null
-  /** Scene assets that are AI video clips (played muted, looping). */
+  /** Scene assets that are AI video clips (played muted). */
   videoIds?: string[]
   /** The shop's own photos, shown behind scenes without a picture. */
   shopPhotoIds?: string[]
-  /** The reel's AI video (Premium): runs behind every scene without its own picture. */
-  reelClipId?: string | null
+  /** The reel's AI video parts (Premium): each part's video plays behind its scenes without their own picture. */
+  partClips?: PartClip[]
 }) {
   const { t } = useI18n()
   const [playing, setPlaying] = useState(false)
@@ -48,9 +49,9 @@ export function ReelPreview({
   const timeline = useMemo(() => buildTimeline(scenes, audioUrl ? audioSeconds : null), [scenes, audioUrl, audioSeconds])
   const total = timeline.duration
   const usablePhotos = useMemo(() => shopPhotoIds.filter((id) => urls[id]), [shopPhotoIds, urls])
-  const clipId = reelClipId && urls[reelClipId] ? reelClipId : null
-  const backgrounds = useMemo(() => sceneBackgrounds(scenes, usablePhotos, clipId), [scenes, usablePhotos, clipId])
-  const isVideo = (id: string) => videoIds.includes(id) || id === clipId
+  const parts = useMemo(() => partClips.filter((p) => urls[p.clipId]), [partClips, urls])
+  const backgrounds = useMemo(() => sceneBackgrounds(scenes, usablePhotos, parts), [scenes, usablePhotos, parts])
+  const isVideo = (id: string) => videoIds.includes(id) || parts.some((p) => p.clipId === id)
   const videoBackgrounds = [...new Set(backgrounds.filter((id): id is string => Boolean(id && urls[id] && isVideo(id))))]
 
   // Load pictures (and fonts) once; redraw as each arrives.
@@ -58,7 +59,7 @@ export function ReelPreview({
     let alive = true
     const done = () => alive && setLoaded((n) => n + 1)
     for (const id of new Set(backgrounds)) {
-      if (!id || !urls[id] || id === clipId || videoIds.includes(id) || sources.current.has(id)) continue
+      if (!id || !urls[id] || isVideo(id) || sources.current.has(id)) continue
       const image = new Image()
       image.decoding = 'async'
       image.onload = done
@@ -72,7 +73,32 @@ export function ReelPreview({
     return () => {
       alive = false
     }
-  }, [backgrounds, urls, videoIds, clipId, scenes, businessName])
+    // isVideo follows videoIds and parts.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [backgrounds, urls, videoIds, parts, scenes, businessName])
+
+  /**
+   * Keep each AI video where it should be at reel time `at` (a part video runs over its part's scenes, a little slower
+   * when the part is longer, then holds its last frame). While playing, videos play on their own and are corrected
+   * only when they drift; while paused, they are moved to the frame for `at`.
+   */
+  const syncVideos = useCallback(
+    (at: number, play: boolean) => {
+      for (const [id, video] of videos.current) {
+        const index = backgrounds.indexOf(id)
+        if (index < 0) continue
+        const seconds = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : AI_CLIP.seconds
+        const span = clipSpan(timeline, index, id, parts)
+        const want = clipTime(at, span, seconds)
+        const running = play && at >= span.start && at < span.end && want < seconds - 0.1
+        video.playbackRate = clipRate(span, seconds)
+        if (Math.abs(video.currentTime - want) > (running ? 0.3 : 0.04)) video.currentTime = want
+        if (running && video.paused) void video.play().catch(() => undefined)
+        else if (!running && !video.paused) video.pause()
+      }
+    },
+    [backgrounds, timeline, parts],
+  )
 
   const registerVideo = useCallback((id: string, element: HTMLVideoElement | null) => {
     if (element) {
@@ -95,8 +121,10 @@ export function ReelPreview({
 
   // Still frame (paused or edited): the texts in full, so the owner can read them.
   useEffect(() => {
-    if (!playing) draw(elapsed, elapsed > 0 && elapsed < total)
-  }, [playing, elapsed, total, draw, loaded])
+    if (playing) return
+    syncVideos(elapsed, false)
+    draw(elapsed, elapsed > 0 && elapsed < total)
+  }, [playing, elapsed, total, draw, loaded, syncVideos])
 
   // Playback: one frame per screen refresh; the position text updates a few times a second.
   useEffect(() => {
@@ -104,12 +132,8 @@ export function ReelPreview({
     const started = performance.now() - elapsed * 1000
     let frame = 0
     let last = 0
-    const clips = [...videos.current.entries()]
-    for (const [id, video] of clips) {
-      // The reel's AI video runs through the whole reel: start it where the preview is.
-      if (id === clipId && Number.isFinite(video.duration) && video.duration > 0) video.currentTime = elapsed % video.duration
-      void video.play().catch(() => undefined)
-    }
+    const clips = [...videos.current.values()]
+    syncVideos(elapsed, true)
     const tick = (now: number) => {
       const at = (now - started) / 1000
       if (at >= total) {
@@ -121,17 +145,18 @@ export function ReelPreview({
       if (now - last > 200) {
         last = now
         setElapsed(at)
+        syncVideos(at, true)
       }
       frame = requestAnimationFrame(tick)
     }
     frame = requestAnimationFrame(tick)
     return () => {
       cancelAnimationFrame(frame)
-      for (const [, video] of clips) video.pause()
+      for (const video of clips) video.pause()
     }
     // elapsed is read once when playback (re)starts.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playing, total, draw, clipId])
+  }, [playing, total, draw, syncVideos])
 
   // Keep the voiceover in step with the preview: start where the preview is, stop when it stops.
   useEffect(() => {
@@ -170,10 +195,10 @@ export function ReelPreview({
             ref={(element) => registerVideo(id, element)}
             src={urls[id]}
             muted
-            loop
             playsInline
             preload="auto"
             onLoadedData={() => setLoaded((n) => n + 1)}
+            onSeeked={() => setLoaded((n) => n + 1)}
             className="pointer-events-none absolute top-0 left-0 size-px opacity-0"
           />
         ))}

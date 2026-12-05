@@ -4,10 +4,11 @@ import { revalidatePath } from 'next/cache'
 import { requireOnboardedBusiness } from '@/lib/auth/dal'
 import { withUsage } from '@/lib/billing/usage'
 import { getContentItem } from '@/lib/data/content'
-import { buildStoryboard, hasReelCopy, reelClipShots, type Storyboard } from '@/lib/media/storyboard'
+import { buildStoryboard, hasReelCopy, type Storyboard } from '@/lib/media/storyboard'
+import { storyboardKey } from '@/lib/media/ai-video-parts'
+import { getBillingOverview } from '@/lib/data/billing'
 import { deleteMediaAsset, ownedSceneAssetIds, saveStoryboard as saveStoryboardService } from '@/lib/services/media'
 import { getAiClip } from '@/lib/data/media'
-import { AI_CLIP_MAX_SHOTS } from '@/lib/config/ai-video'
 import { contentIdSchema } from '@/lib/validation/content'
 import { saveStoryboardSchema, storyboardSchema } from '@/lib/validation/media'
 import { voiceoverRecordSchema, voiceoverRequestSchema } from '@/lib/validation/voiceover'
@@ -20,12 +21,13 @@ import { AIError } from '@/services/ai/types'
 import { isVoiceConfigured } from '@/services/voice/provider'
 import { generateVoiceover } from '@/services/voice/service'
 import type { ActionResult } from '@/lib/validation/result'
+import type { MessageKey } from '@/lib/i18n'
 import { generatedCopySchema } from '@/services/ai/output'
 import { allowRequest } from '@/lib/security/rate-limit'
 import { saveReelVideo, startReelVideoUpload } from '@/lib/services/reel-video'
 import { saveReelVideoSchema } from '@/lib/validation/reel-video'
-import { checkAiClip, startAiClip, type ClipView } from '@/lib/services/ai-video'
-import { aiClipIdSchema, startAiClipSchema } from '@/lib/validation/ai-video'
+import { checkAiClip, readAiVideoPlan, startAiClip, writeAiVideoPlan, type ClipView } from '@/lib/services/ai-video'
+import { aiClipIdSchema, startAiClipSchema, writeAiVideoPartsSchema, type AiVideoPlan } from '@/lib/validation/ai-video'
 import { isVideoClipConfigured } from '@/services/video/provider'
 
 /*
@@ -147,9 +149,39 @@ export async function saveReelVideoAction(input: unknown): Promise<ActionResult<
   return { ok: true, data: { id: result.data!.id }, message: 'reelVideo.saved' }
 }
 
+/** Premium AI video needs the plan's AI videos (Premium) and the video maker set up on the server. */
+async function aiVideoAllowed(): Promise<MessageKey | null> {
+  if (!isVideoClipConfigured()) return 'aiVideo.error.notConfigured'
+  const usage = (await getBillingOverview()).usage.find((row) => row.feature_key === 'ai_video')
+  return usage && usage.monthly_limit > 0 ? null : 'aiVideo.premiumOnly'
+}
+
 /**
- * Premium AI video for the whole reel (explicit tap; one 'ai_video' credit, released if it fails). The prompt is built
- * on the server from the SAVED storyboard's scenes ("what to show") and the shop's details.
+ * Premium AI video, step 1 (owner's request, 2026-12-05): AI rewrites the SAVED storyboard into parts of about 8-10
+ * seconds, each with its own visual direction (explicit tap; one AI writing credit, released if it fails). Writing
+ * them again replaces the parts and removes their videos.
+ */
+export async function writeAiVideoPartsAction(input: unknown): Promise<ActionResult<AiVideoPlan>> {
+  const { business, profile } = await requireOnboardedBusiness()
+  const parsed = writeAiVideoPartsSchema.safeParse(input)
+  if (!parsed.success) return { ok: false, error: 'errors.validation' }
+  const refused = await aiVideoAllowed()
+  if (refused) return { ok: false, error: refused }
+  const item = await getContentItem(parsed.data.content_id)
+  if (!item || item.content_type !== 'REEL') return { ok: false, error: 'errors.contentNotFound' }
+  if (item.status === 'ARCHIVED') return { ok: false, error: 'errors.archivedReadOnly' }
+  const saved = item.storyboard ? storyboardSchema.safeParse(item.storyboard) : null
+  if (!saved?.success) return { ok: false, error: 'aiVideo.error.saveFirst' }
+  const result = await writeAiVideoPlan({ item, storyboard: saved.data, business, profile })
+  if (!result.ok) return result
+  revalidatePath(`/dashboard/content/${item.id}/storyboard`)
+  revalidatePath('/dashboard/media')
+  return { ok: true, data: result.data, message: 'aiVideo.parts.written' }
+}
+
+/**
+ * Premium AI video, step 2: one part's 8-second video (explicit tap; one 'ai_video' credit, released if it fails).
+ * The prompt is built on the server from the saved parts, which must still match the saved storyboard.
  */
 export async function startAiClipAction(input: unknown): Promise<ActionResult<ClipView>> {
   const { business } = await requireOnboardedBusiness()
@@ -161,12 +193,21 @@ export async function startAiClipAction(input: unknown): Promise<ActionResult<Cl
   if (item.status === 'ARCHIVED') return { ok: false, error: 'errors.archivedReadOnly' }
   const saved = item.storyboard ? storyboardSchema.safeParse(item.storyboard) : null
   if (!saved?.success) return { ok: false, error: 'aiVideo.error.saveFirst' }
+  const plan = readAiVideoPlan(item.ai_video_plan)
+  if (!plan) return { ok: false, error: 'aiVideo.error.writeFirst' }
+  if (plan.key !== storyboardKey(saved.data.scenes)) return { ok: false, error: 'aiVideo.error.partsOld' }
+  const index = plan.parts.findIndex((p) => p.id === parsed.data.part_id)
+  if (index < 0) return { ok: false, error: 'aiVideo.error.partsOld' }
   const result = await startAiClip({
     contentId: item.id,
     businessId: business.id,
+    partId: plan.parts[index].id,
     prompt: {
       subject: item.product_name || item.title,
-      shots: reelClipShots(saved.data.scenes, item.product_name, AI_CLIP_MAX_SHOTS),
+      look: plan.look,
+      direction: plan.parts[index].prompt,
+      part: index + 1,
+      parts: plan.parts.length,
       businessCategory: business.business_category,
       location: business.village || business.district || null,
     },
@@ -175,7 +216,7 @@ export async function startAiClipAction(input: unknown): Promise<ActionResult<Cl
   return { ok: true, data: result.data }
 }
 
-/** Remove the reel's AI video (the scenes go back to the shop's photos). */
+/** Remove one part's AI video (its scenes go back to the shop's photos). */
 export async function removeAiClipAction(id: unknown): Promise<ActionResult> {
   await requireOnboardedBusiness()
   const parsed = aiClipIdSchema.safeParse(id)

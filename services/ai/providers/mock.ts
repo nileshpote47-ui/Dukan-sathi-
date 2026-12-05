@@ -1,7 +1,7 @@
 import type { ContentType } from '@/lib/config/content'
 import type { LanguageCode } from '@/lib/config/languages'
-import { normalizeAIOutput, OUTPUT_SPEC } from '../output'
-import { AIError, type AIContentRequest, type AIContentResponse, type AIProvider } from '../types'
+import { normalizeAIOutput, normalizeVideoParts, OUTPUT_SPEC } from '../output'
+import { AIError, type AIContentRequest, type AIContentResponse, type AIProvider, type VideoPartsRequest, type VideoPartsResponse } from '../types'
 
 /**
  * Deterministic provider for automated tests (AI_PROVIDER=mock). No network, no cost.
@@ -10,6 +10,8 @@ import { AIError, type AIContentRequest, type AIContentResponse, type AIProvider
  *
  * Failure simulation: put a marker in the owner's instructions, or set AI_MOCK_SCENARIO:
  *   [mock:fail] [mock:timeout] [mock:rate-limit] [mock:malformed] [mock:empty] [mock:blocked]
+ * AI video parts: "[mock:parts-fail]" in a scene's "what to show" fails the writing. Each part's direction repeats its
+ * scenes' "what to show", so the video test markers ([mock:fail], [mock:blocked]) reach the mock video maker.
  */
 
 const PHRASES: Record<LanguageCode, { hello: string; visit: string; another: string; at: string; offer: string }> = {
@@ -17,6 +19,8 @@ const PHRASES: Record<LanguageCode, { hello: string; visit: string; another: str
   mr: { hello: 'नमस्कार, आपले', visit: 'आजच भेट द्या', another: 'नवीन आवृत्ती', at: 'येथे', offer: 'ऑफर' },
   hi: { hello: 'नमस्ते, आपका', visit: 'आज ही आइए', another: 'नया संस्करण', at: 'पर', offer: 'ऑफ़र' },
 }
+
+const PART_NOTES: Record<LanguageCode, string> = { en: 'Part', mr: 'भाग', hi: 'भाग' }
 
 const SCENARIOS = ['fail', 'timeout', 'rate-limit', 'malformed', 'empty', 'blocked'] as const
 type Scenario = (typeof SCENARIOS)[number]
@@ -51,6 +55,19 @@ export class MockProvider implements AIProvider {
     }
 
     return normalizeAIOutput(request.request.type, JSON.stringify(this.raw(request)))
+  }
+
+  async writeVideoParts({ context, reel, parts }: VideoPartsRequest): Promise<VideoPartsResponse> {
+    if (this.delayMs > 0) await new Promise((resolve) => setTimeout(resolve, this.delayMs))
+    if (parts.some((p) => p.scenes.some((s) => s.visual.includes('[mock:parts-fail]')))) throw new AIError('unavailable', 'Mock provider simulated an outage')
+    const raw = {
+      look: `Bright natural light in ${context.business.name}, a small, tidy Indian shop (mock).`,
+      parts: parts.map((part, i) => ({
+        summary: `${PART_NOTES[reel.language]} ${i + 1}: ${part.scenes[0]?.onScreenText || reel.title}`,
+        video_prompt: `Mock part ${i + 1} of ${parts.length}, ${Math.round(part.seconds)} s: ${part.scenes.map((s) => s.visual).join('; ')}. Slow push-in.`,
+      })),
+    }
+    return normalizeVideoParts(JSON.stringify(raw), parts.length)
   }
 
   /** Raw output with the provider-facing keys for the content type. */
