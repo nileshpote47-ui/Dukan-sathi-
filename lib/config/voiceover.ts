@@ -7,17 +7,94 @@ import type { LanguageCode } from './languages'
  */
 export const VOICE_PROVIDERS = ['sarvam', 'mock'] as const
 export type VoiceProviderId = (typeof VOICE_PROVIDERS)[number]
-export const DEFAULT_VOICE_MODEL = 'bulbul:v3'
+/** Model for a request without a voice-specific model (each voice names its own). */
+export const DEFAULT_VOICE_MODEL = 'bulbul:v4-flash'
 export const VOICE_TIMEOUT_MS = 60_000
 
-/** Two voices the owner can choose from (Sarvam Bulbul v3 speaker ids). */
-export const VOICES = [
-  { id: 'female', speaker: 'priya', label: 'voiceover.voice.female' },
-  { id: 'male', speaker: 'rahul', label: 'voiceover.voice.male' },
-] as const
-export type VoiceId = (typeof VOICES)[number]['id']
+export const VOICE_STYLES = ['reels', 'ads', 'conversational', 'narration', 'stories', 'news', 'social', 'friendly', 'classic'] as const
+export type VoiceStyle = (typeof VOICE_STYLES)[number]
+export type VoiceGender = 'female' | 'male'
+
+export interface VoiceOption {
+  /** Our id (stored with the voiceover). Never changes once used. */
+  id: string
+  /** Sarvam model and speaker id. */
+  model: string
+  speaker: string
+  /** Shown in the picker (the provider's own speaker name). */
+  name: string
+  gender: VoiceGender
+  style: VoiceStyle
+  /** Native voices speak one language; classic voices are offered for every language. */
+  language: LanguageCode | null
+  /** Hidden from the picker (kept so older voiceovers still read back). */
+  legacy?: boolean
+}
+
+const native = (language: LanguageCode, name: string, gender: VoiceGender, style: VoiceStyle, speaker: string): VoiceOption => ({
+  id: `${language}-${name.toLowerCase()}`,
+  model: 'bulbul:v4-flash',
+  speaker,
+  name,
+  gender,
+  style,
+  language,
+})
+
+/*
+ * Native voices (owner's request, 2026-12-05): Sarvam Bulbul v4 Flash personas made for one language.
+ * Male/female was checked by measuring each voice's pitch on a sample (docs/PHASE_9.md), not guessed
+ * from the name. Samples for the picker: public/voices/<id>.mp3 (made once with the same voices).
+ */
+export const VOICES: readonly VoiceOption[] = [
+  native('mr', 'Ishita', 'female', 'conversational', 'ishita_mr_conversational'),
+  native('mr', 'Mrunal', 'female', 'narration', 'mrunal_mr_narration'),
+  native('mr', 'Neha', 'female', 'narration', 'neha_mr_narration'),
+  native('mr', 'Ritu', 'female', 'narration', 'ritu_mr_narration'),
+  native('mr', 'Rupali', 'female', 'stories', 'rupali_mr_stories'),
+  native('mr', 'Nilesh', 'male', 'conversational', 'nilesh_mr_conversation'),
+  native('mr', 'Soham', 'male', 'narration', 'soham_mr_narration'),
+  native('mr', 'Mukul', 'male', 'stories', 'mukul_mr_stories'),
+  native('hi', 'Ritu', 'female', 'reels', 'ritu_hi_reels'),
+  native('hi', 'Ishita', 'female', 'ads', 'ishita_hi_ads'),
+  native('hi', 'Kavya', 'female', 'conversational', 'kavya_hi_conversational'),
+  native('hi', 'Shreya', 'female', 'conversational', 'shreya_hi_conversational'),
+  native('hi', 'Roopa', 'female', 'conversational', 'roopa_hi_conversational'),
+  native('hi', 'Sunny', 'male', 'reels', 'sunny_hi_reels'),
+  native('hi', 'Shubh', 'male', 'ads', 'shubh_hi_ads'),
+  native('hi', 'Aryaman', 'male', 'ads', 'aryaman_hi_ads'),
+  native('hi', 'Amit', 'male', 'conversational', 'amit_hi_conversational'),
+  native('hi', 'Anand', 'male', 'news', 'anand_hi_news'),
+  native('en', 'Ritu', 'female', 'reels', 'ritu_en_reels'),
+  native('en', 'Simran', 'female', 'ads', 'simran_en_ads'),
+  native('en', 'Ishita', 'female', 'friendly', 'ishita_en_customer'),
+  native('en', 'Roopa', 'female', 'conversational', 'roopa_en_conversational'),
+  native('en', 'Sophia', 'female', 'conversational', 'sophia_en_conversational'),
+  native('en', 'Shubh', 'male', 'ads', 'shubh_en_ads'),
+  native('en', 'Nachiket', 'male', 'ads', 'nachiket_en_ads'),
+  native('en', 'Sunny', 'male', 'social', 'sunny_en_social'),
+  native('en', 'Ojas', 'male', 'social', 'ojas_en_social'),
+  native('en', 'Sarang', 'male', 'narration', 'sarang_en_narration'),
+  // The first two voices (Bulbul v3, any language). Kept so existing voiceovers read back.
+  { id: 'female', model: 'bulbul:v3', speaker: 'priya', name: 'Priya', gender: 'female', style: 'classic', language: null, legacy: true },
+  { id: 'male', model: 'bulbul:v3', speaker: 'rahul', name: 'Rahul', gender: 'male', style: 'classic', language: null, legacy: true },
+]
+export type VoiceId = string
 export const VOICE_IDS = VOICES.map((v) => v.id) as [VoiceId, ...VoiceId[]]
-export const DEFAULT_VOICE: VoiceId = 'female'
+
+export const getVoice = (id: string): VoiceOption | undefined => VOICES.find((v) => v.id === id)
+
+/** Voices the picker offers for a reel in this language. */
+export const voicesFor = (language: LanguageCode): VoiceOption[] => VOICES.filter((v) => !v.legacy && (v.language === language || v.language === null))
+
+/** A voice may read a reel in its own language (classic voices: any language). */
+export const voiceFitsLanguage = (voice: VoiceOption, language: LanguageCode) => voice.language === null || voice.language === language
+
+/** First choice in the picker: the language's first native female voice. */
+export const defaultVoiceFor = (language: LanguageCode): VoiceId => (voicesFor(language).find((v) => v.gender === 'female') ?? voicesFor(language)[0]).id
+
+/** Short sample of each voice for the picker (generic shop line, made once). */
+export const voiceSampleUrl = (id: VoiceId) => `/voices/${id}.mp3`
 
 /** Content language → BCP-47 code the model expects. */
 export const VOICE_LANGUAGE_CODES: Record<LanguageCode, string> = { mr: 'mr-IN', hi: 'hi-IN', en: 'en-IN' }

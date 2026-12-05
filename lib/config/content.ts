@@ -5,6 +5,7 @@ import {
   FileImage,
   FilePen,
   Film,
+  GalleryHorizontal,
   Megaphone,
   MessageCircle,
   PartyPopper,
@@ -19,7 +20,7 @@ import {
  * The database check constraints on content_items / content_templates must list the
  * same values (tests/unit/config-sync.test.ts fails if they drift).
  */
-export const CONTENT_TYPES = ['POST', 'OFFER', 'POSTER', 'REEL', 'WHATSAPP', 'FESTIVAL', 'OTHER'] as const
+export const CONTENT_TYPES = ['POST', 'OFFER', 'POSTER', 'REEL', 'CAROUSEL', 'WHATSAPP', 'FESTIVAL', 'OTHER'] as const
 export type ContentType = (typeof CONTENT_TYPES)[number]
 
 export const CONTENT_STATUSES = ['DRAFT', 'READY', 'SCHEDULED', 'PUBLISHED', 'ARCHIVED'] as const
@@ -53,7 +54,7 @@ export const PUBLISHABLE_STATUSES: readonly ContentStatus[] = ['READY', 'SCHEDUL
 
 /** Dashboard quick actions, in display order. Each opens /dashboard/create?type=<TYPE>. */
 /** Dashboard composer: what one sentence can become in a tap (each is an AI text type: reel script, poster text, ...). */
-export const QUICK_CREATE_TYPES = ['REEL', 'POSTER', 'WHATSAPP', 'POST', 'OFFER', 'FESTIVAL'] as const satisfies readonly ContentType[]
+export const QUICK_CREATE_TYPES = ['REEL', 'POSTER', 'CAROUSEL', 'WHATSAPP', 'POST', 'OFFER', 'FESTIVAL'] as const satisfies readonly ContentType[]
 export type QuickCreateType = (typeof QUICK_CREATE_TYPES)[number]
 export const QUICK_CREATE_BRIEF_MAX = 600
 
@@ -70,6 +71,7 @@ export const CONTENT_TYPE_ICONS: Record<ContentType, LucideIcon> = {
   OFFER: Megaphone,
   POSTER: FileImage,
   REEL: Film,
+  CAROUSEL: GalleryHorizontal,
   WHATSAPP: MessageCircle,
   FESTIVAL: PartyPopper,
   OTHER: Shapes,

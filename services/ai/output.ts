@@ -20,6 +20,11 @@ interface OutputSpecField {
   required: boolean
 }
 
+/** Carousel points: one per slide between the cover and the closing slide. */
+export const SLIDE_POINTS_MIN = 3
+export const SLIDE_POINTS_MAX = 6
+const SLIDE_POINT_MAX_LENGTH = 90
+
 const headline = (description: string): OutputSpecField => ({ key: 'headline', field: 'headline', maxLength: 120, description, required: true })
 const cta: OutputSpecField = {
   key: 'call_to_action',
@@ -72,6 +77,19 @@ export const OUTPUT_SPEC: Record<ContentType, OutputSpecField[]> = {
     },
     cta,
   ],
+  CAROUSEL: [
+    headline('The cover slide line that makes people swipe, under 8 words.'),
+    {
+      key: 'slides',
+      field: 'slide_points',
+      maxLength: SLIDE_POINTS_MAX,
+      description: `A list of ${SLIDE_POINTS_MIN} to ${SLIDE_POINTS_MAX} short lines, one per slide, each under 12 words: benefits, uses or reasons to visit, only from the details given.`,
+      required: true,
+    },
+    { key: 'caption', field: 'primary_text', maxLength: 1200, description: 'The post caption under the carousel, 2 to 3 short sentences.', required: true },
+    cta,
+    hashtags,
+  ],
   FESTIVAL: [
     { key: 'greeting', field: 'headline', maxLength: 150, description: 'A warm festival greeting line.', required: true },
     { key: 'promotion', field: 'primary_text', maxLength: 1000, description: 'The festival promotion text, 2 to 3 sentences.', required: true },
@@ -94,7 +112,9 @@ export function outputJsonSchema(type: ContentType) {
     properties[spec.key] =
       spec.field === 'hashtags'
         ? { type: 'array', items: { type: 'string' }, maxItems: spec.maxLength, description: spec.description }
-        : // maxLength bounds the reply, so a runaway answer cannot run until the deadline.
+        : spec.field === 'slide_points'
+          ? { type: 'array', items: { type: 'string', maxLength: SLIDE_POINT_MAX_LENGTH }, minItems: 1, maxItems: spec.maxLength, description: spec.description }
+          : // maxLength bounds the reply, so a runaway answer cannot run until the deadline.
           { type: 'string', maxLength: spec.maxLength, description: spec.description }
   }
   return {
@@ -131,6 +151,26 @@ function normalizeHashtags(raw: unknown): string[] | undefined {
 }
 
 /**
+ * Carousel points as stored: one cleaned line per slide (list markers and numbering removed),
+ * at most SLIDE_POINTS_MAX lines, each cut at a word boundary. Accepts a list or newline text.
+ */
+export function normalizeSlidePoints(raw: unknown): string | undefined {
+  const list = Array.isArray(raw) ? raw : typeof raw === 'string' ? raw.split(/\n+/) : []
+  const lines: string[] = []
+  for (const item of list) {
+    if (typeof item !== 'string') continue
+    const line = tidy(item)
+      .replace(/\s+/g, ' ')
+      .replace(/^(?:[-•*·]+|\(?\d{1,2}[.):]|\(?[०-९]{1,2}[.):])\s*/u, '')
+      .trim()
+    if (!line) continue
+    lines.push(line.length > SLIDE_POINT_MAX_LENGTH ? `${line.slice(0, SLIDE_POINT_MAX_LENGTH).replace(/\s+\S*$/, '')}…` : line)
+    if (lines.length === SLIDE_POINTS_MAX) break
+  }
+  return lines.length ? lines.join('\n') : undefined
+}
+
+/**
  * Turn a provider's raw output (JSON text or object) into a validated AIContentResponse
  * for the content type. Throws AIError('empty_response' | 'invalid_response').
  */
@@ -158,6 +198,12 @@ export function normalizeAIOutput(type: ContentType, raw: unknown): AIContentRes
       if (tags) result.hashtags = tags
       continue
     }
+    if (spec.field === 'slide_points') {
+      const points = normalizeSlidePoints(value)
+      if (!points && spec.required) throw new AIError('invalid_response', `Missing field "${spec.key}"`)
+      if (points) result.slide_points = points
+      continue
+    }
     if (value === undefined || value === null || value === '') {
       if (spec.required) throw new AIError('invalid_response', `Missing field "${spec.key}"`)
       continue
@@ -166,7 +212,7 @@ export function normalizeAIOutput(type: ContentType, raw: unknown): AIContentRes
     const text = tidy(value)
     if (!text && spec.required) throw new AIError('invalid_response', `Field "${spec.key}" is empty`)
     // Over-long output is cut at a word boundary rather than rejected.
-    result[spec.field as Exclude<OutputField, 'hashtags'>] =
+    result[spec.field as Exclude<OutputField, 'hashtags' | 'slide_points'>] =
       text.length > spec.maxLength ? `${text.slice(0, spec.maxLength).replace(/\s+\S*$/, '')}…` : text
   }
 
@@ -187,6 +233,12 @@ export const generatedCopySchema = z
     hashtags: z.array(z.string().trim().min(2).max(41).regex(/^#\S+$/)).max(8).optional(),
     reel_hook: z.string().trim().max(250).optional(),
     reel_script: z.string().trim().max(2000).optional(),
+    // One line per slide; the owner may edit, add or remove lines (cleaned on save).
+    slide_points: z
+      .string()
+      .max(1200)
+      .optional()
+      .transform((v) => (v === undefined ? undefined : normalizeSlidePoints(v))),
   })
   .strict()
   .transform((copy) => {

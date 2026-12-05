@@ -12,7 +12,8 @@ import { CHANNELS, isChannel, type Channel } from '@/lib/config/publishing'
 import { getBillingOverview } from '@/lib/data/billing'
 import { usableAccountIds } from '@/lib/billing/channels'
 import { getContentItem } from '@/lib/data/content'
-import { listMediaForContent } from '@/lib/data/media'
+import { getCarouselView, listMediaForContent } from '@/lib/data/media'
+import { ASPECT_RATIOS } from '@/lib/config/media'
 import { listJobsForContent, listSocialAccounts, listWhatsAppContacts } from '@/lib/data/publishing'
 import { getTranslator } from '@/lib/i18n'
 import { defaultCaption, isSchedulableDate } from '@/lib/publishing/compose'
@@ -60,13 +61,31 @@ export default async function PublishPage({ params, searchParams }: PageProps<'/
 
   const parsed = generatedCopySchema.safeParse(item.generated_copy ?? undefined)
   const copy = item.generated_copy && parsed.success && hasGeneratedCopy(parsed.data) ? parsed.data : null
-  const [accounts, media, contacts, jobs, billing] = await Promise.all([
+  const [accounts, media, contacts, jobs, billing, carousel] = await Promise.all([
     listSocialAccounts(),
     listMediaForContent(item.id),
     listWhatsAppContacts(),
     listJobsForContent(item.id),
     getBillingOverview(),
+    item.content_type === 'CAROUSEL' ? getCarouselView(item.carousel) : null,
   ])
+  // A saved carousel is offered first, as one choice: its cover stands for all slides (the server sends every slide).
+  const cover = carousel?.slides[0]
+  const carouselOption =
+    carousel && cover?.url && carousel.slides.every((slide) => slide.url)
+      ? [
+          {
+            id: cover.id,
+            url: cover.url,
+            ...ASPECT_RATIOS[carousel.aspectRatio],
+            mimeType: 'image/png',
+            type: 'CAROUSEL',
+            kind: 'image' as const,
+            audioCodec: null,
+            slides: carousel.slides.map((slide) => slide.url!),
+          },
+        ]
+      : []
 
   const captions = Object.fromEntries(CHANNELS.map((c) => [c, defaultCaption(c, item, copy)])) as Record<Channel, string>
   // Plan rules: channels outside the plan (or accounts over its limit) are shown but cannot be chosen.
@@ -85,7 +104,9 @@ export default async function PublishPage({ params, searchParams }: PageProps<'/
         contentId={item.id}
         accounts={options}
         captions={captions}
-        media={media
+        media={[
+          ...carouselOption,
+          ...media
           .filter((m) => m.url && m.width && m.height && !needsReview(m.metadata) && (m.metadata as { kind?: string } | null)?.kind !== 'ai_clip')
           .map((m) => ({
             id: m.id,
@@ -96,7 +117,8 @@ export default async function PublishPage({ params, searchParams }: PageProps<'/
             type: m.asset_type,
             kind: m.asset_type === 'VIDEO' ? ('video' as const) : ('image' as const),
             audioCodec: m.asset_type === 'VIDEO' ? (((m.metadata ?? {}) as { audio_codec?: string | null }).audio_codec ?? null) : null,
-          }))}
+          })),
+        ]}
         contacts={contacts.filter((c) => !c.opted_out_at).map((c) => ({ id: c.id, name: c.name ?? c.phone_e164, phone: c.phone_e164 }))}
         publishedAccountIds={[...new Set(jobs.filter((j) => j.status === 'PUBLISHED' && j.social_account_id).map((j) => j.social_account_id!))]}
         credits={usage ? { remaining: usage.remaining, limit: usage.monthly_limit } : null}

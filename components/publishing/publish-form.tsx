@@ -40,6 +40,8 @@ interface MediaOption {
   kind: 'image' | 'video'
   /** Video sound codec found in the file ('mp4a' = AAC), null = silent or a picture. */
   audioCodec: string | null
+  /** A saved carousel: every slide's link in order (the option itself is the cover). */
+  slides?: string[]
 }
 
 interface Props {
@@ -368,8 +370,15 @@ export function PublishForm(props: Props) {
                           <span className="absolute top-1 left-1 rounded-md bg-black/70 px-1.5 py-0.5 text-xs font-medium text-white">{t('publishing.form.videoBadge')}</span>
                         </>
                       ) : (
-                        // eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL
-                        <img src={m.url} alt="" loading="lazy" className="h-28 w-full bg-muted object-contain" />
+                        <>
+                          {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL */}
+                          <img src={m.url} alt="" loading="lazy" className="h-28 w-full bg-muted object-contain" />
+                          {m.slides && (
+                            <span className="absolute top-1 left-1 rounded-md bg-black/70 px-1.5 py-0.5 text-xs font-medium text-white">
+                              {t('publishing.form.carouselBadge', { n: m.slides.length })}
+                            </span>
+                          )}
+                        </>
                       )}
                     </label>
                   ))}
@@ -381,6 +390,9 @@ export function PublishForm(props: Props) {
                     </label>
                   )}
                 </div>
+              )}
+              {selectedMedia?.slides && selected.some((a) => a.channel !== 'INSTAGRAM' && a.channel !== 'FACEBOOK') && (
+                <p className="mt-3 text-sm text-muted-foreground">{t('publishing.form.carouselCoverOnly')}</p>
               )}
             </fieldset>
           </Card>
@@ -426,6 +438,15 @@ export function PublishForm(props: Props) {
                     selectedMedia &&
                     (selectedMedia.kind === 'video' ? (
                       <video src={selectedMedia.url} controls muted playsInline preload="metadata" className="mx-auto aspect-[9/16] max-h-96 bg-black" />
+                    ) : selectedMedia.slides && (channel === 'INSTAGRAM' || channel === 'FACEBOOK') ? (
+                      <ol className="flex snap-x snap-mandatory overflow-x-auto bg-muted" aria-label={t('publishing.form.carouselBadge', { n: selectedMedia.slides.length })}>
+                        {selectedMedia.slides.map((url, i) => (
+                          <li key={url} className="w-full shrink-0 snap-center">
+                            {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL */}
+                            <img src={url} alt={t('carousel.slideN', { n: i + 1 })} className="w-full" />
+                          </li>
+                        ))}
+                      </ol>
                     ) : (
                       // eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL
                       <img src={selectedMedia.url} alt="" className="w-full bg-muted" />

@@ -64,6 +64,8 @@ const TYPE_INSTRUCTIONS: Record<ContentType, string> = {
   POSTER: 'Text for a printed or digital poster: very short, bold lines that are readable from a distance.',
   WHATSAPP: 'A WhatsApp message to existing customers: personal, conversational, short, no hashtags.',
   REEL: 'Copy for a short vertical video (reel): a hook and a short script only. Do not describe camera settings or editing software.',
+  CAROUSEL:
+    'A swipeable Instagram/Facebook carousel post: a cover line, then one short, clear point per slide (benefits, uses or reasons to visit, based only on the details given), then a caption.',
   FESTIVAL: 'Festival content: a greeting plus a promotion. Use the festival named in the request if any; do not assume a festival that is not mentioned.',
   OTHER: 'General marketing copy for the shop.',
 }

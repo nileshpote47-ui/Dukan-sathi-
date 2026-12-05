@@ -8,6 +8,8 @@ export const RATE_LIMITS = {
   image_generation: { limit: 10, windowSeconds: 5 * 60 },
   reel_generation: { limit: 10, windowSeconds: 5 * 60 },
   media_export: { limit: 30, windowSeconds: 5 * 60 },
+  // Rendered carousel slides (up to 10 per save, a few saves while editing; the save itself is media_export).
+  carousel_slide: { limit: 60, windowSeconds: 10 * 60 },
   social_publishing: { limit: 30, windowSeconds: 10 * 60 },
   direct_poster: { limit: 6, windowSeconds: 10 * 60 },
   voiceover: { limit: 10, windowSeconds: 10 * 60 },

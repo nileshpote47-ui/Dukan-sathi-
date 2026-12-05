@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { RATE_LIMITS } from '@/lib/config/rate-limits'
-import { VOICE_IDS, VOICE_LANGUAGE_CODES, VOICES } from '@/lib/config/voiceover'
+import { defaultVoiceFor, getVoice, VOICE_IDS, VOICE_LANGUAGE_CODES, voiceFitsLanguage, VOICES, voicesFor, voiceSampleUrl } from '@/lib/config/voiceover'
+import { existsSync } from 'node:fs'
+import path from 'node:path'
 import { LANGUAGE_CODES } from '@/lib/config/languages'
 import { en } from '@/lib/i18n/messages/en'
 import { hi } from '@/lib/i18n/messages/hi'
@@ -27,7 +29,7 @@ describe('voiceover text', () => {
 
 describe('voiceover request', () => {
   it('accepts only the item and a known voice (no text, no owner ids from the browser)', () => {
-    const ok = voiceoverRequestSchema.safeParse({ content_id: '7d2f3e6a-1b2c-4d5e-8f90-123456789abc', voice: 'male', text: 'x', owner_id: 'y' })
+    const ok = voiceoverRequestSchema.safeParse({ content_id: '7d2f3e6a-1b2c-4d5e-8f90-123456789abc', voice: 'mr-nilesh', text: 'x', owner_id: 'y' })
     expect(ok.success && Object.keys(ok.data).sort()).toEqual(['content_id', 'voice'])
     expect(voiceoverRequestSchema.safeParse({ content_id: 'nope', voice: 'male' }).success).toBe(false)
     expect(voiceoverRequestSchema.safeParse({ content_id: '7d2f3e6a-1b2c-4d5e-8f90-123456789abc', voice: 'robot' }).success).toBe(false)
@@ -42,6 +44,43 @@ describe('voiceover request', () => {
     expect(VOICE_IDS).toEqual(VOICES.map((v) => v.id))
     for (const code of LANGUAGE_CODES) expect(VOICE_LANGUAGE_CODES[code]).toMatch(/^[a-z]{2}-IN$/)
     expect(RATE_LIMITS.voiceover.limit).toBeGreaterThan(0)
+  })
+})
+
+describe('voice choice (native voices, owner\'s request 2026-12-05)', () => {
+  it('offers native female and male voices for every language, each with a sample file', () => {
+    for (const code of LANGUAGE_CODES) {
+      const offered = voicesFor(code)
+      expect(offered.filter((v) => v.gender === 'female').length, code).toBeGreaterThanOrEqual(3)
+      expect(offered.filter((v) => v.gender === 'male').length, code).toBeGreaterThanOrEqual(3)
+      for (const voice of offered) {
+        expect(voice.language, voice.id).toBe(code)
+        expect(voice.model).toBe('bulbul:v4-flash')
+        expect(voice.speaker).toContain(`_${code}_`)
+        expect(existsSync(path.join(process.cwd(), 'public', voiceSampleUrl(voice.id))), voice.id).toBe(true)
+      }
+      expect(getVoice(defaultVoiceFor(code))).toMatchObject({ language: code, gender: 'female' })
+    }
+  })
+
+  it('has unique ids and keeps the first two voices for older voiceovers', () => {
+    expect(new Set(VOICE_IDS).size).toBe(VOICES.length)
+    expect(getVoice('female')).toMatchObject({ speaker: 'priya', model: 'bulbul:v3', legacy: true })
+    expect(voicesFor('mr').some((v) => v.legacy)).toBe(false)
+    expect(voiceoverRecordSchema.safeParse({ path: 'u/voiceovers/c/x.mp3', voice: 'male', language: 'hi', chars: 4, created_at: 'now' }).success).toBe(true)
+  })
+
+  it('lets a native voice read only its own language', () => {
+    expect(voiceFitsLanguage(getVoice('mr-nilesh')!, 'mr')).toBe(true)
+    expect(voiceFitsLanguage(getVoice('mr-nilesh')!, 'hi')).toBe(false)
+    expect(voiceFitsLanguage(getVoice('female')!, 'en')).toBe(true)
+  })
+
+  it('sends the voice\'s own model to Sarvam', async () => {
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ audios: [Buffer.from([0xff, 0xf3, 0, 0]).toString('base64')] }), { status: 200 }))
+    await new SarvamVoiceProvider('bulbul:v3', { apiKey: 'k', fetchImpl }).synthesize({ text: 'नमस्कार', languageCode: 'mr-IN', speaker: 'nilesh_mr_conversation', model: 'bulbul:v4-flash' })
+    const [, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit]
+    expect(JSON.parse(init.body as string)).toMatchObject({ speaker: 'nilesh_mr_conversation', model: 'bulbul:v4-flash', language_code: 'mr-IN' })
   })
 })
 
@@ -87,7 +126,7 @@ describe('provider selection and test provider', () => {
     vi.stubEnv('SARVAM_API_KEY', '')
     expect(getVoiceConfig()).toBeNull()
     vi.stubEnv('SARVAM_API_KEY', 'k')
-    expect(getVoiceConfig()).toEqual({ provider: 'sarvam', model: 'bulbul:v3' })
+    expect(getVoiceConfig()).toEqual({ provider: 'sarvam', model: 'bulbul:v4-flash' })
     vi.stubEnv('VOICE_PROVIDER', 'mock')
     vi.stubEnv('VERCEL_ENV', 'production')
     expect(getVoiceConfig()).toBeNull()

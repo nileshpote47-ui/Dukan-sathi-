@@ -72,6 +72,14 @@ export class MockProvider implements AIProvider {
       if (spec.field === 'hashtags') values[spec.key] = ['#' + context.business.name.replace(/\s+/g, ''), '#LocalShop']
       else if (spec.field === 'call_to_action') values[spec.key] = cta
       else if (spec.field === 'headline' || spec.field === 'reel_hook') values[spec.key] = `${variation}${request.title}`
+      else if (spec.field === 'slide_points')
+        values[spec.key] = [
+          `${variation}${subject}`,
+          request.offer && `${p.offer}: ${request.offer}`,
+          request.price,
+          `${context.business.name} ${p.at} ${context.business.location ?? context.business.name}`,
+          `[mock ${tone}]`,
+        ].filter(Boolean)
       else values[spec.key] = body
     }
     return values

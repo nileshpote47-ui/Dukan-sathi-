@@ -103,6 +103,34 @@ export function loadImage(url: string): Promise<HTMLImageElement> {
   })
 }
 
+/**
+ * Draw a poster at full size on a new canvas, outside the page (carousel slides are exported one after another
+ * with exactly the drawing code of the preview).
+ */
+export async function renderPoster(template: string, aspectRatio: AspectRatio, texts: PosterTexts, imageUrl: string | null): Promise<HTMLCanvasElement> {
+  await document.fonts.ready
+  const { width, height } = ASPECT_RATIOS[aspectRatio]
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('Canvas is not available')
+  const image = imageUrl ? await loadImage(imageUrl) : null
+  const result = layoutPoster({
+    layout: getPosterLayout(template),
+    width,
+    height,
+    texts,
+    hasPhoto: Boolean(image),
+    measure: (text, size, weight) => {
+      ctx.font = font(size, weight)
+      return ctx.measureText(text).width
+    },
+  })
+  drawPoster(ctx, result, image)
+  return canvas
+}
+
 interface PosterCanvasProps {
   template: string
   aspectRatio: AspectRatio

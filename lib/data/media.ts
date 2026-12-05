@@ -2,8 +2,9 @@ import 'server-only'
 import { AI_CLIP_SCOPE_REEL } from '@/lib/config/ai-video'
 import { cache } from 'react'
 import { requireUser } from '@/lib/auth/dal'
-import { GENERATION_STALE_MS, MEDIA_BUCKET, REEL_VIDEO_KIND, MEDIA_EXTENSIONS, MEDIA_PAGE_SIZE, SIGNED_URL_TTL_SECONDS, type MediaMimeType, type MediaStatus } from '@/lib/config/media'
+import { CAROUSEL_SLIDE_KIND, GENERATION_STALE_MS, MEDIA_BUCKET, REEL_VIDEO_KIND, MEDIA_EXTENSIONS, MEDIA_PAGE_SIZE, SIGNED_URL_TTL_SECONDS, type CarouselAspectRatio, type MediaMimeType, type MediaStatus } from '@/lib/config/media'
 import { createClient } from '@/lib/supabase/server'
+import { savedCarouselSchema } from '@/lib/validation/carousel'
 import { mediaIdSchema, type MediaListParams } from '@/lib/validation/media'
 import type { Tables } from '@/types/database'
 import { log } from '@/lib/observability/log'
@@ -13,6 +14,8 @@ import { log } from '@/lib/observability/log'
  * enforces the same in the database and in storage. Files are private: pages get
  * short-lived signed URLs created on the server for the owner's own files only.
  */
+
+const NOT_CAROUSEL_SLIDE = JSON.stringify({ kind: CAROUSEL_SLIDE_KIND })
 
 export type MediaAsset = Tables<'media_assets'>
 export type MediaAssetView = MediaAsset & {
@@ -63,6 +66,8 @@ export async function listMediaAssets(params: MediaListParams): Promise<{ items:
     .from('media_assets')
     .select(COLUMNS, { count: 'exact' })
     .eq('owner_id', user.id)
+    // Carousel slides are shown with their carousel (content page), not one by one in the library.
+    .not('metadata', 'cs', NOT_CAROUSEL_SLIDE)
     .order('created_at', { ascending: false })
     .order('id', { ascending: true })
     .range(from, from + MEDIA_PAGE_SIZE - 1)
@@ -134,6 +139,7 @@ export async function listMediaForContent(contentId: string, limit = 12): Promis
     .eq('owner_id', user.id)
     .eq('content_item_id', contentId)
     .eq('status', 'READY')
+    .not('metadata', 'cs', NOT_CAROUSEL_SLIDE)
     .order('created_at', { ascending: false })
     .limit(limit)
   if (error) fail('content media', error)
@@ -266,4 +272,25 @@ export async function videoAssetIds(ids: string[]): Promise<string[]> {
   const supabase = await createClient()
   const { data } = await supabase.from('media_assets').select('id').eq('owner_id', user.id).eq('asset_type', 'VIDEO').in('id', unique)
   return (data ?? []).map((r) => r.id)
+}
+
+export interface CarouselView {
+  template: string
+  aspectRatio: CarouselAspectRatio
+  savedAt: string
+  /** Rendered slides in order (url null when a slide file is missing). */
+  slides: { id: string; url: string | null; imageId: string | null }[]
+}
+
+/** The saved carousel of a content item with signed links to its rendered slides (null when none is saved). */
+export async function getCarouselView(carousel: unknown): Promise<CarouselView | null> {
+  const parsed = savedCarouselSchema.safeParse(carousel)
+  if (!parsed.success) return null
+  const urls = await getAssetUrls(parsed.data.slides.map((s) => s.render_id))
+  return {
+    template: parsed.data.template,
+    aspectRatio: parsed.data.aspect_ratio,
+    savedAt: parsed.data.saved_at,
+    slides: parsed.data.slides.map((s) => ({ id: s.render_id, url: urls[s.render_id] ?? null, imageId: s.image_asset_id })),
+  }
 }

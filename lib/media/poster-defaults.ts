@@ -22,6 +22,7 @@ const TYPE_LAYOUTS: Record<string, string> = {
   OFFER: 'special-offer',
   FESTIVAL: 'festival-offer',
   POSTER: 'customer-attraction',
+  CAROUSEL: 'product-showcase',
 }
 
 const cut = (value: string | null | undefined, max: number) => {

@@ -19,6 +19,7 @@ import { getVoiceoverView } from '@/lib/data/voiceover'
 import { voiceoverText } from '@/lib/media/voiceover-text'
 import { stockOptions } from '@/lib/media/stock-options'
 import { isVoiceConfigured } from '@/services/voice/provider'
+import { DEFAULT_LANGUAGE, isLanguageCode } from '@/lib/config/languages'
 import { getTranslator } from '@/lib/i18n'
 import { hasReelCopy } from '@/lib/media/storyboard'
 import { storyboardSchema } from '@/lib/validation/media'
@@ -105,6 +106,7 @@ export default async function StoryboardPage({ params }: PageProps<'/dashboard/c
           hasLines={Boolean(storyboard && voiceoverText(storyboard))}
           editable={editable}
           current={voiceover}
+          language={isLanguageCode(item.language) ? item.language : DEFAULT_LANGUAGE}
         />
       </div>
       <div className="mt-4">

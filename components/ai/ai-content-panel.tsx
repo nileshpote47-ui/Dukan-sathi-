@@ -22,7 +22,7 @@ type GenerateFn = (options: {
   previous: AIContentResponse | null
 }) => Promise<ActionResult<{ content: AIContentResponse }>>
 
-const LONG_FIELDS: OutputField[] = ['primary_text', 'reel_script', 'short_text']
+const LONG_FIELDS: OutputField[] = ['primary_text', 'reel_script', 'short_text', 'slide_points']
 
 /**
  * Generate → review → edit → regenerate. Generation only happens when the owner presses a
@@ -127,7 +127,7 @@ export function AIContentPanel({
                 field={field}
                 value={value}
                 disabled={pending}
-                hint={field === 'hashtags' ? t('aiField.hashtagsHint') : undefined}
+                hint={field === 'hashtags' ? t('aiField.hashtagsHint') : field === 'slide_points' ? t('aiField.slidePointsHint') : undefined}
                 onChange={(next) => onChange(next, { generated: false })}
               />
             ))}
@@ -269,7 +269,7 @@ function CopyField({
   return (
     <FormField label={label}>
       {LONG_FIELDS.includes(field) ? (
-        <Textarea value={text} rows={field === 'reel_script' ? 6 : 4} disabled={disabled} onChange={(e) => update(e.target.value)} maxLength={2000} />
+        <Textarea value={text} rows={field === 'reel_script' || field === 'slide_points' ? 6 : 4} disabled={disabled} onChange={(e) => update(e.target.value)} maxLength={2000} />
       ) : (
         <Input value={text} disabled={disabled} onChange={(e) => update(e.target.value)} maxLength={250} />
       )}

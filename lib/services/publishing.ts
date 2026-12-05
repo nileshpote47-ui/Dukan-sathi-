@@ -22,6 +22,7 @@ import { PublishingProviderError, type StoredCredentials, type WhatsAppTemplate 
 import { log } from '@/lib/observability/log'
 import { allowRequest } from '@/lib/security/rate-limit'
 import { DIRECT_POSTER_KIND } from '@/lib/config/media'
+import { savedCarouselSchema } from '@/lib/validation/carousel'
 
 /*
  * Publishing writes for the signed-in owner. Inputs are validated (Zod) by the Server Actions;
@@ -102,6 +103,15 @@ export async function listTemplatesForAccount(accountId: string): Promise<{ ok: 
   }
 }
 
+/** Channels that post every slide of a carousel (the others show its cover). */
+const CAROUSEL_CHANNELS: readonly Channel[] = ['INSTAGRAM', 'FACEBOOK']
+
+/** Publishing copies of a carousel job's slides (cover first), from the job's metadata. */
+function carouselPaths(metadata: unknown): string[] {
+  const paths = (metadata as { carousel_paths?: unknown } | null)?.carousel_paths
+  return Array.isArray(paths) ? paths.filter((p): p is string => typeof p === 'string') : []
+}
+
 /** True for a direct poster whose text the owner has not confirmed yet. */
 export function needsReview(metadata: unknown): boolean {
   const m = metadata as { kind?: unknown; reviewed?: unknown } | null
@@ -119,6 +129,8 @@ interface PreparedPost {
   needsMedia: boolean
   /** The media is the reel's video (MP4), published as a Reel / Short. */
   video: boolean
+  /** Carousel slides (rendered slide asset ids, cover first): an Instagram carousel / a Facebook multi-photo post. */
+  carousel: string[] | null
   template: WhatsAppTemplate | null
   contactIds: string[]
 }
@@ -183,6 +195,7 @@ export async function createPublication(input: PublishInput): Promise<PublishSer
   }
 
   let media: MediaInfo | null = null
+  let carousel: string[] | null = null
   if (input.mediaAssetId) {
     const { data: asset } = await supabase
       .from('media_assets')
@@ -195,6 +208,9 @@ export async function createPublication(input: PublishInput): Promise<PublishSer
     // An AI-designed poster is published only after the owner confirmed its text, price and offer.
     if (needsReview(asset.metadata)) return { ok: false, error: 'directPoster.reviewFirst' }
     const meta = (asset.metadata ?? {}) as { audio_codec?: unknown }
+    // The saved carousel's cover stands for the whole carousel (its slides come from the saved record, never the browser).
+    const saved = item.content_type === 'CAROUSEL' ? savedCarouselSchema.safeParse(item.carousel) : null
+    if (saved?.success && saved.data.slides[0].render_id === input.mediaAssetId) carousel = saved.data.slides.map((s) => s.render_id)
     media =
       asset.asset_type === 'VIDEO'
         ? { kind: 'video', width: asset.width, height: asset.height, mimeType: asset.mime_type, audioCodec: typeof meta.audio_codec === 'string' ? meta.audio_codec : null }
@@ -203,7 +219,7 @@ export async function createPublication(input: PublishInput): Promise<PublishSer
 
   const prepared: PreparedPost[] = []
   for (const account of chosen as { id: string; channel: Channel }[]) {
-    const result = await preparePost(ctx, supabase, account, input, media, scheduledFor)
+    const result = await preparePost(ctx, supabase, account, input, media, scheduledFor, carousel)
     if (!result.ok) return result
     prepared.push(result.post)
   }
@@ -221,6 +237,7 @@ async function preparePost(
   input: PublishInput,
   media: MediaInfo | null,
   scheduledFor: Date | null,
+  carousel: string[] | null,
 ): Promise<{ ok: true; post: PreparedPost } | { ok: false; error: MessageKey; issues?: ValidationIssue[] }> {
   const { user, business } = ctx
   const channel = account.channel
@@ -257,7 +274,9 @@ async function preparePost(
   })
   if (issues.length) return { ok: false, error: 'publishing.error.fixIssues', issues }
   const needsMedia = Boolean(input.mediaAssetId) && (channel !== 'WHATSAPP' || Boolean(template?.imageHeader))
-  return { ok: true, post: { accountId: account.id, channel, caption, needsMedia, video: media?.kind === 'video', template, contactIds } }
+  // Instagram and Facebook post every slide; WhatsApp and Google Business Profile show the cover.
+  const slides = needsMedia && carousel && CAROUSEL_CHANNELS.includes(channel) ? carousel : null
+  return { ok: true, post: { accountId: account.id, channel, caption, needsMedia, video: media?.kind === 'video', carousel: slides, template, contactIds } }
 }
 
 async function executePost(
@@ -282,6 +301,16 @@ async function executePost(
     if (!result.ok) return { ...base, jobId: null, outcome: 'NOT_CREATED', error: result.reason === 'storage' ? 'errors.saveFailed' : 'publishing.error.INVALID_MEDIA' }
     prepared = result.media
   }
+  // Carousel: every further slide gets its own JPEG copy and link too (the cover is the job's media).
+  const slides: { path: string; url: string }[] = prepared && post.carousel ? [{ path: prepared.path, url: prepared.url }] : []
+  for (const assetId of post.carousel?.slice(1) ?? []) {
+    const result = await preparePublishingMedia({ ownerId: user.id, assetId, publishAt: scheduledFor ?? new Date() })
+    if (!result.ok) {
+      for (const slide of slides) await removePublishingMedia(slide.path, user.id)
+      return { ...base, jobId: null, outcome: 'NOT_CREATED', error: result.reason === 'storage' ? 'errors.saveFailed' : 'publishing.error.INVALID_MEDIA' }
+    }
+    slides.push({ path: result.media.path, url: result.media.url })
+  }
 
   const { data: jobId, error } = await supabase.rpc('publishing_create_job', {
     p_secret: secret,
@@ -299,15 +328,18 @@ async function executePost(
       business: { website: business.website_url, phone: business.whatsapp_number || business.phone },
       language: item.language,
       ...(post.video && prepared ? { media_kind: 'video' } : {}),
+      ...(slides.length ? { carousel: slides.map((slide) => slide.url) } : {}),
     } as Json,
     p_metadata: {
       ...(prepared ? { media_path: prepared.path, media_width: prepared.width, media_height: prepared.height, ...(post.video ? { media_kind: 'video' } : {}) } : {}),
       ...(post.template ? { template: post.template.name, recipients: post.contactIds.length } : {}),
+      ...(slides.length ? { carousel_paths: slides.map((slide) => slide.path) } : {}),
     } as Json,
     p_allow_repeat: input.allowRepeat ?? false,
   })
   if (error || !jobId) {
     await removePublishingMedia(prepared?.path, user.id)
+    for (const slide of slides.slice(1)) await removePublishingMedia(slide.path, user.id)
     return { ...base, jobId: null, outcome: 'NOT_CREATED', error: error ? rpcError(error, 'create job') : 'errors.saveFailed' }
   }
   log.info('[publishing] job created', { job: jobId, channel: post.channel, mode: input.mode })
@@ -325,9 +357,12 @@ export async function cancelPublication(jobId: string): Promise<{ ok: true } | {
   const ctx = await ownerContext()
   if (!ctx) return { ok: false, error: 'errors.saveFailed' }
   const supabase = await createClient()
+  const { data: job } = await supabase.from('publishing_jobs').select('metadata').eq('owner_id', ctx.user.id).eq('id', jobId).maybeSingle()
   const { data: path, error } = await supabase.rpc('publishing_cancel_job', { p_job_id: jobId })
   if (error) return { ok: false, error: rpcError(error, 'cancel') }
   await removePublishingMedia(path, ctx.user.id)
+  // A carousel's other slide copies (the cover's copy is the job's media file).
+  for (const slidePath of carouselPaths(job?.metadata).slice(1)) await removePublishingMedia(slidePath, ctx.user.id)
   return { ok: true }
 }
 
@@ -340,9 +375,17 @@ export async function retryPublication(jobId: string): Promise<{ ok: true; outco
   const { data: job } = await supabase.from('publishing_jobs').select('metadata').eq('owner_id', ctx.user.id).eq('id', jobId).maybeSingle()
   if (!job) return { ok: false, error: 'publishing.error.jobNotFound' }
   const mediaPath = (job.metadata as { media_path?: unknown } | null)?.media_path
-  // A fresh link for the prepared picture (the old one may have expired).
+  // A fresh link for the prepared picture (the old one may have expired), and for every slide of a carousel.
   const mediaUrl = typeof mediaPath === 'string' ? await resignPublishingMedia(mediaPath, ctx.user.id, new Date()) : null
-  const { error } = await supabase.rpc('publishing_retry_job', { p_secret: secret, p_job_id: jobId, p_media_url: mediaUrl })
+  const paths = carouselPaths(job.metadata)
+  const slideUrls = await Promise.all(paths.map((p) => resignPublishingMedia(p, ctx.user.id, new Date())))
+  if (slideUrls.some((url) => !url)) return { ok: false, error: 'publishing.error.INVALID_MEDIA' }
+  const { error } = await supabase.rpc('publishing_retry_job', {
+    p_secret: secret,
+    p_job_id: jobId,
+    p_media_url: mediaUrl,
+    ...(paths.length ? { p_carousel_urls: slideUrls as string[] } : {}),
+  })
   if (error) return { ok: false, error: rpcError(error, 'retry') }
   try {
     return { ok: true, outcome: await runPublishingJob(jobId) }

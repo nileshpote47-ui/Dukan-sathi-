@@ -580,6 +580,7 @@ export type Database = {
         Row: {
           business_id: string
           call_to_action: string | null
+          carousel: Json | null
           content_type: string
           created_at: string
           description: string | null
@@ -607,6 +608,7 @@ export type Database = {
         Insert: {
           business_id: string
           call_to_action?: string | null
+          carousel?: Json | null
           content_type: string
           created_at?: string
           description?: string | null
@@ -634,6 +636,7 @@ export type Database = {
         Update: {
           business_id?: string
           call_to_action?: string | null
+          carousel?: Json | null
           content_type?: string
           created_at?: string
           description?: string | null
@@ -1352,7 +1355,10 @@ export type Database = {
         Args: { p_event_hash: string; p_optouts: Json; p_phone_number_id: string; p_secret: string; p_statuses: Json }
         Returns: string
       }
-      publishing_retry_job: { Args: { p_job_id: string; p_media_url: string | null; p_secret: string }; Returns: undefined }
+      publishing_retry_job: {
+        Args: { p_carousel_urls?: Json; p_job_id: string; p_media_url: string | null; p_secret: string }
+        Returns: undefined
+      }
       publishing_revoke_provider_user: {
         Args: { p_provider: string; p_provider_user_id: string; p_secret: string }
         Returns: number

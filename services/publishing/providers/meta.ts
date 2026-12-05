@@ -178,6 +178,7 @@ export class MetaConnector implements Connector {
   private async publishFacebook(request: PublishRequest): Promise<PublishResult> {
     const { target, credentials, caption, mediaUrl } = request
     if (request.mediaKind === 'video' && mediaUrl) return this.publishFacebookReel(request)
+    if (request.carouselUrls && request.carouselUrls.length > 1) return this.publishFacebookPhotos(request)
     const token = credentials.accessToken
     if (mediaUrl) {
       const res = await this.graph<{ id?: string; post_id?: string }>(`${target.externalId}/photos`, token, {
@@ -251,7 +252,93 @@ export class MetaConnector implements Connector {
     return res.ok ? (res.data?.status_code ?? null) : null
   }
 
-  private async publishInstagram({ target, credentials, caption, mediaUrl, mediaKind, previousRef }: PublishRequest): Promise<PublishResult> {
+  /**
+   * Facebook post with several photos (a carousel): each slide is uploaded unpublished, then one Page post carries
+   * them all. Unpublished uploads show nowhere, so a failure before the post may be retried safely.
+   */
+  private async publishFacebookPhotos({ target, credentials, caption, carouselUrls }: PublishRequest): Promise<PublishResult> {
+    const token = credentials.accessToken
+    const photoIds: string[] = []
+    for (const url of carouselUrls!) {
+      const res = await this.graph<{ id?: string }>(`${target.externalId}/photos`, token, { method: 'POST', params: { url, published: 'false' } })
+      if (!res.ok || !res.data?.id) this.fail(res.data, res.status, { allowRetry: true })
+      photoIds.push(res.data!.id!)
+    }
+    const params: Record<string, string> = { message: caption }
+    photoIds.forEach((photoId, i) => {
+      params[`attached_media[${i}]`] = JSON.stringify({ media_fbid: photoId })
+    })
+    const post = await this.graph<{ id?: string }>(`${target.externalId}/feed`, token, { method: 'POST', params })
+    if (!post.ok || !post.data?.id) this.fail(post.data, post.status, { allowRetry: mapGraphError(graphError(post.data), post.status).code === 'RATE_LIMITED' })
+    const postId = post.data!.id!
+    return { ok: true, externalId: postId, externalUrl: `https://www.facebook.com/${postId}`, metadata: { format: 'carousel', photos: photoIds.length } }
+  }
+
+  /**
+   * Instagram carousel: one container per slide (is_carousel_item), a CAROUSEL container with the slides in order
+   * and the caption, then media_publish. The carousel container is kept as providerRef, so a retry checks it first
+   * and never publishes the same carousel twice.
+   */
+  private async publishInstagramCarousel({ target, credentials, caption, carouselUrls, previousRef }: PublishRequest): Promise<PublishResult> {
+    const token = credentials.accessToken
+    let containerId: string | null = null
+    if (previousRef) {
+      const status = await this.containerStatus(previousRef, token)
+      if (status === 'PUBLISHED') {
+        return { ok: true, externalId: previousRef, externalUrl: null, providerRef: previousRef, metadata: { format: 'carousel', note: 'published by an earlier attempt' } }
+      }
+      if (status === 'FINISHED' || status === 'IN_PROGRESS') containerId = previousRef
+    }
+
+    if (!containerId) {
+      // Creating containers publishes nothing, so temporary errors may be retried.
+      const children: string[] = []
+      for (const url of carouselUrls!) {
+        const child = await this.graph<{ id?: string }>(`${target.externalId}/media`, token, { method: 'POST', params: { image_url: url, is_carousel_item: 'true' } })
+        if (!child.ok || !child.data?.id) this.fail(child.data, child.status, { allowRetry: true })
+        children.push(child.data!.id!)
+      }
+      const created = await this.graph<{ id?: string }>(`${target.externalId}/media`, token, {
+        method: 'POST',
+        params: { media_type: 'CAROUSEL', children: children.join(','), caption },
+      })
+      if (!created.ok || !created.data?.id) this.fail(created.data, created.status, { allowRetry: true })
+      containerId = created.data!.id!
+    }
+
+    // Pictures are usually ready at once; wait a little, then let the scheduler try again with the same container.
+    let status: string | null = null
+    for (let i = 0; i < 5; i++) {
+      status = await this.containerStatus(containerId, token)
+      if (status === 'FINISHED' || status === null) break
+      if (status === 'ERROR' || status === 'EXPIRED') throw new PublishingProviderError('INVALID_MEDIA', `Instagram could not process the carousel (${status})`)
+      await new Promise((r) => setTimeout(r, 2000))
+    }
+    if (status === 'IN_PROGRESS') {
+      return { ok: false, code: 'PROVIDER_ERROR', message: 'Instagram is still processing the carousel; trying again shortly', retryInSeconds: 60, providerRef: containerId }
+    }
+
+    let published
+    try {
+      published = await this.graph<{ id?: string }>(`${target.externalId}/media_publish`, token, { method: 'POST', params: { creation_id: containerId } })
+    } catch (error) {
+      if (error instanceof HttpTimeoutError) {
+        return { ok: false, code: 'UNKNOWN_ERROR', message: 'Timed out publishing on Instagram. Check the account before retrying.', providerRef: containerId, retryInSeconds: null }
+      }
+      throw error
+    }
+    if (!published.ok || !published.data?.id) {
+      const mapped = mapGraphError(graphError(published.data), published.status)
+      return { ok: false, ...mapped, providerRef: containerId }
+    }
+    const mediaId = published.data.id
+    const link = await this.graph<{ permalink?: string }>(mediaId, token, { params: { fields: 'permalink' } }).catch(() => null)
+    return { ok: true, externalId: mediaId, externalUrl: link?.data?.permalink ?? null, providerRef: containerId, metadata: { format: 'carousel', slides: carouselUrls!.length } }
+  }
+
+  private async publishInstagram(request: PublishRequest): Promise<PublishResult> {
+    if (request.carouselUrls && request.carouselUrls.length > 1 && request.mediaKind !== 'video') return this.publishInstagramCarousel(request)
+    const { target, credentials, caption, mediaUrl, mediaKind, previousRef } = request
     const token = credentials.accessToken
     if (!mediaUrl) throw new PublishingProviderError('INVALID_MEDIA', 'Instagram posts need a picture')
     const video = mediaKind === 'video'

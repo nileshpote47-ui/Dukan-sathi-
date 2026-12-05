@@ -128,6 +128,18 @@ export class MockConnector implements Connector {
 
     if (request.target.channel === 'YOUTUBE' && !video) return { ok: false, code: 'INVALID_MEDIA', message: 'YouTube needs the reel video' }
 
+    // Carousel (Instagram / Facebook): every slide is fetched like the platform would; each must be a JPEG.
+    const slides = request.carouselUrls ?? []
+    if (slides.length > 1 && (request.target.channel === 'INSTAGRAM' || request.target.channel === 'FACEBOOK')) {
+      for (const url of slides) {
+        const res = await fetch(url, { cache: 'no-store' }).catch(() => null)
+        const bytes = res?.ok ? new Uint8Array(await res.arrayBuffer()) : null
+        if (!bytes || !(bytes[0] === 0xff && bytes[1] === 0xd8)) return { ok: false, code: 'INVALID_MEDIA', message: 'Mock: a carousel slide could not be fetched as JPEG' }
+      }
+      const postId = id('mock_carousel')
+      return { ok: true, externalId: postId, externalUrl: `https://example.com/mock/${request.target.channel.toLowerCase()}/carousel/${postId}`, metadata: { format: 'carousel', slides: slides.length } }
+    }
+
     const postId = id(video ? 'mock_reel' : 'mock_post')
     return {
       ok: true,

@@ -30,7 +30,7 @@ export class SarvamVoiceProvider implements VoiceProvider {
           text: request.text,
           language_code: request.languageCode,
           speaker: request.speaker,
-          model: this.model,
+          model: request.model ?? this.model,
           output_audio_codec: 'mp3',
           // Reads numbers, prices and dates naturally in the chosen language.
           enable_preprocessing: true,

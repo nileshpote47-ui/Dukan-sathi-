@@ -34,11 +34,18 @@ interface BeginResult {
     business?: { website: string | null; phone: string | null }
     language?: string
     media_kind?: 'video'
+    carousel?: unknown
   }
   previous_ref?: string | null
 }
 
 const REFRESH_MARGIN_MS = 2 * 60 * 1000
+
+/** Slide links of a carousel job (2–10 https links), or undefined for every other job. */
+function carouselUrls(value: unknown): string[] | undefined {
+  if (!Array.isArray(value) || value.length < 2 || value.length > 10) return undefined
+  return value.every((url) => typeof url === 'string' && url.startsWith('https://')) ? (value as string[]) : undefined
+}
 
 export async function runPublishingJob(jobId: string): Promise<RunOutcome> {
   const secret = serverSecret()
@@ -154,6 +161,7 @@ export async function runPublishingJob(jobId: string): Promise<RunOutcome> {
       caption: job.caption,
       mediaUrl: begin.media_url ?? null,
       mediaKind: payload.media_kind === 'video' && begin.media_url ? 'video' : 'image',
+      carouselUrls: carouselUrls(payload.carousel),
       previousRef: begin.previous_ref ?? null,
       whatsapp,
       business: payload.business,

@@ -2,11 +2,11 @@
 
 import { Check, Images, ImageOff, ImagePlus, Sparkles } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { generatePicture, uploadPicture } from '@/app/dashboard/media/actions'
+import { generatePicture } from '@/app/dashboard/media/actions'
 import { Button } from '@/components/ui/button'
 import { ActionError } from '@/components/billing/action-error'
 import type { AspectRatio } from '@/lib/config/media'
-import { resizeForUpload } from '@/lib/media/browser-image'
+import { uploadPhotos } from '@/lib/media/upload-photos'
 import type { MessageKey } from '@/lib/i18n'
 import { useI18n } from '@/lib/i18n/provider'
 import { cn } from '@/lib/utils/cn'
@@ -35,8 +35,8 @@ interface PicturePickerProps {
 }
 
 /**
- * Choose a picture: none, one of the owner's pictures, a new upload, or (when configured)
- * one AI picture. Uploads and generation happen only on button press; a ref guard stops
+ * Choose a picture: none, one of the owner's pictures, new uploads (several at once: all are
+ * added, the first is chosen), or (when configured) one AI picture. Uploads and generation happen only on button press; a ref guard stops
  * double submissions while a request is running.
  */
 export function PicturePicker({ contentId, pictures, selectedId, onSelect, onAdded, aiAvailable, generate, disabled, stock }: PicturePickerProps) {
@@ -46,6 +46,7 @@ export function PicturePicker({ contentId, pictures, selectedId, onSelect, onAdd
   const [busy, setBusy] = useState<'upload' | 'generate' | null>(null)
   const [error, setError] = useState<MessageKey | null>(null)
   const [stockOpen, setStockOpen] = useState(false)
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
 
   async function run(kind: 'upload' | 'generate', task: () => Promise<Picture | null>) {
     if (busyRef.current) return
@@ -64,27 +65,22 @@ export function PicturePicker({ contentId, pictures, selectedId, onSelect, onAdd
     }
   }
 
-  function onFile(file: File | undefined) {
-    if (!file) return
-    void run('upload', async () => {
-      let blob: Blob
-      try {
-        blob = await resizeForUpload(file)
-      } catch {
-        setError('media.error.notImage')
-        return null
-      }
-      const form = new FormData()
-      form.set('file', blob, 'photo.jpg')
-      form.set('content_id', contentId)
-      const result = await uploadPicture(form)
-      if (!result.ok || !result.data) {
-        setError(result.ok ? 'errors.saveFailed' : result.error)
-        return null
-      }
-      return { id: result.data.id, url: result.data.url, ai: false }
-    })
+  function onFiles(files: FileList | null) {
+    const chosen = Array.from(files ?? [])
     if (fileRef.current) fileRef.current.value = ''
+    if (!chosen.length) return
+    void run('upload', async () => {
+      try {
+        const result = await uploadPhotos(chosen, { contentId, onProgress: (done, total) => setProgress({ done, total }) })
+        if (result.firstError) setError(result.firstError)
+        const added = result.uploaded.map((photo) => ({ id: photo.id, url: photo.url, ai: false }))
+        // Parents put new pictures first: add the last one first so the chosen order is kept.
+        for (const picture of added.slice(1).reverse()) onAdded?.(picture)
+        return added[0] ?? null
+      } finally {
+        setProgress(null)
+      }
+    })
   }
 
   function onGenerate() {
@@ -147,15 +143,20 @@ export function PicturePicker({ contentId, pictures, selectedId, onSelect, onAdd
           ref={fileRef}
           type="file"
           accept="image/jpeg,image/png,image/webp"
+          multiple
           className="sr-only"
           id={`upload-${generate.purpose}`}
           aria-label={t('media.picture.upload')}
-          onChange={(e) => onFile(e.target.files?.[0])}
+          onChange={(e) => onFiles(e.target.files)}
           disabled={locked}
         />
         <Button type="button" variant="secondary" size="sm" onClick={() => fileRef.current?.click()} loading={busy === 'upload'} disabled={locked}>
           <ImagePlus aria-hidden className="size-4" />
-          {busy === 'upload' ? t('media.picture.uploading') : t('media.picture.upload')}
+          {busy === 'upload'
+            ? progress && progress.total > 1
+              ? t('media.picture.uploadingCount', { n: progress.done, total: progress.total })
+              : t('media.picture.uploading')
+            : t('media.picture.upload')}
         </Button>
         {stock?.available && (
           <Button type="button" variant="secondary" size="sm" onClick={() => setStockOpen((o) => !o)} aria-expanded={stockOpen} disabled={locked}>

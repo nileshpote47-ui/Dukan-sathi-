@@ -59,6 +59,8 @@ export const MEDIA_MAX_BYTES = 3_500_000
 /** Largest side of a stored picture. Photos are resized in the browser before upload. */
 export const MEDIA_MAX_DIMENSION = 4096
 export const UPLOAD_RESIZE_TO = 1600
+/** Photos chosen at once (each is resized and uploaded one after another). */
+export const UPLOAD_BATCH_MAX = 10
 /** Private files are shown through short-lived signed links. */
 export const SIGNED_URL_TTL_SECONDS = 60 * 60
 export const MEDIA_PAGE_SIZE = 24
@@ -95,6 +97,16 @@ export const ASPECT_RATIOS = {
 } as const
 export type AspectRatio = keyof typeof ASPECT_RATIOS
 export const ASPECT_RATIO_KEYS = Object.keys(ASPECT_RATIOS) as AspectRatio[]
+
+/**
+ * Carousels (owner's request, 2026-12-04): 2–10 slides of one size. Instagram shows every slide at the first slide's
+ * ratio, so the whole carousel is portrait 4:5 (most screen space in the feed) or square 1:1.
+ */
+export const CAROUSEL_SLIDES = { min: 2, max: 10 } as const
+export const CAROUSEL_ASPECT_RATIOS = ['4:5', '1:1'] as const satisfies readonly AspectRatio[]
+export type CarouselAspectRatio = (typeof CAROUSEL_ASPECT_RATIOS)[number]
+/** media_assets.metadata.kind of a rendered carousel slide (a POSTER asset of the carousel's content). */
+export const CAROUSEL_SLIDE_KIND = 'carousel_slide'
 export const DEFAULT_ASPECT_RATIO: AspectRatio = '4:5'
 export const ASPECT_RATIO_LABELS: Record<AspectRatio, MessageKey> = {
   '1:1': 'media.ratio.square',

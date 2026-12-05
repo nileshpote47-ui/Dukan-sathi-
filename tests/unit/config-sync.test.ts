@@ -58,7 +58,12 @@ describe('config matches the database', () => {
   })
 
   it('content types, statuses and content language', () => {
-    expect(checkValues('content_type')).toEqual([...CONTENT_TYPES])
+    // Content types: the workflow migration's column checks, replaced by named constraints when CAROUSEL was added.
+    for (const name of ['content_items_content_type_check', 'content_templates_content_type_check']) {
+      const latest = [...allMigrations.matchAll(new RegExp(`${name}\\s+check \\(content_type in \\(([^)]*)\\)\\)`, 'g'))].at(-1)
+      expect(latest, name).toBeDefined()
+      expect([...latest![1].matchAll(/'([^']+)'/g)].map((m) => m[1])).toEqual([...CONTENT_TYPES])
+    }
     expect(checkValues('status', 'content_workflow')).toEqual([...CONTENT_STATUSES])
     expect(checkValues('language')).toEqual([...LANGUAGE_CODES])
     expect(checkValues('content_language')).toEqual([...LANGUAGE_CODES])

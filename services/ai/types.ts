@@ -43,7 +43,7 @@ export interface ContentRequest {
 }
 
 /** Fields of the normalized AI output. Which ones apply depends on the content type. */
-export const OUTPUT_FIELDS = ['headline', 'primary_text', 'short_text', 'call_to_action', 'hashtags', 'reel_hook', 'reel_script'] as const
+export const OUTPUT_FIELDS = ['headline', 'primary_text', 'short_text', 'call_to_action', 'hashtags', 'reel_hook', 'reel_script', 'slide_points'] as const
 export type OutputField = (typeof OUTPUT_FIELDS)[number]
 
 /** The app's own normalized response — never a provider's raw object. */
@@ -55,6 +55,8 @@ export interface AIContentResponse {
   hashtags?: string[]
   reel_hook?: string
   reel_script?: string
+  /** Carousel: one short line per slide (newline-separated), facts only. */
+  slide_points?: string
 }
 
 /** How to generate: language, tone, optional owner instructions, and the previous version when regenerating. */

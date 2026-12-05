@@ -58,6 +58,11 @@ export interface PublishRequest {
   mediaUrl: string | null
   /** 'video' = mediaUrl is the reel video: published as an Instagram/Facebook Reel or a YouTube Short. */
   mediaKind?: 'image' | 'video'
+  /**
+   * Carousel: public (signed) URLs of every slide's JPEG in order (the first is mediaUrl). Instagram publishes a
+   * carousel and Facebook one post with all photos; other channels use mediaUrl (the cover) only.
+   */
+  carouselUrls?: string[]
   /** Provider reference from an earlier attempt (e.g. Instagram container id) for a safe retry. */
   previousRef: string | null
   whatsapp?: { template: WhatsAppTemplateParams; recipients: WhatsAppRecipient[] }

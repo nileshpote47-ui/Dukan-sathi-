@@ -252,6 +252,14 @@ test('reel voiceover: the saved voiceover lines become an MP3 that plays with th
   await expect(page.getByText('Storyboard saved.')).toBeVisible()
   await page.reload()
 
+  // Native Hindi voices (the reel is in Hindi), female and male, each with a free sample.
+  await expect(page.getByRole('radiogroup', { name: 'Female voices' }).getByRole('radio', { name: /^Ritu/ })).toHaveAttribute('aria-checked', 'true')
+  await expect(page.getByRole('radiogroup', { name: 'Male voices' }).getByRole('radio')).toHaveCount(5)
+  await expect(page.getByRole('button', { name: 'Play sample: Sunny' })).toBeVisible()
+  const sample = await page.request.get('/voices/hi-sunny.mp3')
+  expect(sample.status()).toBe(200)
+  expect(sample.headers()['content-type']).toContain('audio/mpeg')
+
   const make = page.getByRole('button', { name: 'Make voiceover' })
   await expect(page.getByText(/Uses 1 voiceover/)).toBeVisible()
   await make.click()
@@ -260,16 +268,16 @@ test('reel voiceover: the saved voiceover lines become an MP3 that plays with th
 
   const { client } = await apiClientFor(users.a)
   const first = (await client.from('content_items').select('voiceover').eq('id', ids.reel).single()).data!.voiceover as { path: string; voice: string; language: string }
-  expect(first).toMatchObject({ voice: 'female' })
+  expect(first).toMatchObject({ voice: 'hi-ritu' })
   expect(first.path).toMatch(new RegExp(`/voiceovers/${ids.reel}/[0-9a-f-]+\\.mp3$`))
   expect((await client.storage.from('business-media').download(first.path)).error).toBeNull()
 
-  // A new version with the male voice replaces the file (the old one is removed).
-  await page.getByRole('button', { name: 'Male voice', exact: true }).click()
+  // A new version with a male voice replaces the file (the old one is removed).
+  await page.getByRole('radio', { name: /^Amit/ }).click()
   await page.getByRole('button', { name: 'Make a new voiceover' }).click()
   await expect.poll(async () => ((await client.from('content_items').select('voiceover').eq('id', ids.reel).single()).data!.voiceover as { path: string }).path, { timeout: 30_000 }).not.toBe(first.path)
   const second = (await client.from('content_items').select('voiceover').eq('id', ids.reel).single()).data!.voiceover as { path: string; voice: string }
-  expect(second.voice).toBe('male')
+  expect(second.voice).toBe('hi-amit')
   // Only the new file is left in the reel's voiceover folder (downloads can be served from cache, so list instead).
   const folder = first.path.slice(0, first.path.lastIndexOf('/'))
   await expect

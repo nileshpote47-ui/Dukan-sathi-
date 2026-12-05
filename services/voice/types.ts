@@ -10,6 +10,8 @@ export interface SpeechRequest {
   languageCode: string
   /** Provider speaker id, from lib/config/voiceover.ts. */
   speaker: string
+  /** Provider model for this speaker (each voice names its own); default: the provider's model. */
+  model?: string
 }
 
 export interface SpeechResponse {

@@ -13,7 +13,7 @@ import { saveStoryboardSchema, storyboardSchema } from '@/lib/validation/media'
 import { voiceoverRecordSchema, voiceoverRequestSchema } from '@/lib/validation/voiceover'
 import { AI_ERROR_MESSAGES } from '@/lib/ai/error-messages'
 import { DEFAULT_LANGUAGE, isLanguageCode } from '@/lib/config/languages'
-import { VOICEOVER_MAX_CHARS, VOICEOVER_MIN_CHARS } from '@/lib/config/voiceover'
+import { getVoice, voiceFitsLanguage, VOICEOVER_MAX_CHARS, VOICEOVER_MIN_CHARS } from '@/lib/config/voiceover'
 import { voiceoverText } from '@/lib/media/voiceover-text'
 import { saveVoiceover } from '@/lib/services/voiceover'
 import { AIError } from '@/services/ai/types'
@@ -99,6 +99,8 @@ export async function generateVoiceoverAction(input: unknown): Promise<ActionRes
   if (text.length < VOICEOVER_MIN_CHARS) return { ok: false, error: 'voiceover.error.noLines' }
   if (text.length > VOICEOVER_MAX_CHARS) return { ok: false, error: 'voiceover.error.tooLong' }
   const language = isLanguageCode(item.language) ? item.language : DEFAULT_LANGUAGE
+  const chosen = getVoice(voice)
+  if (!chosen || !voiceFitsLanguage(chosen, language)) return { ok: false, error: 'voiceover.error.voiceLanguage' }
   const previous = voiceoverRecordSchema.safeParse(item.voiceover ?? undefined)
 
   const result = await withUsage('voiceover', { type: 'content_item', id: item.id }, async (): Promise<ActionResult<{ createdAt: string }>> => {

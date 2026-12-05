@@ -1,4 +1,4 @@
-import { ArrowLeft, CalendarClock, CheckCircle2, Clapperboard, ImageIcon, Pencil, Send, Sparkles } from 'lucide-react'
+import { ArrowLeft, CalendarClock, CheckCircle2, Clapperboard, GalleryHorizontal, ImageIcon, Pencil, Send, Sparkles } from 'lucide-react'
 import { AICopyView } from '@/components/ai/ai-copy-view'
 import type { Metadata } from 'next'
 import Link from 'next/link'
@@ -14,10 +14,11 @@ import { requireOnboardedBusiness } from '@/lib/auth/dal'
 import { PUBLISHABLE_STATUSES, type ContentStatus } from '@/lib/config/content'
 import { isEditable } from '@/lib/content/status'
 import { getContentItem } from '@/lib/data/content'
-import { listMediaForContent } from '@/lib/data/media'
+import { getCarouselView, listMediaForContent } from '@/lib/data/media'
 import { listJobsForContent } from '@/lib/data/publishing'
 import { storyboardSchema } from '@/lib/validation/media'
 import { getTranslator } from '@/lib/i18n'
+import { cn } from '@/lib/utils/cn'
 import { formatDateTime, intlLocale } from '@/lib/utils/datetime'
 import type { ContentType } from '@/lib/config/content'
 import type { MessageKey } from '@/lib/i18n'
@@ -33,7 +34,11 @@ export default async function ContentDetailPage({ params, searchParams }: PagePr
   const [{ business, profile }, item] = await Promise.all([requireOnboardedBusiness(), getContentItem(id)])
   // Not found and "belongs to someone else" look the same: no information leaks.
   if (!item) notFound()
-  const [media, jobs] = await Promise.all([listMediaForContent(item.id), listJobsForContent(item.id, 5)])
+  const [media, jobs, carousel] = await Promise.all([
+    listMediaForContent(item.id),
+    listJobsForContent(item.id, 5),
+    item.content_type === 'CAROUSEL' ? getCarouselView(item.carousel) : null,
+  ])
   const storyboard = item.storyboard ? storyboardSchema.safeParse(item.storyboard) : null
 
   const t = getTranslator(profile?.preferred_language)
@@ -129,7 +134,7 @@ export default async function ContentDetailPage({ params, searchParams }: PagePr
         </Card>
         </div>
 
-        <div className="flex flex-col gap-4">
+        <div className="flex min-w-0 flex-col gap-4">
           <Card>
             <CardTitle className="text-base">{t('content.changeStatus')}</CardTitle>
             {item.scheduled_for && (
@@ -146,6 +151,12 @@ export default async function ContentDetailPage({ params, searchParams }: PagePr
             <CardTitle className="text-base">{t('media.forContent')}</CardTitle>
             <p className="mt-1 text-sm text-muted-foreground">{t('media.forContentHint')}</p>
             <div className="mt-3 flex flex-col gap-2">
+              {item.content_type === 'CAROUSEL' && (
+                <Link href={`/dashboard/content/${item.id}/carousel`} className={buttonVariants({ variant: carousel ? 'secondary' : 'primary', fullWidth: true })}>
+                  <GalleryHorizontal aria-hidden className="size-4" />
+                  {carousel ? t('carousel.open') : t('carousel.create')}
+                </Link>
+              )}
               <Link href={`/dashboard/content/${item.id}/poster`} className={buttonVariants({ variant: 'secondary', fullWidth: true })}>
                 <ImageIcon aria-hidden className="size-4" />
                 {t('media.createPoster')}
@@ -161,6 +172,28 @@ export default async function ContentDetailPage({ params, searchParams }: PagePr
               <p className="mt-2 text-sm text-muted-foreground">
                 {t('reel.summary', { scenes: storyboard.data.scenes.length, seconds: storyboard.data.total_duration })}
               </p>
+            )}
+            {carousel && (
+              <div id="carousel" className="mt-3 scroll-mt-20">
+                <p className="text-sm text-muted-foreground">{t('carousel.summary', { n: carousel.slides.length, ratio: carousel.aspectRatio })}</p>
+                <ol className="mt-2 flex snap-x gap-2 overflow-x-auto pb-2" aria-label={t('carousel.slides')}>
+                  {carousel.slides.map((slide, i) => (
+                    <li key={slide.id} className="w-28 shrink-0 snap-start">
+                      <Link
+                        href={`/dashboard/media/${slide.id}`}
+                        aria-label={t('carousel.slideN', { n: i + 1 })}
+                        className={cn('block overflow-hidden rounded-lg border bg-muted', carousel.aspectRatio === '4:5' ? 'aspect-[4/5]' : 'aspect-square')}
+                      >
+                        {slide.url && (
+                          // eslint-disable-next-line @next/next/no-img-element -- private signed URL, not optimisable
+                          <img src={slide.url} alt="" loading="lazy" className="size-full object-cover" />
+                        )}
+                      </Link>
+                      <span className="mt-0.5 block text-center text-xs font-medium">{i + 1}</span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
             )}
             {media.length > 0 && (
               <ul className="mt-3 grid grid-cols-3 gap-2" aria-label={t('media.forContent')}>
