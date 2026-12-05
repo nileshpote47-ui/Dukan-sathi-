@@ -108,7 +108,7 @@ describe('Sarvam provider', () => {
   it('refuses without a key and maps errors to safe codes', async () => {
     await expect(new SarvamVoiceProvider('bulbul:v3').synthesize({ text: 'x', languageCode: 'hi-IN', speaker: 'rahul' })).rejects.toMatchObject({ code: 'not_configured' })
     expect(sarvamError(403, '{"error":{"code":"invalid_api_key_error"}}').code).toBe('not_configured')
-    expect(sarvamError(402, '{"error":{"code":"insufficient_quota_error"}}').code).toBe('unavailable')
+    expect(sarvamError(402, '{"error":{"code":"insufficient_quota_error"}}').code).toBe('quota_exceeded')
     expect(sarvamError(429, '').code).toBe('rate_limited')
     expect(sarvamError(400, 'not json').code).toBe('invalid_request')
     expect(sarvamError(503, '').code).toBe('unavailable')

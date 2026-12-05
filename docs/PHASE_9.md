@@ -268,6 +268,29 @@ The owner asked that the voiceover picker recommend a voice that suits the conte
     - All lines rewritten in Marathi in a Hindi reel: the note, Marathi voices, Ishita and Nilesh recommended. The `mr-nilesh` voiceover is saved with language `mr` and replaces the old file.
 - **No database change.**
 
+## Carousel swipe, Marathi/Hindi photo search, AI limit message (owner's request, 2026-12-05)
+
+The owner sent screenshots of the carousel editor and the free photos for a shop and asked for four things.
+
+- **Swipe the slide on the picture** (`components/media/carousel-editor.tsx`).
+  - The Previous/Next buttons under the preview are removed. The preview follows the finger (pointer events, `touch-action: pan-y` so the page still scrolls up and down) and changes slide when it moves more than 60 px (or a fifth of its width). At the first and last slide it only gives a little. The new slide slides in (220 ms; none with reduced motion).
+  - The preview is a focusable `carousel` group named "Slide n of m"; the left/right arrow keys change slides. The dots are buttons ("Go to slide n", current one marked, an empty slide's dot in red). A line under the dots says to swipe.
+- **Add buttons under Save.** **Add slide** and **Add photos as slides** sit right under **Save carousel**. The list of all slides is folded into **All slides (n)**; open, it shows the strip to jump to a slide. Moving and removing a slide stay in the slide's own card.
+- **Free photos in Marathi and Hindi.**
+  - Pixabay understands only English. Pinterest was looked at: it has no API for using its pictures in other apps, and the pins are other people's pictures, so it cannot be used.
+  - A search in Devanagari is translated to English on the server before Pixabay is asked: `searchWordsInEnglish()` (`services/translate/service.ts`) → `getTranslateProvider()` (`services/translate/`, Sarvam Translate `mayura:v1`, the same `SARVAM_API_KEY` as voiceovers, ₹2 per 1,000 characters, so a few paise a search). Marathi or Hindi is told to Sarvam when `detectTextLanguage()` can tell, otherwise it detects it. Only the search words are sent. Results are cached 30 days; no retries; 10 s timeout. Only plain lowercase English words are kept (`cleanSearchWords()`).
+  - English searches are never sent anywhere. If translation is off or fails, the owner's own words are searched, as before.
+  - The grid says "Photos for “diwali lamps”…" so the owner sees what was searched. The search box invites Marathi/Hindi words.
+- **Broken pictures in the grid.** Pixabay's picture links expire after 24 hours, and a cached result can be older than that once while it refreshes. A cached result older than 20 hours (`STOCK_LINKS_MAX_AGE_MS`) is now searched again (cache key `stock-search-v3`). A picture that still fails to load falls back to Pixabay's small preview (`thumbUrl`), then is hidden.
+- **"Too many requests" on AI photos.**
+  - Vercel's logs showed Google refusing image generation with quota "limit: 0" on the key's free tier. Waiting does not help; it needs billing on the key's Google AI Studio project. AI video clips need the same.
+  - Such a refusal is now its own error (`quota_exceeded`, Gemini "limit: 0", OpenAI `insufficient_quota`, Sarvam 402): "This AI feature is paused for now… Nothing was taken from your plan." Other 429s keep the "wait a minute" message. Credits are released as before.
+- **"मिळ_ते"**: the AI wrote a real `_` inside a Marathi word. `tidy()` now joins Devanagari letters split by `_` (hashtags are left alone). Already saved text is not changed.
+- **Tests.**
+  - Unit: `translate.test.ts` 10 (Sarvam request and errors, word cleaning, provider choice, only Devanagari translated, fallbacks, stock search with translated words, stale re-search, small previews, texts in 3 languages); `ai.test.ts` +2 (quota vs rate limit, `_` cleanup). 366 in all.
+  - E2E (mock providers, Free plan): `carousel.spec.ts` 3/3 (no arrow buttons, swipe at the edges and in the middle, arrow keys, dots, folded list, Add slide under Save); `media.spec.ts` 8/8 (search "दिवाळी दिवे" shows "Photos for “diwali lamps”", English search unchanged; expired links fall back or are hidden).
+- **No database change.** New server variable `TRANSLATE_PROVIDER` (unset = Sarvam when `SARVAM_API_KEY` is set; `mock` for tests, refused in production).
+
 ## Logo and app icon (owner's request, 2026-12-04)
 
 The owner sent two images: the horizontal logo (green rounded tile with an orange-awning shop, smile and spark; "Dukaan" green, "Sathi" orange) and a square app icon (the same tile with "DukaanSathi" inside). Originals: `docs/brand/source-logo-horizontal.png`, `docs/brand/source-app-icon.png`.

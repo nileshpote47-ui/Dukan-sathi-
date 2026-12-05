@@ -36,8 +36,11 @@ export function StockPhotoSearch({
   const inputId = useId()
   const busy = useRef(false)
   const [query, setQuery] = useState('')
-  const [last, setLast] = useState<{ q: string; page: number; total: number } | null>(null)
+  const [last, setLast] = useState<{ q: string; page: number; total: number; searchedFor?: string } | null>(null)
   const [photos, setPhotos] = useState<StockPhoto[]>([])
+  // Previews that did not load: first the provider's permanent small preview is tried, then the photo is hidden.
+  const [fallback, setFallback] = useState<ReadonlySet<string>>(new Set())
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set())
   const [saving, setSaving] = useState<string | null>(null)
   const [error, setError] = useState<MessageKey | null>(null)
   const [searching, startSearch] = useTransition()
@@ -48,7 +51,11 @@ export function StockPhotoSearch({
       const result = await searchStockPhotosAction({ query: q, page })
       if (!result.ok || !result.data) return setError(result.ok ? 'stock.error.unavailable' : result.error)
       setPhotos((prev) => (page === 1 ? result.data!.photos : [...prev, ...result.data!.photos]))
-      setLast({ q, page, total: result.data.total })
+      if (page === 1) {
+        setFallback(new Set())
+        setHidden(new Set())
+      }
+      setLast({ q, page, total: result.data.total, searchedFor: result.data.searchedFor })
     })
 
   const pick = async (photo: StockPhoto) => {
@@ -136,12 +143,14 @@ export function StockPhotoSearch({
 
       <ActionError messageKey={error} />
 
+      {last?.searchedFor && <p className="text-sm text-muted-foreground">{t('stock.searchedFor', { words: last.searchedFor })}</p>}
+
       {last && photos.length === 0 && !searching && <p className="text-sm text-muted-foreground">{t('stock.none')}</p>}
 
       {photos.length > 0 && (
         <>
           <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4" aria-label={t('stock.results')}>
-            {photos.map((photo) => (
+            {photos.filter((photo) => !hidden.has(photo.id)).map((photo) => (
               <li key={photo.id}>
                 <button
                   type="button"
@@ -152,7 +161,17 @@ export function StockPhotoSearch({
                 >
                   {/* Provider preview, shown only while searching (allowed by Pixabay); the chosen photo is copied to our storage. */}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={photo.previewUrl} alt="" loading="lazy" referrerPolicy="no-referrer" className="size-full object-cover" />
+                  <img
+                    src={fallback.has(photo.id) && photo.thumbUrl ? photo.thumbUrl : photo.previewUrl}
+                    alt=""
+                    loading="lazy"
+                    referrerPolicy="no-referrer"
+                    onError={() => {
+                      if (!fallback.has(photo.id) && photo.thumbUrl && photo.thumbUrl !== photo.previewUrl) setFallback((prev) => new Set(prev).add(photo.id))
+                      else setHidden((prev) => new Set(prev).add(photo.id))
+                    }}
+                    className="size-full object-cover"
+                  />
                   {saving === photo.id && (
                     <span className="absolute inset-0 flex items-center justify-center bg-black/40">
                       <Spinner className="size-6 text-white" />

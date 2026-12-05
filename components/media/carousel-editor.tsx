@@ -1,8 +1,8 @@
 'use client'
 
-import { ChevronLeft, ChevronRight, ImagePlus, Plus, Save, Trash2 } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, ImagePlus, Plus, Save, Trash2 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { discardCarouselSlides, saveCarousel, saveCarouselSlide } from '@/app/dashboard/content/[id]/carousel/actions'
 import { ActionError } from '@/components/billing/action-error'
 import { LIMIT_MESSAGES } from '@/lib/config/billing'
@@ -48,9 +48,13 @@ const newSlide = (shared: Pick<PosterTexts, SharedField>, imageId: string | null
 
 const isEmpty = (slide: CarouselSlideDraft) => !slide.texts.headline.trim() && !slide.texts.body.trim() && !slide.imageId
 
+/** A swipe must move the picture this far (px, or a fifth of its width if smaller) to change slides. */
+const SWIPE_MIN = 60
+
 /**
- * Carousel editor: slides (add, remove, reorder, text and picture per slide), one design and size for all, a live
- * preview of each slide and a strip of all slides. Saving renders every slide in the browser with the poster
+ * Carousel editor: slides (add, remove, reorder, text and picture per slide), one design and size for all, and a
+ * live preview the owner swipes like Instagram (owner's request, 2026-12-05: no arrow buttons; add buttons right
+ * under Save; the strip of all slides folded away). Saving renders every slide in the browser with the poster
  * drawing code, stores them one by one and then saves the carousel in order.
  */
 export function CarouselEditor({ contentId, templates, initial, pictures: initialPictures, aiAvailable, stock, exportsLeft }: CarouselEditorProps) {
@@ -67,6 +71,13 @@ export function CarouselEditor({ contentId, templates, initial, pictures: initia
   const [busy, setBusy] = useState<'save' | 'photos' | null>(null)
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
   const [error, setError] = useState<MessageKey | null>(null)
+  const [showAll, setShowAll] = useState(false)
+  // Swipe on the preview: the picture follows the finger (or mouse), then snaps to the next/previous slide.
+  const swipe = useRef<{ id: number; x: number; y: number; dx: number; horizontal: boolean | null } | null>(null)
+  const slideRef = useRef<HTMLDivElement>(null)
+  const [dragX, setDragX] = useState(0)
+  const [settling, setSettling] = useState(false)
+  const [enter, setEnter] = useState<{ from: 'left' | 'right'; at: number } | null>(null)
 
   const urls = useMemo(() => new Map(pictures.map((p) => [p.id, p.url])), [pictures])
   const current = slides[Math.min(active, slides.length - 1)]
@@ -75,6 +86,56 @@ export function CarouselEditor({ contentId, templates, initial, pictures: initia
   const full = slides.length >= CAROUSEL_SLIDES.max
   const locked = busy !== null
   const onImageError = useCallback(() => setError('media.error.pictureLoad'), [])
+
+  function goTo(to: number) {
+    if (to < 0 || to >= slides.length || to === index) return
+    setEnter({ from: to > index ? 'right' : 'left', at: to })
+    setActive(to)
+  }
+
+  // The new slide slides in from the side it came from (skipped when the phone asks for less motion).
+  useEffect(() => {
+    const node = slideRef.current
+    if (!enter || !node || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const offset = enter.from === 'right' ? '30%' : '-30%'
+    node.animate([{ transform: `translateX(${offset})`, opacity: 0.3 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'ease-out' })
+  }, [enter])
+
+  function onSwipeStart(e: ReactPointerEvent<HTMLDivElement>) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return
+    swipe.current = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, horizontal: null }
+    setSettling(false)
+  }
+
+  function onSwipeMove(e: ReactPointerEvent<HTMLDivElement>) {
+    const s = swipe.current
+    if (!s || s.id !== e.pointerId) return
+    const dx = e.clientX - s.x
+    const dy = e.clientY - s.y
+    // Decide once whether this is a sideways swipe or the page scrolling up/down.
+    if (s.horizontal === null && Math.hypot(dx, dy) > 8) {
+      s.horizontal = Math.abs(dx) > Math.abs(dy)
+      if (s.horizontal) e.currentTarget.setPointerCapture?.(e.pointerId)
+    }
+    if (!s.horizontal) return
+    s.dx = dx
+    const atEdge = (dx > 0 && index === 0) || (dx < 0 && index === slides.length - 1)
+    setDragX(atEdge ? dx / 4 : dx)
+  }
+
+  function onSwipeEnd(e: ReactPointerEvent<HTMLDivElement>, commit: boolean) {
+    const s = swipe.current
+    if (!s || s.id !== e.pointerId) return
+    swipe.current = null
+    const to = index + (s.dx < 0 ? 1 : -1)
+    if (commit && s.horizontal && Math.abs(s.dx) > Math.min(SWIPE_MIN, e.currentTarget.clientWidth / 5) && to >= 0 && to < slides.length) {
+      setDragX(0)
+      goTo(to)
+      return
+    }
+    setSettling(true)
+    setDragX(0)
+  }
 
   const updateSlide = (id: string, change: (slide: CarouselSlideDraft) => CarouselSlideDraft) =>
     setSlides((prev) => prev.map((slide) => (slide.id === id ? change(slide) : slide)))
@@ -87,6 +148,7 @@ export function CarouselEditor({ contentId, templates, initial, pictures: initia
   function addSlide() {
     if (full) return
     setSlides((prev) => [...prev.slice(0, index + 1), newSlide(shared), ...prev.slice(index + 1)])
+    setEnter({ from: 'right', at: index + 1 })
     setActive(index + 1)
   }
 
@@ -201,29 +263,57 @@ export function CarouselEditor({ contentId, templates, initial, pictures: initia
               <span className="font-semibold">{t('carousel.slideOf', { n: index + 1, total: slides.length })}</span>
               <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">{aspectRatio}</span>
             </div>
-            <div className={cn('mx-auto', aspectRatio === '4:5' ? 'max-w-[20rem]' : 'max-w-[22rem]')}>
-              <PosterCanvas
-                template={template}
-                aspectRatio={aspectRatio}
-                texts={current.texts}
-                imageUrl={imageUrlOf(current)}
-                label={t('carousel.previewLabel', { n: index + 1 })}
-                onImageError={onImageError}
-              />
-            </div>
-            <div className="mt-2 flex items-center justify-between gap-2">
-              <Button type="button" variant="ghost" size="sm" onClick={() => setActive(index - 1)} disabled={index === 0} aria-label={t('carousel.previous')}>
-                <ChevronLeft aria-hidden className="size-5" />
-              </Button>
-              <div className="flex gap-1" aria-hidden>
-                {slides.map((slide, i) => (
-                  <span key={slide.id} className={cn('size-2 rounded-full', i === index ? 'bg-primary' : 'bg-border')} />
-                ))}
+            <div className={cn('mx-auto overflow-hidden rounded-xl', aspectRatio === '4:5' ? 'max-w-[20rem]' : 'max-w-[22rem]')}>
+              <div
+                role="group"
+                aria-roledescription={t('carousel.roleDescription')}
+                aria-label={t('carousel.slideOf', { n: index + 1, total: slides.length })}
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'ArrowRight') goTo(index + 1)
+                  else if (e.key === 'ArrowLeft') goTo(index - 1)
+                  else return
+                  e.preventDefault()
+                }}
+                onPointerDown={onSwipeStart}
+                onPointerMove={onSwipeMove}
+                onPointerUp={(e) => onSwipeEnd(e, true)}
+                onPointerCancel={(e) => onSwipeEnd(e, false)}
+                onTransitionEnd={() => setSettling(false)}
+                style={{ transform: dragX ? `translateX(${dragX}px)` : undefined, touchAction: 'pan-y' }}
+                className={cn(
+                  'cursor-grab rounded-xl select-none focus-visible:outline-2 focus-visible:outline-ring active:cursor-grabbing',
+                  settling && 'transition-transform duration-200 ease-out',
+                )}
+              >
+                <div ref={slideRef}>
+                  <PosterCanvas
+                    template={template}
+                    aspectRatio={aspectRatio}
+                    texts={current.texts}
+                    imageUrl={imageUrlOf(current)}
+                    label={t('carousel.previewLabel', { n: index + 1 })}
+                    onImageError={onImageError}
+                    className="pointer-events-none"
+                  />
+                </div>
               </div>
-              <Button type="button" variant="ghost" size="sm" onClick={() => setActive(index + 1)} disabled={index === slides.length - 1} aria-label={t('carousel.next')}>
-                <ChevronRight aria-hidden className="size-5" />
-              </Button>
             </div>
+            <div role="group" aria-label={t('carousel.slides')} className="mt-2 flex flex-wrap justify-center">
+              {slides.map((slide, i) => (
+                <button
+                  key={slide.id}
+                  type="button"
+                  onClick={() => goTo(i)}
+                  aria-label={t('carousel.goTo', { n: i + 1 })}
+                  aria-current={i === index ? 'true' : undefined}
+                  className="flex size-6 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-ring"
+                >
+                  <span className={cn('size-2 rounded-full', i === index ? 'bg-primary' : isEmpty(slide) ? 'bg-destructive' : 'bg-border')} />
+                </button>
+              ))}
+            </div>
+            <p className="text-center text-xs text-muted-foreground">{t('carousel.swipeHint')}</p>
           </Card>
 
           <div className="flex flex-col gap-2">
@@ -233,61 +323,74 @@ export function CarouselEditor({ contentId, templates, initial, pictures: initia
               {busy === 'save' && progress ? t('carousel.saving', { n: progress.done, total: progress.total }) : t('carousel.save')}
             </Button>
             <p className="text-center text-xs text-muted-foreground">{t('carousel.saveHint')}</p>
+            <div className="grid grid-cols-2 gap-2">
+              <Button type="button" variant="secondary" size="sm" onClick={addSlide} disabled={locked || full}>
+                <Plus aria-hidden className="size-4" />
+                {t('carousel.addSlide')}
+              </Button>
+              <input
+                ref={photosRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                multiple
+                className="sr-only"
+                aria-label={t('carousel.addPhotos')}
+                onChange={(e) => void addPhotos(e.target.files)}
+                disabled={locked || full}
+              />
+              <Button type="button" variant="secondary" size="sm" onClick={() => photosRef.current?.click()} loading={busy === 'photos'} disabled={locked || full}>
+                <ImagePlus aria-hidden className="size-4" />
+                {busy === 'photos' && progress ? t('media.picture.uploadingCount', { n: progress.done, total: progress.total }) : t('carousel.addPhotos')}
+              </Button>
+            </div>
+            {full && <p className="text-center text-xs text-muted-foreground">{t('carousel.fullHint', { max: CAROUSEL_SLIDES.max })}</p>}
+
+            {/* All slides at a glance: folded away by default (the preview above already shows each slide). */}
+            <div className="rounded-xl border bg-card">
+              <button
+                type="button"
+                onClick={() => setShowAll((open) => !open)}
+                aria-expanded={showAll}
+                className="flex min-h-11 w-full items-center justify-between gap-2 px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                {t('carousel.allSlides', { n: slides.length })}
+                <ChevronDown aria-hidden className={cn('size-4 transition-transform', showAll && 'rotate-180')} />
+              </button>
+              {showAll && (
+                <div className="px-3 pb-3">
+                  <p className="mb-2 text-xs text-muted-foreground">{t('carousel.slidesHint', { min: CAROUSEL_SLIDES.min, max: CAROUSEL_SLIDES.max })}</p>
+                  <ol className="flex snap-x gap-2 overflow-x-auto pb-2" aria-label={t('carousel.slides')}>
+                    {slides.map((slide, i) => (
+                      <li key={slide.id} className="w-20 shrink-0 snap-start">
+                        <button
+                          type="button"
+                          onClick={() => goTo(i)}
+                          aria-current={i === index ? 'true' : undefined}
+                          aria-label={t('carousel.slideN', { n: i + 1 })}
+                          className={cn('block w-full rounded-lg border-2 p-0.5', i === index ? 'border-primary' : 'border-transparent', isEmpty(slide) && 'border-dashed border-destructive')}
+                        >
+                          <PosterCanvas
+                            template={template}
+                            aspectRatio={aspectRatio}
+                            texts={slide.texts}
+                            imageUrl={imageUrlOf(slide)}
+                            scale={0.12}
+                            label={t('carousel.slideN', { n: i + 1 })}
+                            className="rounded-md shadow-none"
+                          />
+                          <span className="mt-0.5 block text-center text-xs font-medium">{i + 1}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>
 
       <div className="flex min-w-0 flex-col gap-4 lg:order-1">
-        <Card>
-          <CardTitle className="text-base">{t('carousel.slides')}</CardTitle>
-          <p className="mt-1 mb-3 text-sm text-muted-foreground">{t('carousel.slidesHint', { min: CAROUSEL_SLIDES.min, max: CAROUSEL_SLIDES.max })}</p>
-          <ol className="flex snap-x gap-2 overflow-x-auto pb-2" aria-label={t('carousel.slides')}>
-            {slides.map((slide, i) => (
-              <li key={slide.id} className="w-24 shrink-0 snap-start">
-                <button
-                  type="button"
-                  onClick={() => setActive(i)}
-                  aria-current={i === index ? 'true' : undefined}
-                  aria-label={t('carousel.slideN', { n: i + 1 })}
-                  className={cn('block w-full rounded-lg border-2 p-0.5', i === index ? 'border-primary' : 'border-transparent', isEmpty(slide) && 'border-dashed border-destructive')}
-                >
-                  <PosterCanvas
-                    template={template}
-                    aspectRatio={aspectRatio}
-                    texts={slide.texts}
-                    imageUrl={imageUrlOf(slide)}
-                    scale={0.12}
-                    label={t('carousel.slideN', { n: i + 1 })}
-                    className="rounded-md shadow-none"
-                  />
-                  <span className="mt-0.5 block text-center text-xs font-medium">{i + 1}</span>
-                </button>
-              </li>
-            ))}
-          </ol>
-          <div className="mt-2 flex flex-wrap gap-2">
-            <Button type="button" variant="secondary" size="sm" onClick={addSlide} disabled={locked || full}>
-              <Plus aria-hidden className="size-4" />
-              {t('carousel.addSlide')}
-            </Button>
-            <input
-              ref={photosRef}
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              multiple
-              className="sr-only"
-              aria-label={t('carousel.addPhotos')}
-              onChange={(e) => void addPhotos(e.target.files)}
-              disabled={locked || full}
-            />
-            <Button type="button" variant="secondary" size="sm" onClick={() => photosRef.current?.click()} loading={busy === 'photos'} disabled={locked || full}>
-              <ImagePlus aria-hidden className="size-4" />
-              {busy === 'photos' && progress ? t('media.picture.uploadingCount', { n: progress.done, total: progress.total }) : t('carousel.addPhotos')}
-            </Button>
-          </div>
-          {full && <p className="mt-2 text-xs text-muted-foreground">{t('carousel.fullHint', { max: CAROUSEL_SLIDES.max })}</p>}
-        </Card>
-
         <Card>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <CardTitle className="text-base">{t('carousel.slideN', { n: index + 1 })}</CardTitle>

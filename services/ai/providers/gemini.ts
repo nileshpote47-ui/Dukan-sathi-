@@ -103,7 +103,12 @@ export function toAIError(error: unknown): AIError {
   if (error instanceof AIError) return error
   if (error instanceof ApiError || (error && typeof error === 'object' && 'status' in error)) {
     const status = Number((error as { status: unknown }).status)
-    if (status === 429) return new AIError('rate_limited', 'Gemini rate limit or quota exceeded', { cause: error })
+    if (status === 429) {
+      // "limit: 0": the key's plan has no quota for this model at all (free tier) — billing must be enabled for the key.
+      const detail = error instanceof Error ? error.message : String((error as { message?: unknown }).message ?? '')
+      if (/limit:\s*0(?!\d)/.test(detail)) return new AIError('quota_exceeded', 'Gemini quota is 0 for this model on the key\'s plan (enable billing)', { cause: error })
+      return new AIError('rate_limited', 'Gemini rate limit or quota exceeded', { cause: error })
+    }
     if (status === 401 || status === 403) return new AIError('not_configured', 'Gemini rejected the API key', { cause: error })
     if (status === 404) return new AIError('not_configured', 'Gemini model not found (check AI_MODEL)', { cause: error })
     if (status === 400) return new AIError('invalid_request', 'Gemini rejected the request', { cause: error })

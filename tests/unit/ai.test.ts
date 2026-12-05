@@ -9,6 +9,7 @@ import { buildPrompt } from '@/services/ai/prompts'
 import { GeminiProvider, toAIError, type GeminiClient } from '@/services/ai/providers/gemini'
 import { MockProvider } from '@/services/ai/providers/mock'
 import { AIError, type AIContentRequest } from '@/services/ai/types'
+import { AI_ERROR_MESSAGES } from '@/lib/ai/error-messages'
 import type { Tables } from '@/types/database'
 
 const business = {
@@ -255,6 +256,27 @@ describe('Gemini provider (fake client — no real API call)', () => {
     await expect(empty.generateContent(request('POST'))).rejects.toMatchObject({ code: 'empty_response' })
     const malformed = new GeminiProvider('m', { client: fakeClient(async () => ({ text: 'Sure! Here is your post' })) })
     await expect(malformed.generateContent(request('POST'))).rejects.toMatchObject({ code: 'invalid_response' })
+  })
+
+  it('tells a quota of 0 (no billing on the key) apart from a short rate limit', () => {
+    const free = '{"error":{"code":429,"message":"You exceeded your current quota, please check your plan and billing details. * Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 0, model: gemini-3.1-flash-image"}}'
+    expect(toAIError(Object.assign(new Error(free), { status: 429 })).code).toBe('quota_exceeded')
+    expect(toAIError({ status: 429, message: free }).code).toBe('quota_exceeded')
+    expect(toAIError(Object.assign(new Error('Quota exceeded, limit: 10, model: gemini-flash. Please retry in 30s.'), { status: 429 })).code).toBe('rate_limited')
+    expect(AI_ERROR_MESSAGES.quota_exceeded).toBe('ai.error.quota')
+  })
+
+  it('removes a stray underscore inside Marathi/Hindi words, but keeps hashtags and English', () => {
+    const out = normalizeAIOutput('CAROUSEL', {
+      headline: 'ग्राहक आमच्यावर का_ विश्वास ठेवतात?',
+      slides: ['चांगली गुणवत्ता मिळ_ते', 'योग्य दर दिले जा__तात'],
+      caption: 'आमचे #दिवाळी_ऑफर पहा. Use file_name here.',
+      call_to_action: 'आजच भेट द्या',
+      hashtags: ['#दिवाळी_ऑफर'],
+    })
+    expect(out.slide_points).toBe('चांगली गुणवत्ता मिळते\nयोग्य दर दिले जातात')
+    expect(out.headline).toBe('ग्राहक आमच्यावर का_ विश्वास ठेवतात?')
+    expect(out.primary_text).toBe('आमचे #दिवाळी_ऑफर पहा. Use file_name here.')
   })
 
   it('maps API errors to safe codes', async () => {

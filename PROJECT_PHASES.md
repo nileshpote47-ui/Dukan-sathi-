@@ -159,6 +159,14 @@ Never mark a future phase complete. Never repeat a completed phase.
 - The same language is used to check the chosen voice and to make the voiceover, so a Hindi voice never reads Marathi lines (and the other way round). The browser still sends only the item and the voice
 - Tests: unit 354 (`voiceover.test.ts` +5: Marathi/Hindi/English lines, nukta spellings, mixed lines, fallback, recommended voices); E2E `media.spec.ts` 7/7 (Hindi lines → Hindi voices recommended; all lines rewritten in Marathi in a Hindi reel → Marathi voices, `mr-nilesh` voiceover saved with language `mr`). No database change. See `docs/PHASE_9.md`
 
+### Carousel swipe, Marathi/Hindi photo search, AI limit message (completed 2026-12-05)
+- Owner's request. **Carousel editor**: the arrow buttons under the preview are gone; the owner swipes the picture left or right (keyboard arrows and the dots work too). **Add slide** and **Add photos as slides** sit right under **Save carousel**; the slide list is folded into **All slides (n)**
+- **Free photos in Marathi/Hindi**: Pixabay only understands English, so Devanagari search words are translated to English on the server (Sarvam Translate, `searchWordsInEnglish()`, about 4 paise a search, cached 30 days) and the grid says which words were used. English searches are not sent anywhere. If translation fails the owner's own words are searched. Pinterest has no API for re-using its pictures (they belong to other people), so it was not used
+- **Broken photos in the grid**: Pixabay picture links expire after 24 hours; an old cached result is now searched again, and a picture that still fails falls back to Pixabay's small preview or is hidden
+- **"Too many requests" on AI photos** was really Google's limit 0 for image generation on the key's free tier (waiting does not help). Such errors now say the AI service limit is used up and nothing was taken from the plan. Fix: billing on the key's Google AI Studio project (also needed for AI video)
+- AI copy with a stray `_` inside a Marathi/Hindi word ("मिळ_ते") is cleaned when it is generated
+- Tests: unit 366 (`translate.test.ts` 10, `ai.test.ts` +2); E2E `carousel.spec.ts` 3/3 (swipe, keys, folded list, buttons under Save) and `media.spec.ts` 8/8 (Marathi search, expired links). No database change. See `docs/PHASE_9.md`
+
 ### Logo and app icon (completed 2026-12-04)
 - The owner's logo in every page header (dark-mode copy with light letters), the shop tile as the browser-tab icon, the square app icon for the phone home screen (`apple-icon`, `manifest.webmanifest`) and the Meta/Google app icon (`docs/brand/`), and a link-preview image for WhatsApp/Facebook
 - Tests: E2E hardening 7/7 (icons, manifest, preview image, header logo), unit 320. See `docs/PHASE_9.md`

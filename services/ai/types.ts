@@ -93,6 +93,8 @@ export type AIErrorCode =
   | 'timeout'
   | 'unavailable'
   | 'rate_limited'
+  /** The provider account has no quota left for this model (e.g. a free plan with limit 0, or no credits): waiting a minute will not help. */
+  | 'quota_exceeded'
   | 'blocked'
   | 'invalid_response'
   | 'empty_response'

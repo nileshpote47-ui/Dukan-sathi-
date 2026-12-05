@@ -5,7 +5,7 @@ Playwright tests in `foundation.spec.ts` (Phase 1), `content.spec.ts` (Phase 2),
 ## Run
 
 ```bash
-npm run build && AI_PROVIDER=mock MEDIA_PROVIDER=mock BILLING_PROVIDER=mock BILLING_MOCK_WEBHOOK_SECRET=<random> npm start   # mock providers
+npm run build && AI_PROVIDER=mock MEDIA_PROVIDER=mock STOCK_PROVIDER=mock TRANSLATE_PROVIDER=mock BILLING_PROVIDER=mock BILLING_MOCK_WEBHOOK_SECRET=<random> npm start   # mock providers
 E2E_USER_A_EMAIL=... E2E_USER_A_PASSWORD=... \
 E2E_USER_B_EMAIL=... E2E_USER_B_PASSWORD=... \
 npm run test:e2e -- --trace off

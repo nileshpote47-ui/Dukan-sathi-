@@ -5,8 +5,10 @@
 export interface StockPhoto {
   /** Provider's photo id (digits). */
   id: string
-  /** Small preview for the search grid (temporary display only, as the provider allows). */
+  /** Preview for the search grid (temporary display only, as the provider allows; the link can expire). */
   previewUrl: string
+  /** Smaller preview on the provider's permanent image host: shown when `previewUrl` no longer loads. */
+  thumbUrl?: string
   width: number
   height: number
   /** Photographer name, shown with the photo. */
@@ -20,6 +22,8 @@ export interface StockPhoto {
 export interface StockSearchResult {
   photos: StockPhoto[]
   total: number
+  /** The English words actually searched, when the owner typed Marathi or Hindi (translated on the server). */
+  searchedFor?: string
 }
 
 export interface StockProvider {

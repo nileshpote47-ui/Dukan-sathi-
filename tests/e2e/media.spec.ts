@@ -326,8 +326,19 @@ test('free stock photo: search, tap, saved as the owner\'s own picture with the 
   await page.goto(`/dashboard/content/${ids.offer}/poster`)
   await page.getByRole('button', { name: 'Free photos' }).click()
   await expect(page.getByText('Free photos from')).toBeVisible()
-  await page.getByRole('group', { name: 'Suggestions for your shop' }).getByRole('button').first().click()
   const results = page.getByRole('list', { name: 'Free photos' }).getByRole('button')
+
+  // Marathi words are translated to English on the server (the free photo library understands only English).
+  await page.getByRole('searchbox').fill('दिवाळी दिवे')
+  await page.getByRole('search').getByRole('button', { name: 'Search' }).click()
+  await expect(page.getByText('Photos for “diwali lamps”. Free photos are searched in English, so your words were translated.')).toBeVisible()
+  await expect(results).toHaveCount(6)
+  // English words are searched as they are.
+  await page.getByRole('searchbox').fill('saree')
+  await page.getByRole('search').getByRole('button', { name: 'Search' }).click()
+  await expect(page.getByText(/^Photos for “/)).toHaveCount(0)
+
+  await page.getByRole('group', { name: 'Suggestions for your shop' }).getByRole('button').first().click()
   await expect(results).toHaveCount(6)
   await page.getByRole('button', { name: 'More photos' }).click()
   await expect(results).toHaveCount(12)
@@ -346,6 +357,20 @@ test('free stock photo: search, tap, saved as the owner\'s own picture with the 
   await expect(page.getByText('Free photo (Pixabay)')).toBeVisible()
   await expect(page.getByText('Mock Photographer · Pixabay')).toBeVisible()
   expect(errors).toEqual([])
+})
+
+test('free stock photo: a preview whose link expired falls back to the small preview, or is hidden (mock provider)', async ({ page }) => {
+  await login(page, users.a)
+  await page.goto(`/dashboard/content/${ids.offer}/poster`)
+  await page.getByRole('button', { name: 'Free photos' }).click()
+  await page.getByRole('searchbox').fill('expired links')
+  await page.getByRole('search').getByRole('button', { name: 'Search' }).click()
+  // Six results: two show their small preview instead, one has no working preview and is not shown.
+  const results = page.getByRole('list', { name: 'Free photos' }).getByRole('button')
+  await expect(results).toHaveCount(5)
+  for (let i = 0; i < 5; i++) {
+    await expect.poll(() => results.nth(i).locator('img').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true)
+  }
 })
 
 test('safe failures: provider error is never READY, wrong files are refused', async ({ page }) => {

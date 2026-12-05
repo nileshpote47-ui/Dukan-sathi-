@@ -59,17 +59,17 @@ export class SarvamVoiceProvider implements VoiceProvider {
 }
 
 /** Maps a Sarvam HTTP error to a safe code. Only the provider's error code is kept for logs. */
-export function sarvamError(status: number, body: string): AIError {
+export function sarvamError(status: number, body: string, what: 'speech' | 'translate' = 'speech'): AIError {
   let code = ''
   try {
     code = (JSON.parse(body) as { error?: { code?: string } }).error?.code ?? ''
   } catch {
     // Non-JSON error body: keep only the status.
   }
-  const reason = `Sarvam speech error ${status}${code ? ` (${code.slice(0, 60)})` : ''}`
+  const reason = `Sarvam ${what} error ${status}${code ? ` (${code.slice(0, 60)})` : ''}`
   if (status === 401 || status === 403) return new AIError('not_configured', reason)
   // 402: credits used up on the Sarvam account — the owner of the app must top up.
-  if (status === 402) return new AIError('unavailable', reason)
+  if (status === 402) return new AIError('quota_exceeded', reason)
   if (status === 429) return new AIError('rate_limited', reason)
   if (status === 400 || status === 404 || status === 422) return new AIError('invalid_request', reason)
   if (status === 408 || status === 504) return new AIError('timeout', reason)

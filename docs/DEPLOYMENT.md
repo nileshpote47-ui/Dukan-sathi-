@@ -38,6 +38,7 @@ All are documented in `.env.example` (placeholders only). Real values live in `.
 | `DIRECT_POSTER_PROVIDER`, `DIRECT_POSTER_MODEL` | server | unset | Defaults: `openai` when the key is set, `gpt-image-2.6-sunburst` |
 | `SARVAM_API_KEY` | server secret | set (Production + Preview) | Reel voiceovers (Sarvam Bulbul v3, ~₹3 per 1,000 characters); top up credits at sarvam.ai — when credits run out voiceovers fail safely and are not charged |
 | `VOICE_PROVIDER`, `VOICE_MODEL` | server | unset | Defaults: `sarvam` when the key is set, `bulbul:v3`; `mock` only for tests |
+| `TRANSLATE_PROVIDER` | server | unset | Marathi/Hindi free-photo search words → English (Sarvam Translate, same key, ₹2 per 1,000 characters, cached 30 days). Default `sarvam` when the key is set; `mock` only for tests |
 | `PIXABAY_API_KEY` | server secret | set (Production + Preview) | Free stock photos (Pixabay, 100 requests/minute for the whole app; searches cached 24 h) |
 | `STOCK_PROVIDER` | server | unset | Default `pixabay` when the key is set; `mock` only for tests |
 | `VIDEO_PROVIDER`, `VIDEO_MODEL` | server | unset | Premium AI video clips (Google Veo, same `GEMINI_API_KEY`, ~₹35 per 8 s clip). Defaults: `veo` when the key is set; the Veo Lite model the key can use is found automatically (if the key lists none, `veo-3.1-lite-generate-preview` is tried and Google's reason is logged). **Veo needs the Gemini API paid tier** (billing on the key's Google project); `mock` only for tests |

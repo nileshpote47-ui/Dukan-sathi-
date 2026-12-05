@@ -6,6 +6,7 @@ export const AI_ERROR_MESSAGES: Record<AIErrorCode, MessageKey> = {
   not_configured: 'ai.error.notConfigured',
   invalid_request: 'ai.error.invalid',
   rate_limited: 'ai.error.rateLimited',
+  quota_exceeded: 'ai.error.quota',
   blocked: 'ai.error.blocked',
   timeout: 'ai.error.failed',
   unavailable: 'ai.error.failed',

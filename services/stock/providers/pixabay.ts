@@ -56,6 +56,7 @@ export class PixabayStockProvider implements StockProvider {
         .map((h) => ({
           id: String(h.id),
           previewUrl: h.webformatURL && allowedHost(h.webformatURL) ? h.webformatURL : h.previewURL!,
+          thumbUrl: h.previewURL!,
           width: h.imageWidth ?? 0,
           height: h.imageHeight ?? 0,
           photographer: (h.user ?? '').slice(0, 80),

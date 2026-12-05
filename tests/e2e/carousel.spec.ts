@@ -72,8 +72,21 @@ async function state() {
   }
 }
 
+/** The saved carousel's slide list on the content page. */
 const strip = (page: Page) => page.getByRole('list', { name: 'Slides' }).getByRole('listitem')
-const slideButton = (page: Page, n: number) => page.getByRole('button', { name: `Slide ${n}`, exact: true })
+/** In the editor: one dot per slide under the swipeable preview. */
+const dots = (page: Page) => page.getByRole('group', { name: 'Slides', exact: true }).getByRole('button')
+const slideButton = (page: Page, n: number) => page.getByRole('button', { name: `Go to slide ${n}`, exact: true })
+/** Swipe the preview picture sideways with a finger-like drag (owner's request: no arrow buttons). */
+async function swipe(page: Page, direction: 'left' | 'right') {
+  const box = (await page.locator('[aria-roledescription="carousel"]').boundingBox())!
+  const y = box.y + box.height / 2
+  const [from, to] = direction === 'left' ? [box.x + box.width * 0.8, box.x + box.width * 0.2] : [box.x + box.width * 0.2, box.x + box.width * 0.8]
+  await page.mouse.move(from, y)
+  await page.mouse.down()
+  await page.mouse.move(to, y, { steps: 8 })
+  await page.mouse.up()
+}
 
 test('carousel: AI points become slides; edit, reorder, photos as slides; save once, re-open, save again', async ({ page }) => {
   const errors = trackPageErrors(page)
@@ -85,15 +98,34 @@ test('carousel: AI points become slides; edit, reorder, photos as slides; save o
   expect((await state()).slideAssets).toHaveLength(0)
 
   // Cover + one slide per AI point + closing slide; the owner's price is on the cover.
-  await expect(strip(page)).toHaveCount(5)
+  await expect(dots(page)).toHaveCount(5)
   await expect(page.getByLabel('Slide text')).toHaveValue('Diwali rice sale')
   await expect(page.getByLabel(/^Offer or price badge/)).toHaveValue('₹40/kg')
   await expect(page.getByLabel('Business name')).toHaveValue('Shree Ganesh Kirana')
-  await slideButton(page, 2).click()
+
+  // No arrow buttons: the owner swipes the picture itself (or uses the arrow keys); the first slide does not go back.
+  await expect(page.getByRole('button', { name: /^(Previous|Next) slide$/ })).toHaveCount(0)
+  await expect(page.getByText('Swipe the picture left or right to see the other slides.')).toBeVisible()
+  await swipe(page, 'right')
+  await expect(page.getByText('Slide 1 of 5')).toBeVisible()
+  await swipe(page, 'left')
   await expect(page.getByText('Slide 2 of 5')).toBeVisible()
   await expect(page.getByLabel('Slide text')).toHaveValue('Fresh basmati rice')
+  await page.locator('[aria-roledescription="carousel"]').press('ArrowRight')
+  await expect(page.getByText('Slide 3 of 5')).toBeVisible()
+  await page.locator('[aria-roledescription="carousel"]').press('ArrowLeft')
+  await expect(page.getByText('Slide 2 of 5')).toBeVisible()
   await slideButton(page, 5).click()
   await expect(page.getByLabel('Slide text')).toHaveValue('Visit today')
+
+  // All slides at a glance: folded away until opened.
+  await expect(page.getByRole('list', { name: 'Slides' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'All slides (5)' }).click()
+  await expect(strip(page)).toHaveCount(5)
+  await strip(page).nth(1).getByRole('button').click()
+  await expect(page.getByText('Slide 2 of 5')).toBeVisible()
+  await page.getByRole('button', { name: 'All slides (5)' }).click()
+  await expect(page.getByRole('list', { name: 'Slides' })).toHaveCount(0)
 
   // Edit slide 2 and move it one place to the right.
   await slideButton(page, 2).click()
@@ -110,17 +142,22 @@ test('carousel: AI points become slides; edit, reorder, photos as slides; save o
     { name: 'rice.png', mimeType: 'image/png', buffer: Buffer.from(mockPng(400, 500, 2)) },
   ])
   await expect(page.getByText('2 photo slides added.')).toBeVisible({ timeout: 20_000 })
-  await expect(strip(page)).toHaveCount(7)
+  await expect(dots(page)).toHaveCount(7)
   await expect(page.getByText('Slide 3 of 7')).toBeVisible()
   expect((await state()).photos).toHaveLength(2)
 
   // An empty slide cannot be saved; remove it.
+  // The add buttons sit right under Save carousel.
+  const saveBox = (await page.getByRole('button', { name: 'Save carousel' }).boundingBox())!
+  const addBox = (await page.getByRole('button', { name: 'Add slide' }).boundingBox())!
+  expect(addBox.y).toBeGreaterThan(saveBox.y)
+  expect(addBox.y - (saveBox.y + saveBox.height)).toBeLessThan(80)
   await page.getByRole('button', { name: 'Add slide' }).click()
-  await expect(strip(page)).toHaveCount(8)
+  await expect(dots(page)).toHaveCount(8)
   await page.getByRole('button', { name: 'Save carousel' }).click()
   await expect(page.getByText('This slide is empty. Add text or a picture, or remove it.')).toBeVisible()
   await page.getByRole('button', { name: 'Remove' }).click()
-  await expect(strip(page)).toHaveCount(7)
+  await expect(dots(page)).toHaveCount(7)
 
   // Size: 1:1 and back to 4:5 (the preview is the full-size slide).
   const preview = page.getByRole('img', { name: /^Preview of slide/ })
@@ -158,12 +195,12 @@ test('carousel: AI points become slides; edit, reorder, photos as slides; save o
   // Re-open: the saved slides come back; remove one and save again — the old slide files are removed.
   await page.goto(`/dashboard/content/${ids.carousel}`)
   await page.getByRole('link', { name: 'Edit carousel' }).click()
-  await expect(strip(page)).toHaveCount(7)
+  await expect(dots(page)).toHaveCount(7)
   await slideButton(page, 5).click()
   await expect(page.getByLabel('Slide text')).toHaveValue('Fresh basmati rice — new crop')
   await slideButton(page, 7).click()
   await page.getByRole('button', { name: 'Remove' }).click()
-  await expect(strip(page)).toHaveCount(6)
+  await expect(dots(page)).toHaveCount(6)
   await page.getByRole('button', { name: 'Save carousel' }).click()
   await page.waitForURL((url) => url.pathname === `/dashboard/content/${ids.carousel}`, { timeout: 60_000 })
   await expect(page.getByText('6 slides · 4:5')).toBeVisible()

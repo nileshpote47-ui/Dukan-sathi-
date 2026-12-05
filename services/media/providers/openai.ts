@@ -61,6 +61,8 @@ export function openAIError(status: number, body: string): AIError {
   }
   const reason = `OpenAI image error ${status}${code ? ` (${code.slice(0, 80)})` : ''}`
   if (status === 401 || status === 403) return new AIError('not_configured', reason)
+  // 429 insufficient_quota: the OpenAI account has no credit left — waiting will not help.
+  if (status === 429 && /insufficient_quota/i.test(code)) return new AIError('quota_exceeded', reason)
   if (status === 429) return new AIError('rate_limited', reason)
   if (status === 400 && /moderation|safety|content_policy/i.test(code)) return new AIError('blocked', reason)
   if (status === 400 || status === 404 || status === 422) return new AIError('invalid_request', reason)

@@ -10,6 +10,11 @@ import type { ExampleGroup } from './category-examples'
 export const STOCK_PROVIDERS = ['pixabay', 'mock'] as const
 export type StockProviderId = (typeof STOCK_PROVIDERS)[number]
 export const STOCK_SEARCH_CACHE_SECONDS = 24 * 60 * 60
+/**
+ * Pixabay's preview and download links work for 24 hours. A cached search older than this is asked for again,
+ * because the cache can hand back an old result once while it refreshes (expired links = broken photos).
+ */
+export const STOCK_LINKS_MAX_AGE_MS = 20 * 60 * 60 * 1000
 export const STOCK_TIMEOUT_MS = 15_000
 export const STOCK_PER_PAGE = 18
 export const STOCK_QUERY_MAX = 100

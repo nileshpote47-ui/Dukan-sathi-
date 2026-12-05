@@ -126,12 +126,18 @@ export function outputJsonSchema(type: ContentType) {
 }
 
 /** Text clean-up: trims, collapses 3+ blank lines, removes stray markdown bold markers. */
+/** A stray "_" inside a Devanagari word (seen in AI output: "मिळ_ते") is removed; #hashtags keep theirs. */
+const joinDevanagari = (value: string) =>
+  value.replace(/\S+/g, (word) => (word.startsWith('#') ? word : word.replace(/(?<=[\u0900-\u097F])_+(?=[\u0900-\u097F])/g, '')))
+
 const tidy = (value: string) =>
-  value
-    .replace(/\r\n/g, '\n')
-    .replace(/\*\*/g, '')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim()
+  joinDevanagari(
+    value
+      .replace(/\r\n/g, '\n')
+      .replace(/\*\*/g, '')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim(),
+  )
 
 function normalizeHashtags(raw: unknown): string[] | undefined {
   const list = Array.isArray(raw) ? raw : typeof raw === 'string' ? raw.split(/[\s,]+/) : []
