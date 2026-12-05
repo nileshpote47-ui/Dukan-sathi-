@@ -244,7 +244,7 @@ test('reel: storyboard from saved reel script, edit, duration, picture, preview,
   expect(errors).toEqual([])
 })
 
-test('reel voiceover: the saved voiceover lines become an MP3 that plays with the preview (mock voice)', async ({ page }) => {
+test('reel voiceover: the saved voiceover lines become an MP3 that plays with the preview, with voices recommended for the lines\' language (mock voice)', async ({ page }) => {
   const errors = trackPageErrors(page)
   await login(page, users.a)
   await page.goto(`/dashboard/content/${ids.reel}/storyboard`)
@@ -255,9 +255,15 @@ test('reel voiceover: the saved voiceover lines become an MP3 that plays with th
   await expect(page.getByText('Storyboard saved.')).toBeVisible()
   await page.reload()
 
-  // Native Hindi voices (the reel is in Hindi), female and male, each with a free sample.
-  await expect(page.getByRole('radiogroup', { name: 'Female voices', exact: true }).getByRole('radio', { name: /^Ritu/ })).toHaveAttribute('aria-checked', 'true')
-  await expect(page.getByRole('radiogroup', { name: 'Male voices', exact: true }).getByRole('radio')).toHaveCount(5)
+  // One Marathi line, the rest Hindi: most of the lines are Hindi, so native Hindi voices, female and male,
+  // each with a free sample; the best two are marked "Recommended" and the female one is pre-selected.
+  await expect(page.getByText('Your voiceover lines are in हिन्दी.', { exact: false })).toBeVisible()
+  const female = page.getByRole('radiogroup', { name: 'Female voices', exact: true })
+  const male = page.getByRole('radiogroup', { name: 'Male voices', exact: true })
+  await expect(female.getByRole('radio', { name: /^Ritu Recommended/ })).toHaveAttribute('aria-checked', 'true')
+  await expect(male.getByRole('radio')).toHaveCount(5)
+  await expect(male.getByRole('radio').first()).toHaveAccessibleName(/^Sunny Recommended/)
+  await expect(page.getByRole('radio', { name: /Recommended/ })).toHaveCount(2)
   await expect(page.getByRole('button', { name: 'Play sample: Sunny' })).toBeVisible()
   const sample = await page.request.get('/voices/hi-sunny.mp3')
   expect(sample.status()).toBe(200)
@@ -271,16 +277,34 @@ test('reel voiceover: the saved voiceover lines become an MP3 that plays with th
 
   const { client } = await apiClientFor(users.a)
   const first = (await client.from('content_items').select('voiceover').eq('id', ids.reel).single()).data!.voiceover as { path: string; voice: string; language: string }
-  expect(first).toMatchObject({ voice: 'hi-ritu' })
+  expect(first).toMatchObject({ voice: 'hi-ritu', language: 'hi' })
   expect(first.path).toMatch(new RegExp(`/voiceovers/${ids.reel}/[0-9a-f-]+\\.mp3$`))
   expect((await client.storage.from('business-media').download(first.path)).error).toBeNull()
 
-  // A new version with a male voice replaces the file (the old one is removed).
-  await page.getByRole('radio', { name: /^Amit/ }).click()
+  // The owner rewrites every line in Marathi: the reel is still set to Hindi, but the voice follows the lines,
+  // so Marathi voices are offered and recommended.
+  await page.getByRole('button', { name: 'Open all' }).click()
+  const lines = page.getByLabel('What to say (voice-over)')
+  const marathi = ['दिवाळीसाठी खास ऑफर!', 'आमच्या दुकानात ताजे बासमती तांदूळ मिळतात.', 'काजू ₹899 किलो, फक्त या आठवड्यात.', 'आजच भेट द्या!']
+  const total = await lines.count()
+  for (let i = 0; i < total; i++) await lines.nth(i).fill(marathi[Math.min(i, marathi.length - 1)])
+  await page.getByRole('button', { name: 'Save storyboard' }).click()
+  await expect(page.getByText('Storyboard saved.')).toBeVisible()
+  await page.reload()
+  await expect(page.getByText('Your voiceover lines are in मराठी.', { exact: false })).toBeVisible()
+  await expect(page.getByText('The reel is set to हिन्दी, but the voice follows the language your lines are written in (मराठी).')).toBeVisible()
+  await expect(female.getByRole('radio', { name: /^Ishita Recommended/ })).toHaveAttribute('aria-checked', 'true')
+  await expect(male.getByRole('radio')).toHaveCount(3)
+  await expect(male.getByRole('radio').first()).toHaveAccessibleName(/^Nilesh Recommended/)
+  // No Hindi-only voices any more (Marathi has its own Ritu, so check names only Hindi has).
+  await expect(page.getByRole('radio', { name: /^(Sunny|Amit|Kavya|Shreya)/ })).toHaveCount(0)
+
+  // A new version with the recommended male voice replaces the file (the old one is removed).
+  await male.getByRole('radio', { name: /^Nilesh/ }).click()
   await page.getByRole('button', { name: 'Make a new voiceover' }).click()
   await expect.poll(async () => ((await client.from('content_items').select('voiceover').eq('id', ids.reel).single()).data!.voiceover as { path: string }).path, { timeout: 30_000 }).not.toBe(first.path)
-  const second = (await client.from('content_items').select('voiceover').eq('id', ids.reel).single()).data!.voiceover as { path: string; voice: string }
-  expect(second.voice).toBe('hi-amit')
+  const second = (await client.from('content_items').select('voiceover').eq('id', ids.reel).single()).data!.voiceover as { path: string; voice: string; language: string }
+  expect(second).toMatchObject({ voice: 'mr-nilesh', language: 'mr' })
   // Only the new file is left in the reel's voiceover folder (downloads can be served from cache, so list instead).
   const folder = first.path.slice(0, first.path.lastIndexOf('/'))
   await expect

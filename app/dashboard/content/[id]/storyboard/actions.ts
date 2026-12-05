@@ -14,7 +14,7 @@ import { voiceoverRecordSchema, voiceoverRequestSchema } from '@/lib/validation/
 import { AI_ERROR_MESSAGES } from '@/lib/ai/error-messages'
 import { DEFAULT_LANGUAGE, isLanguageCode } from '@/lib/config/languages'
 import { getVoice, voiceFitsLanguage, VOICEOVER_MAX_CHARS, VOICEOVER_MIN_CHARS } from '@/lib/config/voiceover'
-import { voiceoverText } from '@/lib/media/voiceover-text'
+import { voiceoverLanguage, voiceoverText } from '@/lib/media/voiceover-text'
 import { saveVoiceover } from '@/lib/services/voiceover'
 import { AIError } from '@/services/ai/types'
 import { isVoiceConfigured } from '@/services/voice/provider'
@@ -80,8 +80,8 @@ export async function saveStoryboard(input: unknown): Promise<ActionResult> {
 }
 
 /**
- * Read the SAVED storyboard's voiceover lines aloud (owner's own words, word for word) in the item's
- * language, with the chosen voice. One explicit tap = one metered voiceover; any failure releases it.
+ * Read the SAVED storyboard's voiceover lines aloud (owner's own words, word for word) in the language
+ * they are written in, with the chosen voice. One explicit tap = one metered voiceover; any failure releases it.
  */
 export async function generateVoiceoverAction(input: unknown): Promise<ActionResult<{ createdAt: string }>> {
   await requireOnboardedBusiness()
@@ -98,7 +98,8 @@ export async function generateVoiceoverAction(input: unknown): Promise<ActionRes
   const text = voiceoverText(saved.data)
   if (text.length < VOICEOVER_MIN_CHARS) return { ok: false, error: 'voiceover.error.noLines' }
   if (text.length > VOICEOVER_MAX_CHARS) return { ok: false, error: 'voiceover.error.tooLong' }
-  const language = isLanguageCode(item.language) ? item.language : DEFAULT_LANGUAGE
+  // The voice speaks the language the lines are written in (falls back to the reel's language).
+  const { language } = voiceoverLanguage(text, isLanguageCode(item.language) ? item.language : DEFAULT_LANGUAGE)
   const chosen = getVoice(voice)
   if (!chosen || !voiceFitsLanguage(chosen, language)) return { ok: false, error: 'voiceover.error.voiceLanguage' }
   const previous = voiceoverRecordSchema.safeParse(item.voiceover ?? undefined)

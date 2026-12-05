@@ -16,7 +16,7 @@ import { SHOP_PHOTOS_IN_REELS } from '@/lib/config/media'
 import { isVideoClipConfigured } from '@/services/video/provider'
 import { getBillingOverview } from '@/lib/data/billing'
 import { getVoiceoverView } from '@/lib/data/voiceover'
-import { voiceoverText } from '@/lib/media/voiceover-text'
+import { voiceoverLanguage, voiceoverText } from '@/lib/media/voiceover-text'
 import { stockOptions } from '@/lib/media/stock-options'
 import { isVoiceConfigured } from '@/services/voice/provider'
 import { DEFAULT_LANGUAGE, isLanguageCode } from '@/lib/config/languages'
@@ -39,6 +39,11 @@ export default async function StoryboardPage({ params }: PageProps<'/dashboard/c
   const copy = generatedCopySchema.safeParse(item.generated_copy ?? undefined)
   const saved = item.storyboard ? storyboardSchema.safeParse(item.storyboard) : null
   const storyboard = saved?.success ? saved.data : null
+
+  // Voices are offered (and recommended) for the language the saved voiceover lines are written in.
+  const reelLanguage = isLanguageCode(item.language) ? item.language : DEFAULT_LANGUAGE
+  const lines = storyboard ? voiceoverText(storyboard) : ''
+  const voice = voiceoverLanguage(lines, reelLanguage)
 
   const [voiceover, video, clips] = await Promise.all([getVoiceoverView(item.voiceover, item.id), getReelVideo(item.id), listAiClips(item.id)])
   const aiUsage = billing.usage.find((row) => row.feature_key === 'ai_video')
@@ -100,13 +105,16 @@ export default async function StoryboardPage({ params }: PageProps<'/dashboard/c
       )}
       <div className="mt-4">
         <VoiceoverPanel
+          key={voice.language}
           contentId={item.id}
           available={isVoiceConfigured()}
           remaining={voiceUsage ? voiceUsage.remaining : null}
-          hasLines={Boolean(storyboard && voiceoverText(storyboard))}
+          hasLines={Boolean(lines)}
           editable={editable}
           current={voiceover}
-          language={isLanguageCode(item.language) ? item.language : DEFAULT_LANGUAGE}
+          language={voice.language}
+          fromLines={voice.fromLines}
+          reelLanguage={reelLanguage}
         />
       </div>
       <div className="mt-4">

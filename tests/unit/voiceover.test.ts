@@ -8,7 +8,8 @@ import { en } from '@/lib/i18n/messages/en'
 import { hi } from '@/lib/i18n/messages/hi'
 import { mr } from '@/lib/i18n/messages/mr'
 import { isMp3 } from '@/lib/media/audio-file'
-import { voiceoverText } from '@/lib/media/voiceover-text'
+import { voiceoverLanguage, voiceoverText } from '@/lib/media/voiceover-text'
+import { detectTextLanguage, textScript } from '@/lib/utils/text-language'
 import { voiceoverRecordSchema, voiceoverRequestSchema } from '@/lib/validation/voiceover'
 import { getVoiceConfig } from '@/services/voice/provider'
 import { MockVoiceProvider } from '@/services/voice/providers/mock'
@@ -145,6 +146,60 @@ describe('provider selection and test provider', () => {
     expect(isMp3(new Uint8Array([0xff, 0xfb, 0x90, 0]))).toBe(true)
     expect(isMp3(new Uint8Array([0x52, 0x49, 0x46, 0x46]))).toBe(false) // WAV
     expect(isMp3(new Uint8Array([0x89, 0x50, 0x4e, 0x47]))).toBe(false) // PNG
+  })
+})
+
+describe('voice recommendation by the language of the lines (owner\'s request 2026-12-05)', () => {
+  it('tells Marathi, Hindi and English lines apart', () => {
+    // Marathi
+    expect(detectTextLanguage('दिवाळीसाठी खास ऑफर, काजू ₹899 किलो')).toBe('mr')
+    expect(detectTextLanguage('आमच्या दुकानात ताजे बासमती तांदूळ मिळतात. आजच भेट द्या!')).toBe('mr')
+    expect(detectTextLanguage('शेतकऱ्यांसाठी नवीन खत आले आहे')).toBe('mr')
+    expect(detectTextLanguage('Diwali special offer आजच भेट द्या')).toBe('mr')
+    // Hindi
+    expect(detectTextLanguage('श्री गणेश किराना में ताज़ा बासमती चावल देखें। खुशबूदार और साफ़ चावल। आज ही दुकान पर आइए।')).toBe('hi')
+    expect(detectTextLanguage('दिवाली पर हमारे यहाँ सबसे अच्छे दाम मिलेंगे')).toBe('hi')
+    expect(detectTextLanguage('फ़्री होम डिलीवरी')).toBe('hi')
+    // English (Latin letters)
+    expect(detectTextLanguage('Fresh basmati rice at ₹40/kg. Visit us today!')).toBe('en')
+    // Cannot tell: too short, numbers only, or Devanagari without a Marathi/Hindi sign
+    expect(detectTextLanguage('')).toBeNull()
+    expect(detectTextLanguage('₹899 / 2025')).toBeNull()
+    expect(detectTextLanguage('काजू किलो')).toBeNull()
+    expect(textScript('काजू ₹899 किलो — Kaju')).toBe('devanagari')
+    expect(textScript('Kaju ₹899 per kilo')).toBe('latin')
+  })
+
+  it('treats the same letters typed two ways (nukta) the same', () => {
+    expect(detectTextLanguage('ताज़ा')).toBe('hi')
+    expect(detectTextLanguage('ताज\u093Cा')).toBe('hi')
+  })
+
+  it('goes by most of the lines when they mix languages', () => {
+    const mixed = ['दिवाळीसाठी खास ऑफर, काजू ₹899 किलो', 'श्री गणेश किराना में ताज़ा बासमती चावल देखें।', 'खुशबूदार और साफ़ चावल।', 'आज ही आइए।'].join('\n')
+    expect(detectTextLanguage(mixed)).toBe('hi')
+  })
+
+  it('picks the voice language from the lines, else from the reel', () => {
+    expect(voiceoverLanguage('दिवाळीसाठी खास ऑफर', 'hi')).toEqual({ language: 'mr', fromLines: true })
+    expect(voiceoverLanguage('Visit our shop today', 'mr')).toEqual({ language: 'en', fromLines: true })
+    expect(voiceoverLanguage('काजू किलो', 'hi')).toEqual({ language: 'hi', fromLines: false })
+    expect(voiceoverLanguage('काजू किलो', 'en')).toEqual({ language: 'mr', fromLines: true })
+    expect(voiceoverLanguage('', 'en')).toEqual({ language: 'en', fromLines: false })
+  })
+
+  it('recommends one female and one male voice per language, shown first and pre-selected', () => {
+    for (const code of LANGUAGE_CODES) {
+      const offered = voicesFor(code)
+      const recommended = offered.filter((v) => v.recommended)
+      expect(recommended.map((v) => v.gender).sort(), code).toEqual(['female', 'male'])
+      expect(offered.slice(0, 2), code).toEqual(recommended)
+      expect(getVoice(defaultVoiceFor(code))?.recommended, code).toBe(true)
+      expect(VOICES.filter((v) => v.legacy).some((v) => v.recommended)).toBe(false)
+    }
+    expect(voicesFor('mr').filter((v) => v.recommended).map((v) => v.id)).toEqual(['mr-ishita', 'mr-nilesh'])
+    expect(voicesFor('hi').filter((v) => v.recommended).map((v) => v.id)).toEqual(['hi-ritu', 'hi-sunny'])
+    expect(voicesFor('en').filter((v) => v.recommended).map((v) => v.id)).toEqual(['en-ritu', 'en-sunny'])
   })
 })
 

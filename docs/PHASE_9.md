@@ -234,6 +234,40 @@ The owner asked for three things: carousels, uploading several photos where only
 - **No change to the database or the limits.** It is the same `voiceover` feature and credits.
 - **Tests.** Unit `voiceover.test.ts` covers native voices per language, refusing a voice in another language, the Sarvam request with the voice's own model, and the samples on disk. E2E `media.spec.ts` covers the voiceover with a native voice, then a second voice.
 
+## Voice recommended for the language of the lines (owner's request, 2026-12-05)
+
+The owner asked that the voiceover picker recommend a voice that suits the content the owner wrote: Marathi, Hindi or English ("हे voice recommended आहे, हे use करा").
+
+- **Which language.** The server reads the SAVED voiceover lines (`voiceoverText()`) and works out their language with `detectTextLanguage()` (`lib/utils/text-language.ts`). It is pure and local: no service, no AI, nothing sent anywhere.
+  - Latin letters only: English.
+  - Devanagari: Marathi or Hindi, by common words and letters only one of them uses. Marathi signs: ळ, ॲ, आहे, आणि, नाही, द्या, फक्त, -साठी, -मध्ये, -च्या… Hindi signs: है, में, और, नहीं, आइए, करें, nukta letters (ज़, फ़)… English words inside Devanagari lines are normal, so Devanagari wins once it is a real part of the text.
+  - Mixed lines go by most of the text.
+  - When it cannot tell, the reel's language is used (`voiceoverLanguage()`, `lib/media/voiceover-text.ts`). Devanagari lines in an English reel use Marathi.
+- **The picker.**
+  - It shows the native voices of that language.
+  - One female and one male voice are marked **★ Recommended**, listed first, and the female one is pre-selected:
+
+    | Language | Female | Male |
+    |---|---|---|
+    | Marathi | Ishita | Nilesh |
+    | Hindi | Ritu | Sunny |
+    | English | Ritu | Sunny |
+
+    They are the "reels"/"social" styles where a language has them; Marathi has none, so its friendly conversational voices are used. The flag is `recommended` in `VOICES`.
+  - A note above the voices says "Your voiceover lines are in मराठी. Use a voice marked “Recommended”…". When the lines are in another language than the reel's setting, it adds "The reel is set to हिन्दी, but the voice follows the language your lines are written in (मराठी)."
+  - The panel resets when the language of the saved lines changes.
+- **Safety unchanged.**
+  - The same server-side language is used to check the chosen voice (`voiceFitsLanguage`) and to make the voiceover (`generateVoiceover`, `languageCode`), so a native voice still only reads its own language.
+  - The browser sends only the item and the voice id.
+  - The stored record's `language` is the language the lines were read in.
+- **Texts** in English, Marathi and Hindi: `voiceover.recommended`, `voiceover.suggest.lines|reel|differs`. Updated: `voiceover.body`, `voiceover.voiceHint` and `voiceover.error.voiceLanguage`.
+- **Tests.**
+  - Unit `voiceover.test.ts` +5: Marathi, Hindi and English lines; the two nukta spellings; mixed lines; the fallback; one recommended female and male voice per language, first and pre-selected. 354 unit tests in all.
+  - E2E `media.spec.ts` 7/7 (Free plan, mock voice):
+    - One Marathi line among Hindi lines: Hindi voices, Ritu and Sunny recommended, `hi-ritu` saved with language `hi`.
+    - All lines rewritten in Marathi in a Hindi reel: the note, Marathi voices, Ishita and Nilesh recommended. The `mr-nilesh` voiceover is saved with language `mr` and replaces the old file.
+- **No database change.**
+
 ## Logo and app icon (owner's request, 2026-12-04)
 
 The owner sent two images: the horizontal logo (green rounded tile with an orange-awning shop, smile and spark; "Dukaan" green, "Sathi" orange) and a square app icon (the same tile with "DukaanSathi" inside). Originals: `docs/brand/source-logo-horizontal.png`, `docs/brand/source-app-icon.png`.

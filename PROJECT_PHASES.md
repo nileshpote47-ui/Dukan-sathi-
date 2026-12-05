@@ -153,6 +153,12 @@ Never mark a future phase complete. Never repeat a completed phase.
 - **Native voiceover voices** (Sarvam Bulbul v4 Flash): Marathi 5 female + 3 male, Hindi 5 + 5, English 5 + 5, with free samples. A voice reads only its own language; Priya and Rahul are kept for older voiceovers; male/female labels checked by measured pitch
 - Tests: unit 349 (carousel 20, upload-photos 4, voiceover); pgTAP `carousel.test.sql` 15/15 live (rolled back); E2E `carousel.spec.ts` 3/3 (Free plan, mock: make, save, re-open, publish to Instagram, other owner). Full E2E suite re-run (Free plan): all pass, with billing 6/6 (temporary mock Vault secret, removed after), media 7/7 and Premium publishing 9/9 (temporary test Premium). Fixed a phone layout overflow on the content page and three out-of-date test lookups. See `docs/PHASE_9.md`
 
+### Voice recommended for the language of the lines (completed 2026-12-05)
+- Owner's request: the voiceover picker recommends a voice that fits the language the owner's lines are written in (Marathi, Hindi or English)
+- The server works out the language from the SAVED voiceover lines (`detectTextLanguage()`, `lib/utils/text-language.ts`; local word and letter rules, no service), else uses the reel's language. The picker shows that language's native voices, marks one female and one male voice **Recommended** (Marathi Ishita/Nilesh, Hindi Ritu/Sunny, English Ritu/Sunny), lists them first and pre-selects the female one. A note explains when the lines are in another language than the reel's setting
+- The same language is used to check the chosen voice and to make the voiceover, so a Hindi voice never reads Marathi lines (and the other way round). The browser still sends only the item and the voice
+- Tests: unit 354 (`voiceover.test.ts` +5: Marathi/Hindi/English lines, nukta spellings, mixed lines, fallback, recommended voices); E2E `media.spec.ts` 7/7 (Hindi lines → Hindi voices recommended; all lines rewritten in Marathi in a Hindi reel → Marathi voices, `mr-nilesh` voiceover saved with language `mr`). No database change. See `docs/PHASE_9.md`
+
 ### Logo and app icon (completed 2026-12-04)
 - The owner's logo in every page header (dark-mode copy with light letters), the shop tile as the browser-tab icon, the square app icon for the phone home screen (`apple-icon`, `manifest.webmanifest`) and the Meta/Google app icon (`docs/brand/`), and a link-preview image for WhatsApp/Facebook
 - Tests: E2E hardening 7/7 (icons, manifest, preview image, header logo), unit 320. See `docs/PHASE_9.md`

@@ -1,13 +1,13 @@
 'use client'
 
-import { Download, Mic, Play, Square } from 'lucide-react'
+import { Download, Mic, Play, Square, Star } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, useTransition } from 'react'
 import { generateVoiceoverAction } from '@/app/dashboard/content/[id]/storyboard/actions'
 import { Button } from '@/components/ui/button'
 import { Card, CardTitle } from '@/components/ui/card'
 import { Spinner } from '@/components/ui/spinner'
-import type { LanguageCode } from '@/lib/config/languages'
+import { LANGUAGES, type LanguageCode } from '@/lib/config/languages'
 import { defaultVoiceFor, getVoice, voicesFor, voiceSampleUrl, type VoiceGender, type VoiceId } from '@/lib/config/voiceover'
 import type { MessageKey } from '@/lib/i18n'
 import { useI18n } from '@/lib/i18n/provider'
@@ -15,8 +15,9 @@ import { cn } from '@/lib/utils/cn'
 
 /*
  * Reel voiceover (Phase 9, Stage 3b): the owner's own voiceover lines from the SAVED storyboard are read
- * aloud in the reel's language. One explicit tap = one metered voiceover. The result plays with the preview
- * and can be downloaded as MP3.
+ * aloud in the language they are written in. One explicit tap = one metered voiceover. The result plays
+ * with the preview and can be downloaded as MP3. The picker shows that language's native voices and marks
+ * the best two "Recommended" (owner's request, 2026-12-05); the recommended female voice is pre-selected.
  */
 export function VoiceoverPanel({
   contentId,
@@ -26,6 +27,8 @@ export function VoiceoverPanel({
   editable,
   current,
   language,
+  fromLines,
+  reelLanguage,
 }: {
   contentId: string
   available: boolean
@@ -34,8 +37,12 @@ export function VoiceoverPanel({
   hasLines: boolean
   editable: boolean
   current: { url: string; downloadUrl: string | null; voice: VoiceId } | null
-  /** The reel's language: the picker offers native voices for it. */
+  /** The language the voice speaks: the saved lines' language (worked out on the server), else the reel's. */
   language: LanguageCode
+  /** `language` was read from the owner's lines (not just the reel's setting). */
+  fromLines: boolean
+  /** The reel's language setting, to explain when the lines are in another language. */
+  reelLanguage: LanguageCode
 }) {
   const { t } = useI18n()
   const router = useRouter()
@@ -44,6 +51,7 @@ export function VoiceoverPanel({
     current && options.some((option) => option.id === current.voice) ? current.voice : defaultVoiceFor(language),
   )
   const currentVoice = current ? getVoice(current.voice) : undefined
+  const languageName = (code: LanguageCode) => LANGUAGES.find((l) => l.code === code)?.nativeLabel ?? code
   // Free samples: one short clip per voice, one playing at a time.
   const sampleRef = useRef<HTMLAudioElement | null>(null)
   const [playing, setPlaying] = useState<VoiceId | null>(null)
@@ -105,7 +113,18 @@ export function VoiceoverPanel({
 
       <fieldset className="flex flex-col gap-3">
         <legend className="mb-1 text-sm font-semibold">{t('voiceover.voice')}</legend>
-        <p className="-mt-1 text-xs text-muted-foreground">{t('voiceover.voiceHint')}</p>
+        <div className="flex items-start gap-2 rounded-xl bg-primary-soft px-3 py-2 text-sm">
+          <Star aria-hidden className="mt-0.5 size-4 shrink-0 fill-current text-primary" />
+          <p>
+            {t(fromLines ? 'voiceover.suggest.lines' : 'voiceover.suggest.reel', { language: languageName(language) })}
+            {fromLines && language !== reelLanguage && (
+              <span className="mt-1 block text-xs text-muted-foreground">
+                {t('voiceover.suggest.differs', { reel: languageName(reelLanguage), language: languageName(language) })}
+              </span>
+            )}
+          </p>
+        </div>
+        <p className="text-xs text-muted-foreground">{t('voiceover.voiceHint')}</p>
         {(['female', 'male'] as const satisfies readonly VoiceGender[]).map((gender) => {
           const group = options.filter((option) => option.gender === gender)
           if (!group.length) return null
@@ -130,7 +149,15 @@ export function VoiceoverPanel({
                         onClick={() => setVoice(option.id)}
                         className="flex min-h-11 min-w-0 flex-1 flex-col items-start justify-center rounded-xl px-3 py-1.5 text-left focus-visible:outline-2 focus-visible:outline-ring"
                       >
-                        <span className="text-sm font-semibold">{option.name}</span>
+                        <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                          <span className="text-sm font-semibold">{option.name}</span>
+                          {option.recommended && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
+                              <Star aria-hidden className="size-3 fill-current" />
+                              {t('voiceover.recommended')}
+                            </span>
+                          )}
+                        </span>
                         <span className="text-xs text-muted-foreground">{t(`voiceover.style.${option.style}`)}</span>
                       </button>
                       <button

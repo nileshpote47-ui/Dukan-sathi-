@@ -29,9 +29,11 @@ export interface VoiceOption {
   language: LanguageCode | null
   /** Hidden from the picker (kept so older voiceovers still read back). */
   legacy?: boolean
+  /** Shown first and marked "Recommended": one female and one male voice per language. */
+  recommended?: boolean
 }
 
-const native = (language: LanguageCode, name: string, gender: VoiceGender, style: VoiceStyle, speaker: string): VoiceOption => ({
+const native = (language: LanguageCode, name: string, gender: VoiceGender, style: VoiceStyle, speaker: string, recommended = false): VoiceOption => ({
   id: `${language}-${name.toLowerCase()}`,
   model: 'bulbul:v4-flash',
   speaker,
@@ -39,40 +41,43 @@ const native = (language: LanguageCode, name: string, gender: VoiceGender, style
   gender,
   style,
   language,
+  ...(recommended ? { recommended } : {}),
 })
 
 /*
  * Native voices (owner's request, 2026-12-05): Sarvam Bulbul v4 Flash personas made for one language.
  * Male/female was checked by measuring each voice's pitch on a sample (docs/PHASE_9.md), not guessed
  * from the name. Samples for the picker: public/voices/<id>.mp3 (made once with the same voices).
+ * Recommended (owner's request, 2026-12-05): per language, the female and male voice whose style suits a
+ * shop reel best (reels/social where the language has one, else the friendly conversational voices).
  */
 export const VOICES: readonly VoiceOption[] = [
-  native('mr', 'Ishita', 'female', 'conversational', 'ishita_mr_conversational'),
+  native('mr', 'Ishita', 'female', 'conversational', 'ishita_mr_conversational', true),
   native('mr', 'Mrunal', 'female', 'narration', 'mrunal_mr_narration'),
   native('mr', 'Neha', 'female', 'narration', 'neha_mr_narration'),
   native('mr', 'Ritu', 'female', 'narration', 'ritu_mr_narration'),
   native('mr', 'Rupali', 'female', 'stories', 'rupali_mr_stories'),
-  native('mr', 'Nilesh', 'male', 'conversational', 'nilesh_mr_conversation'),
+  native('mr', 'Nilesh', 'male', 'conversational', 'nilesh_mr_conversation', true),
   native('mr', 'Soham', 'male', 'narration', 'soham_mr_narration'),
   native('mr', 'Mukul', 'male', 'stories', 'mukul_mr_stories'),
-  native('hi', 'Ritu', 'female', 'reels', 'ritu_hi_reels'),
+  native('hi', 'Ritu', 'female', 'reels', 'ritu_hi_reels', true),
   native('hi', 'Ishita', 'female', 'ads', 'ishita_hi_ads'),
   native('hi', 'Kavya', 'female', 'conversational', 'kavya_hi_conversational'),
   native('hi', 'Shreya', 'female', 'conversational', 'shreya_hi_conversational'),
   native('hi', 'Roopa', 'female', 'conversational', 'roopa_hi_conversational'),
-  native('hi', 'Sunny', 'male', 'reels', 'sunny_hi_reels'),
+  native('hi', 'Sunny', 'male', 'reels', 'sunny_hi_reels', true),
   native('hi', 'Shubh', 'male', 'ads', 'shubh_hi_ads'),
   native('hi', 'Aryaman', 'male', 'ads', 'aryaman_hi_ads'),
   native('hi', 'Amit', 'male', 'conversational', 'amit_hi_conversational'),
   native('hi', 'Anand', 'male', 'news', 'anand_hi_news'),
-  native('en', 'Ritu', 'female', 'reels', 'ritu_en_reels'),
+  native('en', 'Ritu', 'female', 'reels', 'ritu_en_reels', true),
   native('en', 'Simran', 'female', 'ads', 'simran_en_ads'),
   native('en', 'Ishita', 'female', 'friendly', 'ishita_en_customer'),
   native('en', 'Roopa', 'female', 'conversational', 'roopa_en_conversational'),
   native('en', 'Sophia', 'female', 'conversational', 'sophia_en_conversational'),
   native('en', 'Shubh', 'male', 'ads', 'shubh_en_ads'),
   native('en', 'Nachiket', 'male', 'ads', 'nachiket_en_ads'),
-  native('en', 'Sunny', 'male', 'social', 'sunny_en_social'),
+  native('en', 'Sunny', 'male', 'social', 'sunny_en_social', true),
   native('en', 'Ojas', 'male', 'social', 'ojas_en_social'),
   native('en', 'Sarang', 'male', 'narration', 'sarang_en_narration'),
   // The first two voices (Bulbul v3, any language). Kept so existing voiceovers read back.
@@ -84,13 +89,14 @@ export const VOICE_IDS = VOICES.map((v) => v.id) as [VoiceId, ...VoiceId[]]
 
 export const getVoice = (id: string): VoiceOption | undefined => VOICES.find((v) => v.id === id)
 
-/** Voices the picker offers for a reel in this language. */
-export const voicesFor = (language: LanguageCode): VoiceOption[] => VOICES.filter((v) => !v.legacy && (v.language === language || v.language === null))
+/** Voices the picker offers for this language, the recommended ones first. */
+export const voicesFor = (language: LanguageCode): VoiceOption[] =>
+  VOICES.filter((v) => !v.legacy && (v.language === language || v.language === null)).sort((a, b) => Number(Boolean(b.recommended)) - Number(Boolean(a.recommended)))
 
 /** A voice may read a reel in its own language (classic voices: any language). */
 export const voiceFitsLanguage = (voice: VoiceOption, language: LanguageCode) => voice.language === null || voice.language === language
 
-/** First choice in the picker: the language's first native female voice. */
+/** First choice in the picker: the language's recommended female voice. */
 export const defaultVoiceFor = (language: LanguageCode): VoiceId => (voicesFor(language).find((v) => v.gender === 'female') ?? voicesFor(language)[0]).id
 
 /** Short sample of each voice for the picker (generic shop line, made once). */
