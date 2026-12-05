@@ -61,7 +61,7 @@ Unit `tests/unit/ideas.test.ts` (12): calendar dates valid/ordered/unique/in ran
 
 **What the owner sees.** On the reel storyboard page, under the editor: **Voiceover**. The owner picks a female or male voice and taps **Make voiceover**: the voiceover lines they wrote in the saved storyboard are read aloud in the reel's language (Marathi, Hindi or English). The MP3 plays together with the preview (Play starts it from the same second) and can be downloaded. **Make a new voiceover** replaces it (uses one more).
 
-**Voice choice.** OpenAI voices (gpt-4o-mini-tts, gpt-audio) were tried first; the owner found the Marathi pronunciation not native. Sarvam AI's Bulbul v3 (built for Indian languages) was chosen after the owner listened to samples. Voices: `priya` (female), `rahul` (male) — `VOICES` in `lib/config/voiceover.ts`. Price: ₹3 per 1,000 characters (a typical reel ≈ 150–300 characters ≈ ₹0.5–1). Commercial use of generated audio is licensed by Sarvam when credits are consumed (including free credits).
+**Voice choice.** OpenAI voices (gpt-4o-mini-tts, gpt-audio) were tried first; the owner found the Marathi pronunciation not native. Sarvam AI's Bulbul v3 (built for Indian languages) was chosen after the owner listened to samples. Voices: `priya` (female), `rahul` (male) — `VOICES` in `lib/config/voiceover.ts`. Since 2026-12-05 the panel offers native Bulbul v4 Flash voices per language instead (Priya and Rahul are kept for older voiceovers), see "Native voices for the reel voiceover" below. Price: ₹3 per 1,000 characters (a typical reel ≈ 150–300 characters ≈ ₹0.5–1). Commercial use of generated audio is licensed by Sarvam when credits are consumed (including free credits).
 
 **How it works**
 - `generateVoiceoverAction` (`app/dashboard/content/[id]/storyboard/actions.ts`): session → `voiceoverRequestSchema` (only item + voice) → the item's SAVED storyboard → `voiceoverText()` (owner lines, scene order, word for word) → `withUsage('voiceover')` (plan limit + burst limit 10 per 10 min) → `generateVoiceover()` → MP3 checked by content (`isMp3`) → `saveVoiceover()` uploads to `<owner_id>/voiceovers/<content_id>/<uuid>.mp3`, stores `{path, voice, language, chars, created_at}` on `content_items.voiceover`, removes the previous file. Any failure releases the credit; the provider is called once, no retries.
@@ -135,6 +135,99 @@ Tests: unit `plan-channels.test.ts` (6); pgTAP `plan_channels.test.sql` 4/4 on t
 **Safety fix.** Running the Autopilot E2E against a local server prepared 5 mock posts (and used 5 AI credits) for a real Premium shop, because local servers share the production database and the generator processes every due shop. The rows were deleted, the 5 credits released and the shop's weekly marker restored right away (its real posts were untouched). Test mode (`AUTOPILOT_TEST_CLOCK=1`, never production) now prepares only the shop named in the request (`businessId`); without one it prepares nothing.
 
 **Tests.** Unit (+3): reel slot choice, reel caption, setting default. pgTAP `autopilot_reels.test.sql` 5/5 on the live database (rolled back). E2E `autopilot.spec.ts` 3/3 on Premium: 5 drafts with exactly one REEL (third post) with a storyboard → reel card → Approve all makes its video (silent, 720×1280) → both reel jobs publish that video as `media_kind: video`.
+
+## Carousels, several photos at once, native voices (owner's request, 2026-12-04/05)
+
+The owner asked for three things: carousels, uploading several photos where only one could be chosen, and more male and female voices that speak Marathi, Hindi and English natively. More languages (Gujarati, Bengali, Tamil and other major Indian languages) come in a later phase; none were added now.
+
+### 1. Carousels
+
+**What the owner sees.**
+- New content type **Carousel** ("Several slides people swipe through on Instagram and Facebook"). It shows in the composer and the content form like the other types (`CONTENT_TYPES`, `QUICK_CREATE_TYPES`).
+- **AI copy.** The AI writes a cover line, **3–6 slide points** (one per line, editable), a caption up to 1,200 characters, a call to action and hashtags (`OUTPUT_SPEC.CAROUSEL`, field `slide_points`).
+- **Make carousel** on the content page opens the editor (`/dashboard/content/[id]/carousel`). It starts with:
+  - a cover with the headline and the owner's price or offer as badge, plus any owner facts no slide shows yet;
+  - one slide per point;
+  - a closing slide with the call to action.
+- **Editor.** A full-size preview with previous/next, and a strip of small slides. The owner can:
+  - tap a slide to edit its text, details, badge and call to action;
+  - move a slide left or right, or remove it;
+  - use **Add slide**, or **Add photos as slides** (several photos at once, each becomes a slide);
+  - give any slide a picture (own, AI, stock);
+  - choose the design (the poster templates) and the size: 4:5 or 1:1;
+  - set the shop name and contact line once for every slide.
+  - Limits: 2 to 10 slides. An empty slide is pointed out before saving.
+- **Save carousel.** The browser draws each slide at full size with the poster drawing code and uploads them one by one ("Saving slide 3 of 7…"). The page then returns to the content page, which shows the slide row ("7 slides · 4:5"). Each slide opens as a normal saved picture.
+- **Cost.** The whole carousel counts as **1 saved poster** (`media_export`). **Edit carousel** re-opens the saved slides; saving again makes new slide files and removes the old ones.
+- **Publish.** The saved carousel is the first picture choice ("Carousel · 7 slides"), and the preview can be swiped.
+  - Instagram: one carousel post with every slide.
+  - Facebook: one post with all slides as photos.
+  - WhatsApp and Google Business Profile: only the cover (the form says so).
+
+**How it works.**
+- **Database.** Migration `20261205035234_carousel.sql` adds:
+  - `CAROUSEL` in both content-type checks;
+  - `content_items.carousel` (jsonb object with 2–10 `slides`, at most 24 KB, CAROUSEL items only; owner-only through the existing RLS);
+  - `publishing_retry_job(p_secret, p_job_id, p_media_url, p_carousel_urls jsonb default null)`, which replaces the 3-argument version. Signed-in only, not anon; still callable with 3 named arguments.
+  - The follow-up `20261205035253_carousel_retry_check.sql` makes the retry refuse a missing, wrong-length or non-text slide list (`publishing:media_not_found`).
+- **Slides.**
+  - Each slide is a `POSTER` asset (`TEMPLATE_RENDERED`, `metadata.kind = 'carousel_slide'`), stored in the owner's folder like a poster.
+  - `saveCarouselSlide` checks the session, rate limit (`carousel_slide`, 60 per 10 min), that the item is a carousel, the picture's owner, the file content and the exact 1080×1350 / 1080×1080 size.
+  - Slides are hidden from the media library and from the content's poster list (`listMediaAssets`, `listMediaForContent`). They are shown only through the carousel.
+- **Saved record.**
+  - `saveCarousel` validates with `saveCarouselSchema` (2–10 slides, text or picture on each, unique slide files), then runs inside `withUsage('media_export')`.
+  - `saveCarouselRecord` (`lib/services/carousel.ts`) accepts only READY carousel-slide assets of this owner and this item, stores the ordered list and removes unused slides and files.
+  - A failed save removes the slides it made (`discardUnusedSlides`, which never touches the saved carousel).
+- **AI.** `slide_points` is an array in the model's JSON schema. It is stored as newline text, and `normalizeSlidePoints` keeps 1–6 lines, strips bullets and numbers (also Devanagari) and shortens lines over 90 characters. Prompt: `TYPE_INSTRUCTIONS.CAROUSEL` in `services/ai/prompts.ts`.
+- **Publishing.**
+  - The server takes the slides from the saved record, never from the browser. A carousel is sent only when the chosen picture is the saved cover.
+  - Each extra slide gets its own publishing copy and signed link (`carousel_paths` in the job metadata). The copies are removed on cancel and on failure, and re-signed on **Try again**.
+  - Meta provider: Instagram child containers (`is_carousel_item`) → `CAROUSEL` container → poll → `media_publish` (an unfinished container is checked again later, never made twice). Facebook: unpublished `/photos`, then one `/feed` post with `attached_media`.
+  - One publishing credit per post, as before.
+
+**Tests.**
+- Unit `tests/unit/carousel.test.ts` (20): AI spec, slide-point clean-up, prompt, mock, defaults and facts, reorder, saved-record round trip, validation, Meta Instagram carousel (with retry and failure) and Facebook multi-photo, single photos unchanged.
+- `config-sync` reads the newest content-type constraints.
+- pgTAP `carousel.test.sql` 15/15 on the live database (rolled back):
+  - the type, and carousels only on carousel content;
+  - 2–10 slides, object shape;
+  - another owner can neither see nor clear it;
+  - no anon execute, old 3-argument retry gone;
+  - a retry cannot change the slide count or turn a single picture into a carousel, and a carousel retry stores the fresh links.
+- E2E `tests/e2e/carousel.spec.ts` (Free plan, mock providers, 3/3):
+  - AI points → 5 slides → edit, move, 2 photos at once → 7 slides; an empty slide is refused; 1:1/4:5.
+  - Save uses exactly 1 saved poster. 7 slide files match the record; the content page shows the row without sideways scrolling. The library shows only the 2 photos.
+  - Re-open, remove one, save: 6 new slides, old ones gone, 1 more credit.
+  - Publish to Instagram: carousel chosen by default, 6 slides in the preview. The mock fetched all 6 as JPEG and answered with a carousel post; 1 publishing credit.
+  - Other content types get the "carousels are made from carousel content" card; another owner gets "not found" on the editor, content and publish pages and reads nothing through the API.
+- Found by the E2E run and fixed: on a phone the slide row stretched the content page's side column (the column now has `min-w-0`).
+
+**Owner check.** Real Instagram/Facebook carousel posting needs one live try from the owner's shop (the API calls are covered by unit tests with Meta's documented responses).
+
+### 2. Several photos at once
+
+- Every **Upload photo** button now accepts several photos. This covers the media library, the picture picker of posters, reel scenes and carousel slides, and **Add photos as slides**.
+- Up to **10 at a time** (`UPLOAD_BATCH_MAX`, `lib/config/media.ts`). Each photo is still sent and checked on its own (`lib/media/upload-photos.ts`), because Server Actions take at most 4 MB.
+- Progress: "Uploading 2 of 5…". The result is one message: "5 photos uploaded.", or "3 of 5 photos uploaded." with the first reason, plus "Up to 10 photos at a time: choose the rest again." when more were chosen. One bad photo does not stop the others.
+- In a picker, the first uploaded photo is selected.
+- Tests: unit `upload-photos.test.ts` (4): order and progress, a failure in the middle, the 10-photo cap, the messages.
+
+### 3. Native voices for the reel voiceover
+
+- **The voices.** The owner wanted voices that speak Marathi, Hindi and English natively (like Sarvam's own voice models). Sarvam's **Bulbul v4 Flash** has voices made for one language each. The panel now offers, for the reel's language:
+  - Marathi: 5 female, 3 male;
+  - Hindi: 5 female, 5 male;
+  - English: 5 female, 5 male.
+  - Each voice shows its style ("Lively, for reels", "Advert style", "Friendly talk", "Calm, clear", "Storyteller", "News reader", "Social media", "Warm, helpful") and a free **▶ sample**. The samples are 28 short MP3s in `public/voices/`, made once with the same voices, so playing one costs nothing.
+- **Where they are defined.** `VOICES` in `lib/config/voiceover.ts`: our id, model, speaker, name, gender, style and language.
+- **Language rule.** A native voice only reads its own language. The server refuses any other pairing (`voiceFitsLanguage`), and the browser sends only the item and the voice id.
+- **Older voices.** Priya and Rahul (Bulbul v3) are kept as hidden voices, so existing voiceovers still read back.
+- **Male/female labels were measured, not guessed from names.** Median pitch of each sample:
+  - female voices 193–308 Hz;
+  - male voices 92–142 Hz.
+- **Price.** Bulbul v4 Flash costs ₹2 per 1,000 characters (v3: ₹3).
+- **No change to the database or the limits.** It is the same `voiceover` feature and credits.
+- **Tests.** Unit `voiceover.test.ts` covers native voices per language, refusing a voice in another language, the Sarvam request with the voice's own model, and the samples on disk. E2E `media.spec.ts` covers the voiceover with a native voice, then a second voice.
 
 ## Logo and app icon (owner's request, 2026-12-04)
 

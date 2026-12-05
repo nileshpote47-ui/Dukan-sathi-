@@ -13,7 +13,7 @@ Never mark a future phase complete. Never repeat a completed phase.
 | 6 | Social / WhatsApp / Publishing | **COMPLETED** |
 | 7 | Analytics, Admin & Business Intelligence | **COMPLETED** |
 | 8 | Production Hardening & Launch | **COMPLETED** |
-| 9 | UX Refresh & AI Studio (requested after launch) | **IN PROGRESS** — Stages 1, 2, 3a, 3b, reel video (MP4) and Autopilot reels completed |
+| 9 | UX Refresh & AI Studio (requested after launch) | **IN PROGRESS** — Stages 1, 2, 3a, 3b, reel video (MP4), Autopilot reels and carousels completed |
 
 **Product status: PRODUCTION_READY** (code, infrastructure, security, operations). **Roadmap: ALL_PLANNED_PHASES_COMPLETED.** Taking paying customers needs the owner-side launch steps in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#launch-checklist) (Supabase Pro, SMTP + email confirmation, Razorpay live, Meta App Review).
 
@@ -143,6 +143,15 @@ Never mark a future phase complete. Never repeat a completed phase.
 - Calendar: tap a day → its posts; from today on, **Schedule a post on this day** lists ready posts → publish page preset to that day 10:00 IST → back to the day after scheduling
 - Reel video and preview drawn by one function (`drawReelFrame`): text in the middle, typed letter by letter, shop name on top, the shop's uploaded photos behind scenes without a picture. Google profile photos: Coming soon (needs Business Profile API approval)
 - Tests: unit `owner-ux.test.ts` (6), E2E calendar scheduling (Premium publishing 9/9), AI video 2/2, content/reel/experience/Autopilot/media re-run. See `docs/PHASE_9.md`
+
+### Carousels, several photos at once, native voices (completed 2026-12-05)
+- Owner's request. More Indian languages (Gujarati, Bengali, Tamil and others) are planned for a later phase and were not started
+- **Carousel** content type (AI cover line, 3–6 slide points, caption). The editor (`/dashboard/content/[id]/carousel`) handles 2–10 slides, poster designs, 4:5 or 1:1, own/AI/stock pictures, several photos at once as slides, reorder and remove. A save counts as 1 saved poster; re-saving replaces the old slide files
+  - Publishing: Instagram gets one carousel post and Facebook one multi-photo post; WhatsApp and Google get the cover. Slides come from the saved record on the server; **Try again** re-signs every slide
+  - Migrations `20261205035234_carousel.sql` and `20261205035253_carousel_retry_check.sql` (`content_items.carousel`, `CAROUSEL` type, `publishing_retry_job` with slide links)
+- **Several photos at once** in every Upload photo button (media library, poster, reel scenes, carousel), up to 10 per pick, each checked on its own
+- **Native voiceover voices** (Sarvam Bulbul v4 Flash): Marathi 5 female + 3 male, Hindi 5 + 5, English 5 + 5, with free samples. A voice reads only its own language; Priya and Rahul are kept for older voiceovers; male/female labels checked by measured pitch
+- Tests: unit 349 (carousel 20, upload-photos 4, voiceover); pgTAP `carousel.test.sql` 15/15 live (rolled back); E2E `carousel.spec.ts` 3/3 (Free plan, mock: make, save, re-open, publish to Instagram, other owner). Full E2E suite re-run. Fixed a phone layout overflow on the content page. See `docs/PHASE_9.md`
 
 ### Logo and app icon (completed 2026-12-04)
 - The owner's logo in every page header (dark-mode copy with light letters), the shop tile as the browser-tab icon, the square app icon for the phone home screen (`apple-icon`, `manifest.webmanifest`) and the Meta/Google app icon (`docs/brand/`), and a link-preview image for WhatsApp/Facebook
