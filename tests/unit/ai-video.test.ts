@@ -211,7 +211,8 @@ describe('AI video clip files and config', () => {
 
   it('is metered and rate limited, takes only ids from the browser, and has texts in mr/hi', () => {
     expect(FEATURE_KEYS).toContain('ai_video')
-    expect(RATE_LIMITS.ai_video.limit).toBeGreaterThanOrEqual(5)
+    // An owner can make every part of the longest reel in one sitting without meeting the burst limit.
+    expect(RATE_LIMITS.ai_video.limit).toBeGreaterThanOrEqual(AI_VIDEO_PARTS.maxParts)
     const id = crypto.randomUUID()
     expect(startAiClipSchema.safeParse({ content_id: id, part_id: id }).success).toBe(true)
     expect(writeAiVideoPartsSchema.safeParse({ content_id: id }).success).toBe(true)

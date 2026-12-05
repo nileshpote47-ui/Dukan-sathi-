@@ -178,6 +178,7 @@ Never mark a future phase complete. Never repeat a completed phase.
 ### AI video model: Gemini Omni Flash (completed 2026-12-05)
 - With billing on and a new key Google still refused: Veo was shut down on the Gemini API on 2026-10-22. Part videos are now made by **Gemini Omni Flash** (`gemini-omni-1.2-flash`, Interactions API, background mode, same `GEMINI_API_KEY`; `services/video/providers/omni.ts` replaces `veo.ts`)
 - Each part's video is as long as the part (`partClipSeconds()`, 3–10 s); no speech in the clip; about ₹60 for a 10 s part (paid tier only)
+- Burst limit for AI videos raised from 5 to 10 per 30 minutes (owner's decision): every part of the longest reel (8) fits in one sitting; the monthly plan limit still caps the spend
 - Tests: unit 379, E2E `ai-video.spec.ts` 2/2 (mock). **Live on production: part 1 of a 20 s Marathi reel made in about 37 s (8 s, 720×1280 H.264), shown in the preview; 11 of 12 AI videos left.** Test shop and temporary Premium removed. No database change. See `docs/PHASE_9.md`
 
 ### Logo and app icon (completed 2026-12-04)
