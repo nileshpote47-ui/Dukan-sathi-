@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { mockPng } from '../../services/media/providers/mock'
 import { apiClientFor, cleanupBusinesses, hasTestUsers, login, resetBusiness, trackPageErrors, users } from './helpers'
 
@@ -66,6 +66,9 @@ async function mediaRows(user = users.a) {
   const { data } = await client.from('media_assets').select('id, asset_type, source_type, status, storage_path, content_item_id, metadata')
   return data ?? []
 }
+
+/** A scene's time next to − / + (the folded row repeats it in its header). */
+const sceneTime = (scene: Locator) => scene.locator('span[aria-live="polite"]')
 
 async function noSidewaysScroll(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1)
@@ -190,12 +193,12 @@ test('reel: storyboard from saved reel script, edit, duration, picture, preview,
   // Edit scene 2 text: its time follows the text (a short text gets a short time). Make scene 1 longer by hand.
   const scene2 = scenes.nth(1)
   await scene2.getByLabel('Text on screen').fill('खुशबूदार बासमती चावल')
-  await expect(scene2.getByText(/^\d+ s$/)).toHaveText('2 s')
+  await expect(sceneTime(scene2)).toHaveText('2 s')
   await expect(scene2.getByText('Follows the text length.')).toBeVisible()
   const scene1 = scenes.first()
-  const before = await scene1.getByText(/^\d+ s$/).innerText()
+  const before = await sceneTime(scene1).innerText()
   await scene1.getByRole('button', { name: 'Longer' }).click()
-  await expect(scene1.getByText(/^\d+ s$/)).toHaveText(`${Number.parseInt(before) + 1} s`)
+  await expect(sceneTime(scene1)).toHaveText(`${Number.parseInt(before) + 1} s`)
   await expect(scene1.getByText('Set by you.')).toBeVisible()
 
   // Assign an uploaded picture to scene 2.
@@ -208,7 +211,7 @@ test('reel: storyboard from saved reel script, edit, duration, picture, preview,
 
   // Preview plays through the scenes.
   await expect(page.getByText(/^Scene 1 of \d+/)).toBeVisible()
-  await page.getByRole('button', { name: 'Play' }).click()
+  await page.getByRole('button', { name: 'Play', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible()
   await expect(page.getByText(/^Scene 2 of \d+/)).toBeVisible({ timeout: 15_000 })
   await page.getByRole('button', { name: 'Pause' }).click()
@@ -223,7 +226,7 @@ test('reel: storyboard from saved reel script, edit, duration, picture, preview,
   await scenes.first().getByRole('button', { name: /^Scene 1/ }).click()
   await scenes.nth(1).getByRole('button', { name: /^Scene 2/ }).click()
   await expect(scenes.nth(1).getByLabel('Text on screen')).toHaveValue('खुशबूदार बासमती चावल')
-  await expect(scenes.first().getByText(/^\d+ s$/)).toHaveText(`${Number.parseInt(before) + 1} s`)
+  await expect(sceneTime(scenes.first())).toHaveText(`${Number.parseInt(before) + 1} s`)
   await expect(scenes.nth(1).getByText('Picture added — change')).toBeVisible()
   await noSidewaysScroll(page)
 
@@ -253,8 +256,8 @@ test('reel voiceover: the saved voiceover lines become an MP3 that plays with th
   await page.reload()
 
   // Native Hindi voices (the reel is in Hindi), female and male, each with a free sample.
-  await expect(page.getByRole('radiogroup', { name: 'Female voices' }).getByRole('radio', { name: /^Ritu/ })).toHaveAttribute('aria-checked', 'true')
-  await expect(page.getByRole('radiogroup', { name: 'Male voices' }).getByRole('radio')).toHaveCount(5)
+  await expect(page.getByRole('radiogroup', { name: 'Female voices', exact: true }).getByRole('radio', { name: /^Ritu/ })).toHaveAttribute('aria-checked', 'true')
+  await expect(page.getByRole('radiogroup', { name: 'Male voices', exact: true }).getByRole('radio')).toHaveCount(5)
   await expect(page.getByRole('button', { name: 'Play sample: Sunny' })).toBeVisible()
   const sample = await page.request.get('/voices/hi-sunny.mp3')
   expect(sample.status()).toBe(200)

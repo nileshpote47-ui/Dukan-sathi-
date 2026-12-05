@@ -75,7 +75,8 @@ test('public pricing page lists the plans from the database', async ({ page }) =
   await expect(page.getByText('₹499')).toBeVisible()
   await expect(page.getByText('₹999')).toBeVisible()
   await expect(page.getByText('120 AI-designed posters a month')).toBeVisible()
-  await expect(page.getByText('Introductory price — not final yet.').first()).toBeVisible()
+  // Paid prices are final since launch (billing_plans.is_price_final), so no "not final yet" note is shown.
+  await expect(page.getByText('Introductory price — not final yet.')).toHaveCount(0)
   await expect(page.getByText('30 AI content generations a month')).toBeVisible()
 })
 
