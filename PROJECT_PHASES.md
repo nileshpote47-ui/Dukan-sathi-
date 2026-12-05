@@ -175,6 +175,11 @@ Never mark a future phase complete. Never repeat a completed phase.
 - Migration `20261205090910_ai_video_parts.sql` (`content_items.ai_video_plan`, reels only, 1–8 parts)
 - Tests: unit 373 (`ai-video.test.ts` rewritten, `owner-ux.test.ts`); pgTAP `ai_video.test.sql` 16/16 live (rolled back); E2E `ai-video.spec.ts` 2/2 (mock AI and video, temporary test Premium removed after) and `reel-video.spec.ts` 3/3 (Free plan: preview and MP4 unchanged). Live check on production: AI wrote 3 good parts for a 20 s Marathi reel; Google refused the part video (the key has no Veo model: billing needed), nothing charged. When the video AI is unavailable for the app's key or its limit is used up, the owner now sees "AI video is paused for now. Nothing was taken from your plan" instead of "contact the administrator". Live AI video still needs billing on the Gemini key's Google project (Veo is paid-tier only). See `docs/PHASE_9.md`
 
+### AI video model: Gemini Omni Flash (completed 2026-12-05)
+- With billing on and a new key Google still refused: Veo was shut down on the Gemini API on 2026-10-22. Part videos are now made by **Gemini Omni Flash** (`gemini-omni-1.2-flash`, Interactions API, background mode, same `GEMINI_API_KEY`; `services/video/providers/omni.ts` replaces `veo.ts`)
+- Each part's video is as long as the part (`partClipSeconds()`, 3–10 s); no speech in the clip; about ₹60 for a 10 s part (paid tier only)
+- Tests: unit 379, E2E `ai-video.spec.ts` 2/2 (mock). **Live on production: part 1 of a 20 s Marathi reel made in about 37 s (8 s, 720×1280 H.264), shown in the preview; 11 of 12 AI videos left.** Test shop and temporary Premium removed. No database change. See `docs/PHASE_9.md`
+
 ### Logo and app icon (completed 2026-12-04)
 - The owner's logo in every page header (dark-mode copy with light letters), the shop tile as the browser-tab icon, the square app icon for the phone home screen (`apple-icon`, `manifest.webmanifest`) and the Meta/Google app icon (`docs/brand/`), and a link-preview image for WhatsApp/Facebook
 - Tests: E2E hardening 7/7 (icons, manifest, preview image, header logo), unit 320. See `docs/PHASE_9.md`
