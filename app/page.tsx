@@ -29,21 +29,23 @@ export default async function HomePage() {
       </header>
 
       <main className="flex flex-1 flex-col justify-center py-12">
-        <p className="font-medium text-primary">{t('app.tagline')}</p>
-        <h1 className="mt-3 text-4xl font-bold tracking-tight sm:text-5xl">{t('landing.headline')}</h1>
+        <p className="self-start rounded-full bg-primary-soft px-3 py-1 text-sm font-semibold text-primary">{t('app.tagline')}</p>
+        <h1 className="mt-4 text-4xl font-bold tracking-tight sm:text-5xl">{t('landing.headline')}</h1>
         <p className="mt-4 text-lg text-muted-foreground">{t('landing.subhead')}</p>
 
         <ul className="mt-8 flex flex-col gap-3">
           {POINTS.map((key) => (
             <li key={key} className="flex items-center gap-3">
-              <CheckCircle2 aria-hidden className="size-5 shrink-0 text-primary" />
+              <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary">
+                <CheckCircle2 className="size-5" />
+              </span>
               {t(key)}
             </li>
           ))}
         </ul>
 
         <div className="mt-10 flex flex-col gap-3 sm:flex-row">
-          <Link href="/signup" className={buttonVariants({ size: 'lg' })}>
+          <Link href="/signup" className={buttonVariants({ size: 'lg', variant: 'accent' })}>
             {t('landing.cta')}
           </Link>
           <Link href="/login" className={buttonVariants({ size: 'lg', variant: 'secondary' })}>

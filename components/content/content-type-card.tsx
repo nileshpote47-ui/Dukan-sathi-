@@ -1,4 +1,5 @@
-import { CONTENT_TYPE_ICONS, type ContentType } from '@/lib/config/content'
+import { TONE_TILE } from '@/components/ui/tone'
+import { CONTENT_TYPE_ICONS, CONTENT_TYPE_TONES, type ContentType } from '@/lib/config/content'
 import type { MessageKey, Translate } from '@/lib/i18n'
 import { cn } from '@/lib/utils/cn'
 
@@ -22,7 +23,7 @@ export function ContentTypeCard({
       className={cn(
         'flex min-h-24 cursor-pointer flex-col gap-2 rounded-2xl border bg-card p-4 transition',
         'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring',
-        checked ? 'border-primary bg-primary-soft' : 'border-border hover:border-primary/50',
+        checked ? 'border-primary bg-primary-soft shadow-card ring-2 ring-primary/20' : 'border-border shadow-card hover:-translate-y-0.5 hover:border-primary/50',
       )}
     >
       <input
@@ -36,7 +37,9 @@ export function ContentTypeCard({
         onChange={() => {}}
         className="sr-only"
       />
-      <Icon aria-hidden className={cn('size-6', checked ? 'text-primary' : 'text-muted-foreground')} />
+      <span aria-hidden className={cn('flex size-11 items-center justify-center rounded-xl', TONE_TILE[CONTENT_TYPE_TONES[type]])}>
+        <Icon className="size-6" />
+      </span>
       <span className="font-semibold">{t(`contentType.${type}` as MessageKey)}</span>
       <span className="text-sm text-muted-foreground">{t(`contentType.${type}.help` as MessageKey)}</span>
     </label>

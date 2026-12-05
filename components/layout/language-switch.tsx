@@ -30,7 +30,7 @@ export function LanguageSwitch({ current, label, className }: { current: Languag
           onClick={() => choose(l.code)}
           className={cn(
             'rounded-full px-2.5 py-1 text-sm transition focus-visible:outline-2 focus-visible:outline-ring',
-            l.code === current ? 'bg-primary font-medium text-primary-foreground' : 'text-muted-foreground hover:text-foreground',
+            l.code === current ? 'bg-primary gradient-primary font-medium text-primary-foreground shadow-primary' : 'text-muted-foreground hover:text-foreground',
           )}
         >
           {l.nativeLabel}

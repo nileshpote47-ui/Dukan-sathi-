@@ -35,10 +35,11 @@ export default async function DashboardLayout({ children }: { children: ReactNod
         </aside>
 
         <div className="flex min-w-0 flex-col">
-          <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-border bg-card/95 px-4 py-2 backdrop-blur md:hidden">
-            <Logo href="/dashboard" />
-            <span className="min-w-0 flex-1 truncate text-right text-sm text-muted-foreground">{business.business_name}</span>
-            <AttentionBell attention={shell.attention} className="size-10" />
+          {/* Phone header in the logo's green: matches the installed app's status bar (theme colour). */}
+          <header className="sticky top-0 z-30 flex items-center justify-between gap-3 bg-brand px-4 py-2 text-brand-foreground shadow-[0_6px_20px_-12px_rgb(2_63_46/0.7)] md:hidden">
+            <Logo href="/dashboard" onDark />
+            <span className="min-w-0 flex-1 truncate text-right text-sm text-brand-foreground/80">{business.business_name}</span>
+            <AttentionBell attention={shell.attention} className="size-10 border-white/20 bg-white/10 text-brand-foreground hover:bg-white/20" />
           </header>
           <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-6 pb-28 md:px-8 md:pt-10 md:pb-12">{children}</main>
         </div>

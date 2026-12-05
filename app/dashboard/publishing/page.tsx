@@ -63,7 +63,7 @@ export default async function PublishingPage({ searchParams }: PageProps<'/dashb
             aria-current={key === tab ? 'page' : undefined}
             className={cn(
               'inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-semibold',
-              key === tab ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card hover:bg-muted',
+              key === tab ? 'border-primary bg-primary gradient-primary text-primary-foreground shadow-primary' : 'border-border bg-card hover:bg-muted',
             )}
           >
             {t(`publishing.tab.${key}` as MessageKey)}

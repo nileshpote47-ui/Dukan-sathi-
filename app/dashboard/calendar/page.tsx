@@ -149,7 +149,7 @@ export default async function CalendarPage({ searchParams }: PageProps<'/dashboa
                             aria-current={selected ? 'date' : undefined}
                             className={cn(
                               'flex h-12 flex-col items-center justify-center rounded-xl text-sm transition focus-visible:outline-2 focus-visible:outline-ring sm:h-16',
-                              selected ? 'bg-primary text-primary-foreground' : 'hover:bg-muted',
+                              selected ? 'bg-primary gradient-primary text-primary-foreground shadow-primary' : 'hover:bg-muted',
                               isToday && !selected && 'ring-2 ring-primary ring-inset',
                             )}
                           >

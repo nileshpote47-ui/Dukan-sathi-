@@ -24,6 +24,15 @@ export const siteConfig = {
   policiesUpdated: '3 December 2026',
 } as const
 
+/**
+ * The owner's logo colours (docs/brand): deep green and saffron. Used where a colour must be a literal
+ * (web app manifest, browser bar, payment window); the page itself uses the tokens in app/globals.css.
+ */
+export const BRAND_COLORS = {
+  green: '#023f2e',
+  saffron: '#fe9f07',
+} as const
+
 /** Public policy pages, linked from the footer of every public page (the payment provider checks for them). */
 export const LEGAL_LINKS = [
   { key: 'about', href: '/about', label: 'About us' },

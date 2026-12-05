@@ -30,7 +30,7 @@ export function WeeklyProgressStrip({ progress, t, locale }: { progress: WeeklyP
                 aria-hidden
                 className={cn(
                   'flex size-9 items-center justify-center rounded-full border-2 text-sm',
-                  day.made ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-muted',
+                  day.made ? 'border-primary bg-primary gradient-primary text-primary-foreground shadow-primary' : 'border-border bg-muted',
                   day.future && 'border-dashed bg-card',
                   day.today && !day.made && 'border-primary',
                 )}

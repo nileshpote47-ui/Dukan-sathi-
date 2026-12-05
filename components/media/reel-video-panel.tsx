@@ -175,7 +175,7 @@ export function ReelVideoPanel({
       {busy && (
         <div className="flex flex-col gap-1.5" role="status" aria-live="polite">
           <div className="h-2 overflow-hidden rounded-full bg-muted">
-            <div className="h-full bg-primary transition-[width]" style={{ width: `${phase === 'rendering' ? Math.round(progress * 100) : 100}%` }} />
+            <div className="h-full bg-primary gradient-progress transition-[width]" style={{ width: `${phase === 'rendering' ? Math.round(progress * 100) : 100}%` }} />
           </div>
           <p className="text-sm text-muted-foreground">{status}</p>
           <p className="text-xs text-muted-foreground">{t('reelVideo.keepOpen')}</p>

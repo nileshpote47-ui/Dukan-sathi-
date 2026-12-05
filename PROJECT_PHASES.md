@@ -182,6 +182,13 @@ Never mark a future phase complete. Never repeat a completed phase.
 - Burst limit for AI videos raised from 5 to 10 per 30 minutes (owner's decision): every part of the longest reel (8) fits in one sitting; the monthly plan limit still caps the spend
 - Tests: unit 379, E2E `ai-video.spec.ts` 2/2 (mock). **Live on production: part 1 of a 20 s Marathi reel made in about 37 s (8 s, 720×1280 H.264), shown in the preview; 11 of 12 AI videos left.** Test shop and temporary Premium removed. No database change. See `docs/PHASE_9.md`
 
+### Installable app and premium colours (completed 2026-12-05)
+- Chrome on the owner's phone said "This app cannot be installed": the manifest opened the app as a browser tab (`display: browser`), which Chrome only adds as a shortcut. Now `display: standalone`, `start_url` and `id` `/dashboard`, `scope` `/`, plus maskable 192/512 icons (logo inside the safe circle on the brand green). Chrome reports no installability errors. Owners install from Chrome ⋮ → Install app; an old shortcut must be removed first
+- Premium colours from the logo (deep green `#023f2e`, saffron `#fe9f07`) on every screen: green-gradient main buttons, a saffron "Make it" / sign-up button, a green welcome banner and phone header with the light logo, coloured icons per content type (one colour each, set in `CONTENT_TYPE_TONES`), soft card shadows, warm off-white page; dark mode kept. Every text/background pair checked for WCAG AA contrast
+- Brand colours live in `BRAND_COLORS` (`lib/config/site.ts`) and CSS tokens (`app/globals.css`); no change to features, data or prices
+- No migration, no new environment variables, no new paid services
+- Tests: unit 379 · lint · typecheck · build · E2E on the local build 55 passed, 16 skipped (Premium/admin), billing paid flow not re-run (temporary test secret not set; only the checkout colour changed). `hardening.spec.ts` now checks standalone, scope and the four icons. See `docs/PHASE_9.md`
+
 ### Logo and app icon (completed 2026-12-04)
 - The owner's logo in every page header (dark-mode copy with light letters), the shop tile as the browser-tab icon, the square app icon for the phone home screen (`apple-icon`, `manifest.webmanifest`) and the Meta/Google app icon (`docs/brand/`), and a link-preview image for WhatsApp/Facebook
 - Tests: E2E hardening 7/7 (icons, manifest, preview image, header logo), unit 320. See `docs/PHASE_9.md`

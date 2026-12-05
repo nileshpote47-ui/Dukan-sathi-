@@ -71,7 +71,7 @@ function NavList({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => v
                       aria-current={active ? 'page' : undefined}
                       className={cn(
                         'flex min-h-11 items-center gap-3 rounded-xl px-3 font-medium transition focus-visible:outline-2 focus-visible:outline-ring',
-                        active ? 'bg-primary text-primary-foreground shadow-sm' : 'text-foreground hover:bg-muted',
+                        active ? 'bg-primary gradient-primary text-primary-foreground shadow-primary' : 'text-foreground hover:bg-muted',
                       )}
                     >
                       <item.icon aria-hidden className="size-5 shrink-0" />
@@ -122,7 +122,7 @@ function BusinessCard({ shell }: { shell: ShellInfo }) {
       href="/dashboard/business"
       className="flex items-center gap-3 rounded-2xl border border-border p-2.5 transition hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
     >
-      <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent-soft font-display font-bold text-accent-foreground">
+      <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent gradient-accent font-display font-bold text-accent-ink shadow-accent">
         {Array.from(shell.businessName.trim())[0] ?? '?'}
       </span>
       <span className="min-w-0">
@@ -159,27 +159,33 @@ export function MobileNav({ shell }: { shell: ShellInfo }) {
 
   const tabClass = (active: boolean) =>
     cn(
-      'flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-xs font-medium focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
-      active ? 'text-primary' : 'text-muted-foreground',
+      'group flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-xs focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+      active ? 'font-semibold text-primary' : 'font-medium text-muted-foreground',
     )
+  const iconClass = (active: boolean) =>
+    cn('flex h-7 w-12 items-center justify-center rounded-full transition', active ? 'bg-primary-soft' : 'group-hover:bg-muted')
 
   return (
     <>
       <nav
         aria-label={t('common.menu')}
-        className="fixed inset-x-0 bottom-0 z-40 flex border-t border-border bg-card pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 flex border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-16px_rgb(23_32_28/0.25)] backdrop-blur md:hidden"
       >
         {primary.map((item) => {
           const active = isActive(pathname, item.href)
           return (
             <Link key={item.href} href={item.href} aria-current={active ? 'page' : undefined} className={tabClass(active)}>
-              <item.icon aria-hidden className="size-5" />
+              <span aria-hidden className={iconClass(active)}>
+                <item.icon className="size-5" />
+              </span>
               <span className="max-w-full truncate">{t(item.labelKey)}</span>
             </Link>
           )
         })}
         <button type="button" onClick={() => setOpen(true)} className={tabClass(moreActive)} aria-haspopup="dialog">
-          <Menu aria-hidden className="size-5" />
+          <span aria-hidden className={iconClass(moreActive)}>
+            <Menu className="size-5" />
+          </span>
           {t('common.more')}
         </button>
       </nav>

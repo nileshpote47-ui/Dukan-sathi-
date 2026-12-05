@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import type { ReactNode } from 'react'
-import { publicSiteUrl, siteConfig } from '@/lib/config/site'
+import { BRAND_COLORS, publicSiteUrl, siteConfig } from '@/lib/config/site'
 import '@fontsource/mukta/400.css'
 import '@fontsource/mukta/500.css'
 import '@fontsource/mukta/600.css'
@@ -23,12 +23,15 @@ export const metadata: Metadata = {
   },
   twitter: { card: 'summary', title: siteConfig.name, description: siteConfig.description },
   formatDetection: { telephone: false },
+  // Installed on an iPhone home screen: opens in its own window with the app's name.
+  appleWebApp: { capable: true, title: siteConfig.name, statusBarStyle: 'default' },
 }
 
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#0f766e',
+  // Browser bar and the installed app's status bar in the logo's green.
+  themeColor: BRAND_COLORS.green,
 }
 
 export default function RootLayout({ children }: { children: ReactNode }) {

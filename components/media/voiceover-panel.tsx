@@ -152,7 +152,7 @@ export function VoiceoverPanel({
                         <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                           <span className="text-sm font-semibold">{option.name}</span>
                           {option.recommended && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-primary gradient-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
                               <Star aria-hidden className="size-3 fill-current" />
                               {t('voiceover.recommended')}
                             </span>

@@ -36,7 +36,15 @@ test('robots, sitemap, icon and landing page are launch-ready', async ({ page, r
   }
   const manifest = await (await request.get('/manifest.webmanifest')).json()
   expect(manifest.name).toBe('Dukaan Sathi')
-  expect(manifest.icons.map((icon: { sizes: string }) => icon.sizes)).toEqual(['192x192', '512x512'])
+  // Installable as an app: its own window, plus maskable icons for the phone's icon shape.
+  expect(manifest).toMatchObject({ display: 'standalone', start_url: '/dashboard', scope: '/' })
+  expect(manifest.icons.map((icon: { sizes: string; purpose: string }) => `${icon.sizes} ${icon.purpose}`)).toEqual([
+    '192x192 any',
+    '512x512 any',
+    '192x192 maskable',
+    '512x512 maskable',
+  ])
+  for (const icon of manifest.icons as { src: string }[]) expect((await request.get(icon.src)).status(), icon.src).toBe(200)
 
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()

@@ -15,7 +15,7 @@ export function RangePicker({ basePath, range, t, today }: { basePath: string; r
             aria-current={range.preset === preset ? 'page' : undefined}
             className={cn(
               'inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 text-sm font-semibold',
-              range.preset === preset ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card hover:bg-muted',
+              range.preset === preset ? 'border-primary bg-primary gradient-primary text-primary-foreground shadow-primary' : 'border-border bg-card hover:bg-muted',
             )}
           >
             {t(`analytics.range.${preset}` as MessageKey)}

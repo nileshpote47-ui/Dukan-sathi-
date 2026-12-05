@@ -6,8 +6,10 @@ import { useRouter } from 'next/navigation'
 import { useId, useRef, useState, useTransition } from 'react'
 import { quickCreateWithAI } from '@/app/dashboard/content/ai-actions'
 import { Spinner } from '@/components/ui/spinner'
+import { TONE_TEXT, TONE_TILE } from '@/components/ui/tone'
 import {
   CONTENT_TYPE_ICONS,
+  CONTENT_TYPE_TONES,
   QUICK_CREATE_BRIEF_MAX,
   QUICK_CREATE_EXAMPLES,
   QUICK_CREATE_TYPES,
@@ -107,14 +109,14 @@ export function Composer({
                       'flex h-full w-full flex-col gap-1.5 rounded-2xl border p-3 text-left transition hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-ring',
                       idea.festival
                         ? 'border-accent/50 bg-accent-soft hover:border-accent'
-                        : 'border-border bg-card hover:border-primary/60',
+                        : 'border-border bg-card shadow-card hover:border-primary/60',
                     )}
                   >
                     <span className="flex items-center justify-between gap-2">
                       <span
                         className={cn(
                           'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold',
-                          idea.festival ? 'bg-card text-accent-foreground' : 'bg-primary-soft text-primary',
+                          idea.festival ? 'bg-card text-accent-foreground' : TONE_TILE[CONTENT_TYPE_TONES[idea.type]],
                         )}
                       >
                         <Icon aria-hidden className="size-3.5" />
@@ -134,7 +136,7 @@ export function Composer({
       <form
         onSubmit={submit}
         aria-describedby={ids.hint}
-        className="flex flex-col gap-4 rounded-3xl border-2 border-foreground bg-card p-4 shadow-[0_4px_0_var(--foreground)] transition focus-within:border-primary focus-within:shadow-[0_4px_0_var(--primary)] sm:p-5"
+        className="gradient-border flex flex-col gap-4 rounded-3xl border-2 bg-card p-4 shadow-[0_18px_40px_-22px_var(--primary-glow)] transition focus-within:shadow-[0_22px_48px_-18px_var(--primary-glow)] sm:p-5"
       >
         <label htmlFor={ids.brief} className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
           {t('composer.label')}
@@ -180,10 +182,10 @@ export function Composer({
                   onClick={() => setType(value)}
                   className={cn(
                     'inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-ring',
-                    on ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card hover:border-primary',
+                    on ? 'border-primary bg-primary gradient-primary text-primary-foreground shadow-primary' : 'border-border bg-card hover:border-primary',
                   )}
                 >
-                  <Icon aria-hidden className="size-4" />
+                  <Icon aria-hidden className={cn('size-4', !on && TONE_TEXT[CONTENT_TYPE_TONES[value]])} />
                   {t(`contentType.${value}` as MessageKey)}
                 </button>
               )
@@ -240,7 +242,7 @@ export function Composer({
             type="submit"
             disabled={!aiReady || outOfUses || pending || tooShort}
             aria-describedby={error ? ids.error : undefined}
-            className="inline-flex min-h-12 items-center gap-2 rounded-full bg-primary px-6 font-semibold text-primary-foreground shadow-[0_3px_0_rgb(0_0_0/0.25)] transition active:translate-y-0.5 active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60"
+            className="inline-flex min-h-12 items-center gap-2 rounded-full bg-accent gradient-accent px-6 font-semibold text-accent-ink shadow-accent transition hover:brightness-105 active:translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60"
           >
             {pending ? (
               <>

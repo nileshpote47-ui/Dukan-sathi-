@@ -9,6 +9,7 @@ import { Dialog } from '@/components/ui/dialog'
 import { useToast } from '@/components/ui/toast'
 import type { MessageKey } from '@/lib/i18n'
 import { useI18n } from '@/lib/i18n/provider'
+import { BRAND_COLORS } from '@/lib/config/site'
 
 /*
  * Starts checkout for a paid plan. The server creates the provider subscription (price from
@@ -112,7 +113,7 @@ export function CheckoutButton({ planSlug, label, priceLabel }: { planSlug: stri
       name: 'Dukaan Sathi',
       description: session.planName,
       prefill: session.prefill,
-      theme: { color: '#0f766e' },
+      theme: { color: BRAND_COLORS.green },
       handler: (response: RazorpayResponse) => void verify(session, response),
       modal: {
         ondismiss: () => {

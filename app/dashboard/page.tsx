@@ -51,13 +51,16 @@ export default async function DashboardPage() {
 
   return (
     <>
-      <header className="mb-6 flex flex-col items-center gap-2 text-center">
-        <p className="text-muted-foreground">
+      {/* Welcome banner in the logo's green with a saffron glow (decorative shapes are hidden from screen readers). */}
+      <header className="relative mb-6 flex flex-col items-center gap-2 overflow-hidden rounded-3xl bg-brand px-5 py-7 text-center text-brand-foreground shadow-[0_22px_44px_-24px_rgb(2_63_46/0.85)]">
+        <span aria-hidden className="pointer-events-none absolute -top-16 -right-12 size-44 rounded-full bg-accent/25 blur-2xl" />
+        <span aria-hidden className="pointer-events-none absolute -bottom-20 -left-10 size-48 rounded-full bg-primary-from/30 blur-2xl" />
+        <p className="relative text-brand-foreground/85">
           {t(greetingKey().replace('greeting.', 'greetingShort.') as MessageKey)}{' '}
-          <span className="rounded-full bg-accent-soft px-3 py-0.5 font-semibold text-foreground">{business.business_name}</span>
+          <span className="rounded-full bg-accent gradient-accent px-3 py-0.5 font-semibold text-accent-ink shadow-accent">{business.business_name}</span>
         </p>
-        <h1 className="font-display text-3xl font-bold tracking-tight text-balance sm:text-4xl">{t('dashboard.ask')}</h1>
-        <p className="text-sm text-muted-foreground">
+        <h1 className="relative font-display text-3xl font-bold tracking-tight text-balance sm:text-4xl">{t('dashboard.ask')}</h1>
+        <p className="relative text-sm text-brand-foreground/85">
           {aiUsage
             ? t('dashboard.quota', { remaining: Math.max(aiUsage.remaining, 0), limit: aiUsage.monthly_limit })
             : t('dashboard.welcome')}

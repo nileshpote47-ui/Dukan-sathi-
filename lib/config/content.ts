@@ -77,6 +77,19 @@ export const CONTENT_TYPE_ICONS: Record<ContentType, LucideIcon> = {
   OTHER: Shapes,
 }
 
+/** Colour family of each content type's icon (type choices, chips, badges). Colours: components/ui/tone.ts. */
+export type Tone = 'emerald' | 'saffron' | 'rose' | 'indigo' | 'violet' | 'sky' | 'gold' | 'slate'
+export const CONTENT_TYPE_TONES: Record<ContentType, Tone> = {
+  POST: 'indigo',
+  OFFER: 'saffron',
+  POSTER: 'rose',
+  REEL: 'violet',
+  CAROUSEL: 'sky',
+  WHATSAPP: 'emerald',
+  FESTIVAL: 'gold',
+  OTHER: 'slate',
+}
+
 /** Status is always shown with an icon and text, never colour alone. */
 export const CONTENT_STATUS_ICONS: Record<ContentStatus, LucideIcon> = {
   DRAFT: FilePen,

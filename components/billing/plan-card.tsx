@@ -32,7 +32,7 @@ export function PlanCard({ plan, t, current, action }: { plan: Plan; t: Translat
       <div>
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-lg font-bold">{plan.name}</h3>
-          {current && <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">{t('billing.currentPlan')}</span>}
+          {current && <span className="rounded-full bg-primary gradient-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">{t('billing.currentPlan')}</span>}
         </div>
         <p className="mt-1 text-sm text-muted-foreground">{planDescription(plan, t)}</p>
       </div>

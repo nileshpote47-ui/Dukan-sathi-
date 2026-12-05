@@ -1,4 +1,5 @@
-import { CONTENT_STATUS_ICONS, CONTENT_TYPE_ICONS, type ContentStatus, type ContentType } from '@/lib/config/content'
+import { TONE_TEXT } from '@/components/ui/tone'
+import { CONTENT_STATUS_ICONS, CONTENT_TYPE_ICONS, CONTENT_TYPE_TONES, type ContentStatus, type ContentType } from '@/lib/config/content'
 import type { MessageKey, Translate } from '@/lib/i18n'
 import { cn } from '@/lib/utils/cn'
 
@@ -11,7 +12,7 @@ const STATUS_STYLES: Record<ContentStatus, string> = {
   DRAFT: 'bg-muted text-foreground',
   READY: 'bg-success-soft text-success',
   SCHEDULED: 'bg-primary-soft text-primary',
-  PUBLISHED: 'bg-accent-soft text-foreground',
+  PUBLISHED: 'bg-accent-soft text-accent-foreground',
   ARCHIVED: 'bg-muted text-muted-foreground',
 }
 
@@ -40,7 +41,7 @@ export function ContentTypeBadge({ type, t, className }: { type: string; t: Tran
   if (!Icon) return null
   return (
     <span className={cn('inline-flex items-center gap-1 text-sm text-muted-foreground', className)}>
-      <Icon aria-hidden className="size-4" />
+      <Icon aria-hidden className={cn('size-4', TONE_TEXT[CONTENT_TYPE_TONES[key]])} />
       {t(`contentType.${key}` as MessageKey)}
     </span>
   )
