@@ -1518,6 +1518,7 @@ export const en = {
   'aiVideo.error.failed': "The AI video could not be made. You were not charged. Please try again.",
   'aiVideo.error.blocked': "The AI could not make this video. Write the parts again (or change \"what to show\" in the scenes, save and write the parts again), then try again. You were not charged.",
   'aiVideo.error.notConfigured': "AI video is not available yet.",
+  'aiVideo.error.paused': "AI video is paused for now. Nothing was taken from your plan. Please try again later.",
   'aiVideo.error.saveFirst': "Save the storyboard first, then make the AI video.",
   'aiVideo.title': "AI video for the reel (in parts)",
   'aiVideo.description': "Google AI makes moving videos for your reel in parts of about 8–10 seconds. Each part's video plays behind its scenes that have no picture of their own (instead of the shop photos). The videos have no words or prices; your text and voice go on top.",

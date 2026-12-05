@@ -7,6 +7,7 @@ import { hi } from '@/lib/i18n/messages/hi'
 import { mr } from '@/lib/i18n/messages/mr'
 import { checkClipVideo } from '@/lib/media/video-file'
 import { aiVideoPlanSchema, startAiClipSchema, writeAiVideoPartsSchema } from '@/lib/validation/ai-video'
+import { AI_ERROR_MESSAGES, aiVideoErrorMessage } from '@/lib/ai/error-messages'
 import { getVideoClipConfig } from '@/services/video/provider'
 import { MockVideoClipProvider } from '@/services/video/providers/mock'
 import { buildPartClipPrompt, CLIP_NEGATIVE_PROMPT } from '@/services/video/prompts'
@@ -243,5 +244,23 @@ describe('Veo clip start (Gemini API, not Vertex AI)', () => {
     await expect(new VeoClipProvider('k', 'veo-lite').start({ prompt: 'p', negativePrompt: '' })).rejects.toMatchObject({ code: 'rate_limited' })
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{"error":{}}', { status: 403 })))
     await expect(new VeoClipProvider('k', 'veo-lite').start({ prompt: 'p', negativePrompt: '' })).rejects.toMatchObject({ code: 'not_configured' })
+  })
+})
+
+describe('AI video paused message (owner\'s request, 2026-12-05)', () => {
+  it('shows "paused, nothing taken" when the video AI is not open for the key or its limit is used up', () => {
+    expect(aiVideoErrorMessage('not_configured', AI_ERROR_MESSAGES.not_configured)).toBe('aiVideo.error.paused')
+    expect(aiVideoErrorMessage('quota_exceeded', 'aiVideo.error.failed')).toBe('aiVideo.error.paused')
+  })
+  it('keeps the other messages', () => {
+    expect(aiVideoErrorMessage('unavailable', AI_ERROR_MESSAGES.unavailable)).toBe('ai.error.failed')
+    expect(aiVideoErrorMessage('rate_limited', AI_ERROR_MESSAGES.rate_limited)).toBe('ai.error.rateLimited')
+    expect(aiVideoErrorMessage('timeout', 'aiVideo.error.failed')).toBe('aiVideo.error.failed')
+  })
+  it('is written in all three languages and says nothing was taken', () => {
+    expect(en['aiVideo.error.paused']).toMatch(/Nothing was taken from your plan/)
+    expect(mr['aiVideo.error.paused']).toMatch(/काहीही कापलं गेलं नाही/)
+    expect(hi['aiVideo.error.paused']).toMatch(/कुछ नहीं काटा गया/)
+    expect(en['aiVideo.error.paused']).not.toMatch(/administrator/)
   })
 })

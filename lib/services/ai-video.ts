@@ -1,5 +1,5 @@
 import 'server-only'
-import { AI_ERROR_MESSAGES } from '@/lib/ai/error-messages'
+import { AI_ERROR_MESSAGES, aiVideoErrorMessage } from '@/lib/ai/error-messages'
 import { requireUser } from '@/lib/auth/dal'
 import { commitUsage, releaseUsage, reserveUsage, withUsage } from '@/lib/billing/usage'
 import { AI_CLIP, AI_CLIP_FOLDER, AI_CLIP_KIND, AI_CLIP_SCOPE_PART } from '@/lib/config/ai-video'
@@ -170,7 +170,7 @@ export async function startAiClip(input: {
     // Provider messages carry no key; they say why (e.g. the model needs a paid plan).
     const cause = error instanceof AIError && error.cause instanceof Error ? error.cause.message : ''
     log.error('[ai-video] start failed', { code, message: error instanceof Error ? error.message.slice(0, 200) : '', cause: cause.slice(0, 300) })
-    return { ok: false, error: AI_ERROR_MESSAGES[code] }
+    return { ok: false, error: aiVideoErrorMessage(code, AI_ERROR_MESSAGES[code]) }
   }
 
   const supabase = await createClient()
@@ -259,7 +259,7 @@ export async function checkAiClip(id: string): Promise<ClipView | null> {
     const code = error instanceof AIError ? error.code : 'unknown'
     // A temporary problem reaching the provider: try again on the next check (the stale limit still applies).
     if (code === 'timeout' || code === 'rate_limited') return { id, status: 'GENERATING', url: null }
-    return fail(id, user.id, meta.usage_id, code, code === 'blocked' ? 'aiVideo.error.blocked' : 'aiVideo.error.failed')
+    return fail(id, user.id, meta.usage_id, code, code === 'blocked' ? 'aiVideo.error.blocked' : aiVideoErrorMessage(code, 'aiVideo.error.failed'))
   }
   if (!status.done) return { id, status: 'GENERATING', url: null }
 
