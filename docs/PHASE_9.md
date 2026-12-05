@@ -201,6 +201,11 @@ The owner asked for three things: carousels, uploading several photos where only
   - Publish to Instagram: carousel chosen by default, 6 slides in the preview. The mock fetched all 6 as JPEG and answered with a carousel post; 1 publishing credit.
   - Other content types get the "carousels are made from carousel content" card; another owner gets "not found" on the editor, content and publish pages and reads nothing through the API.
 - Found by the E2E run and fixed: on a phone the slide row stretched the content page's side column (the column now has `min-w-0`).
+- Whole E2E suite re-run on the Free plan: everything passes. Billing 6/6 ran with the temporary `mock_webhook_secret` (deleted right after). Media 7/7 passed. Premium publishing 9/9 (posting, schedule, cancel, retry, WhatsApp) ran on a temporary test Premium that went away with the test shop.
+- Three test lookups were out of date and were fixed in the tests (the app was right):
+  - the open scene repeats its time in the header;
+  - "Play" also matched the new "Play sample" buttons, and "Male voices" also matched "Female voices";
+  - the pricing page no longer shows "not final yet", because paid prices are final.
 
 **Owner check.** Real Instagram/Facebook carousel posting needs one live try from the owner's shop (the API calls are covered by unit tests with Meta's documented responses).
 
