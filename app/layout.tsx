@@ -8,6 +8,7 @@ import '@fontsource/mukta/700.css'
 import '@fontsource/baloo-2/600.css'
 import '@fontsource/baloo-2/700.css'
 import './globals.css'
+import { ServiceWorkerRegister } from '@/components/layout/service-worker-register'
 
 export const metadata: Metadata = {
   title: { default: siteConfig.name, template: `%s · ${siteConfig.name}` },
@@ -34,7 +35,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body className="min-h-dvh">{children}</body>
+      <body className="min-h-dvh">
+        {children}
+        <ServiceWorkerRegister />
+      </body>
     </html>
   )
 }

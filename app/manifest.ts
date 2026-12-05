@@ -1,16 +1,19 @@
 import type { MetadataRoute } from 'next'
 import { siteConfig } from '@/lib/config/site'
 
-// Lets owners add Dukaan Sathi to the phone home screen with the app icon.
-// display 'browser' on purpose: Facebook/Google sign-in and Razorpay checkout open other sites,
-// which a standalone window handles poorly on some phones.
+// Lets owners install Dukaan Sathi on the phone like an app (Chrome "Install").
+// Chrome refuses to install a manifest with display 'browser' ("This app cannot be installed"),
+// so we use 'minimal-ui': an app window that still keeps back/reload, so Facebook/Google sign-in
+// and Razorpay checkout (which open other sites) can always be left with Back.
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: siteConfig.name,
     short_name: siteConfig.name,
     description: siteConfig.description,
+    id: '/',
     start_url: '/dashboard',
-    display: 'browser',
+    scope: '/',
+    display: 'minimal-ui',
     background_color: '#f7f6f2',
     theme_color: '#0f766e',
     icons: [

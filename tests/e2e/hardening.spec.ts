@@ -37,6 +37,8 @@ test('robots, sitemap, icon and landing page are launch-ready', async ({ page, r
   const manifest = await (await request.get('/manifest.webmanifest')).json()
   expect(manifest.name).toBe('Dukaan Sathi')
   expect(manifest.icons.map((icon: { sizes: string }) => icon.sizes)).toEqual(['192x192', '512x512'])
+  // Chrome will not install an app whose display is 'browser'.
+  expect(manifest.display).toBe('minimal-ui')
 
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
