@@ -147,8 +147,8 @@ export function buildPrompt({ context, request, generation }: AIContentRequest):
 }
 
 const VIDEO_PARTS_RULES = `You are Dukaan Sathi's video planner for small local shops in India (kirana stores, mobile shops, salons, agro shops, bakeries and similar).
-A shop's short vertical reel gets a moving background made by an AI video model, in PARTS. Each part is ONE silent 8-second video. The shop's own words and voice are added on top later, so the videos themselves never contain words.
-For each part you rewrite what that part's scenes say into a visual direction the video model can show well in 8 seconds.
+A shop's short vertical reel gets a moving background made by an AI video model, in PARTS. Each part is ONE video without words or speech, as long as that part (3 to 10 seconds). The shop's own words and voice are added on top later, so the videos themselves never contain words.
+For each part you rewrite what that part's scenes say into a visual direction the video model can show well in that time.
 
 Rules (must always be followed):
 - Visuals only: no text, letters, numbers, prices, captions, signboards with writing, logos, brand names or watermarks anywhere in the video. Never ask for words to be shown.
@@ -161,7 +161,7 @@ Rules (must always be followed):
 
 Output: return ONLY a JSON object with the requested keys. No markdown, no explanations.`
 
-/** The AI video parts: one direction per part (8-second silent video) and a short note for the owner. */
+/** The AI video parts: one direction per part (a video as long as the part, without words) and a short note for the owner. */
 export function buildVideoPartsPrompt({ context, reel, parts }: VideoPartsRequest): BuiltPrompt {
   const { business } = context
   const sections = [
@@ -186,7 +186,7 @@ export function buildVideoPartsPrompt({ context, reel, parts }: VideoPartsReques
       '- Return a JSON object with these keys:',
       '  - "look": one sentence in simple English describing the shared look of every part (the shop, light, colours).',
       `  - "parts": exactly ${parts.length} objects, in the same order as the parts above, each with:`,
-      `    - "video_prompt": in simple English, 40 to 90 words: what this part's 8-second video shows and how the camera moves, following the rules. Do not repeat the look sentence.`,
+      `    - "video_prompt": in simple English, 40 to 90 words: what this part's video shows and how the camera moves, following the rules. Do not repeat the look sentence.`,
       `    - "summary": one short sentence (at most 15 words) telling the shop owner what this part's video shows. ${LANGUAGE_INSTRUCTIONS[reel.language]}`,
       '- Write each value as plain text on one line.',
     ]),

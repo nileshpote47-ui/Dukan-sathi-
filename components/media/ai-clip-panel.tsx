@@ -12,6 +12,7 @@ import { Dialog } from '@/components/ui/dialog'
 import { useToast } from '@/components/ui/toast'
 import { AI_CLIP } from '@/lib/config/ai-video'
 import type { MessageKey } from '@/lib/i18n'
+import { partClipSeconds } from '@/lib/media/ai-video-parts'
 import { useI18n } from '@/lib/i18n/provider'
 import { cn } from '@/lib/utils/cn'
 
@@ -60,7 +61,7 @@ export interface AiVideoPartView {
 
 /*
  * Premium AI video in parts (owner's request, 2026-12-05). Step 1: AI writes, from the SAVED storyboard, what each part
- * of about 8-10 seconds shows (one AI writing credit). Step 2: the owner makes each part's 8-second video, one at a time
+ * of about 8-10 seconds shows (one AI writing credit). Step 2: the owner makes each part's video (as long as the part), one at a time
  * (one AI video each; released if it fails). A part's video plays behind its scenes without their own picture, under
  * the owner's text and voice. The page asks for a video being made every few seconds and refreshes when it is ready.
  */
@@ -280,7 +281,7 @@ export function ReelAiVideoPanel({
         open={confirm?.kind === 'make'}
         onClose={() => setConfirm(null)}
         title={confirm?.kind === 'make' ? t('aiVideo.confirmTitle', { n: confirm.part.number }) : ''}
-        description={confirm?.kind === 'make' ? t('aiVideo.confirmBody', { n: confirm.part.number, left }) : ''}
+        description={confirm?.kind === 'make' ? t('aiVideo.confirmBody', { n: confirm.part.number, seconds: partClipSeconds(confirm.part), left }) : ''}
         closeLabel={t('common.close')}
       >
         <div className="mt-4 flex flex-wrap justify-end gap-2">

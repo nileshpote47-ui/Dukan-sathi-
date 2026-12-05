@@ -5,7 +5,7 @@ import { requireOnboardedBusiness } from '@/lib/auth/dal'
 import { withUsage } from '@/lib/billing/usage'
 import { getContentItem } from '@/lib/data/content'
 import { buildStoryboard, hasReelCopy, type Storyboard } from '@/lib/media/storyboard'
-import { storyboardKey } from '@/lib/media/ai-video-parts'
+import { partClipSeconds, storyboardKey } from '@/lib/media/ai-video-parts'
 import { getBillingOverview } from '@/lib/data/billing'
 import { deleteMediaAsset, ownedSceneAssetIds, saveStoryboard as saveStoryboardService } from '@/lib/services/media'
 import { getAiClip } from '@/lib/data/media'
@@ -180,7 +180,8 @@ export async function writeAiVideoPartsAction(input: unknown): Promise<ActionRes
 }
 
 /**
- * Premium AI video, step 2: one part's 8-second video (explicit tap; one 'ai_video' credit, released if it fails).
+ * Premium AI video, step 2: one part's video, as long as the part (explicit tap; one 'ai_video' credit, released if it
+ * fails).
  * The prompt is built on the server from the saved parts, which must still match the saved storyboard.
  */
 export async function startAiClipAction(input: unknown): Promise<ActionResult<ClipView>> {
@@ -208,6 +209,7 @@ export async function startAiClipAction(input: unknown): Promise<ActionResult<Cl
       direction: plan.parts[index].prompt,
       part: index + 1,
       parts: plan.parts.length,
+      seconds: partClipSeconds(plan.parts[index]),
       businessCategory: business.business_category,
       location: business.village || business.district || null,
     },

@@ -1,9 +1,8 @@
-import { AI_VIDEO_PARTS } from '@/lib/config/ai-video'
+import { AI_CLIP, AI_VIDEO_PARTS } from '@/lib/config/ai-video'
 import type { StoryboardScene } from '@/lib/media/storyboard'
 
 /*
- * AI video in parts (owner's request, 2026-12-05). A Veo video is 8 seconds, so a whole reel made from one prompt
- * comes out rushed. The saved storyboard is split into parts of whole scenes, about 8-10 seconds each; AI writes
+ * AI video in parts (owner's request, 2026-12-05). One short AI video made for a whole reel comes out rushed. The saved storyboard is split into parts of whole scenes, about 8-10 seconds each; AI writes
  * what each part shows and the owner makes the parts' videos one by one. Pure: shared by the server and tests.
  */
 
@@ -52,6 +51,12 @@ export function splitIntoParts(scenes: TimedSource[], maxSeconds: number = AI_VI
     if (parts.every((p) => p.end - p.start <= maxSeconds || p.sceneIds.length === 1)) return parts
   }
   return build(scenes.slice(1).map((_, i) => i + 1))
+}
+
+/** How long a part's AI video is made: the part's own length in whole seconds, within what the model makes (3-10 s). */
+export function partClipSeconds(part: { start: number; end: number }): number {
+  const seconds = Math.round(part.end - part.start)
+  return Math.min(AI_CLIP.maxSeconds, Math.max(AI_CLIP.minSeconds, Number.isFinite(seconds) ? seconds : AI_CLIP.seconds))
 }
 
 /**

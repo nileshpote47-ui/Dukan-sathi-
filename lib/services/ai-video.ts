@@ -17,14 +17,14 @@ import type { ActionResult } from '@/lib/validation/result'
 import type { Json, Tables } from '@/types/database'
 import { writeVideoParts } from '@/services/ai/service'
 import { AIError, type VideoPartsRequest } from '@/services/ai/types'
-import { getVideoClipProvider } from '@/services/video/provider'
-import { buildPartClipPrompt, CLIP_NEGATIVE_PROMPT, type ClipPromptInput } from '@/services/video/prompts'
+import { getVideoClipConfig, getVideoClipProvider } from '@/services/video/provider'
+import { buildPartClipPrompt, type ClipPromptInput } from '@/services/video/prompts'
 import { deleteMediaAsset } from './media'
 import { VIDEO_FOLDER } from './reel-video'
 
 /*
- * Premium AI video (Google Veo), in PARTS since the owner's request of 2026-12-05: one 8-second video made from the
- * whole storyboard came out rushed, so the reel is split into parts of about 8-10 seconds.
+ * Premium AI video (Google Gemini Omni Flash), in PARTS since the owner's request of 2026-12-05: one short video made
+ * from the whole storyboard came out rushed, so the reel is split into parts of about 8-10 seconds.
  *   writeAiVideoPlan: one AI writing credit → the SAVED storyboard split into parts (splitIntoParts) → AI rewrites
  *                     each part's scenes into its own visual direction plus a short note for the owner → saved on
  *                     content_items.ai_video_plan; the old parts' videos are removed.
@@ -163,7 +163,7 @@ export async function startAiClip(input: {
 
   let started: { operation: string; model: string }
   try {
-    started = await getVideoClipProvider().start({ prompt: buildPartClipPrompt(input.prompt), negativePrompt: CLIP_NEGATIVE_PROMPT })
+    started = await getVideoClipProvider().start({ prompt: buildPartClipPrompt(input.prompt), seconds: input.prompt.seconds })
   } catch (error) {
     await releaseUsage(reservation.id)
     const code = error instanceof AIError ? error.code : 'unknown'
@@ -184,7 +184,7 @@ export async function startAiClip(input: {
       asset_type: 'VIDEO',
       source_type: 'AI_GENERATED',
       status: 'GENERATING',
-      provider: 'veo',
+      provider: getVideoClipConfig()?.provider ?? 'omni',
       model: started.model.slice(0, 100),
       metadata: meta as unknown as Json,
     })

@@ -76,7 +76,7 @@ export interface AIContentRequest {
 
 /**
  * AI video parts (owner's request, 2026-12-05): from the SAVED reel storyboard, what each part (about 8-10 seconds) of
- * the reel's AI video shows. Each part becomes one 8-second video without words; the owner's text and voice go on top.
+ * the reel's AI video shows. Each part becomes one video (as long as the part) without words; the owner's text and voice go on top.
  */
 export interface VideoPartsRequest {
   context: MarketingContext

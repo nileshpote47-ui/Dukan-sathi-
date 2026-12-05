@@ -121,7 +121,7 @@ export function checkReelVideo(bytes: Uint8Array): VideoCheck {
 }
 
 /**
- * An AI clip (Veo) used as a scene background: an MP4 the browser can play and draw — H.264, portrait, 2–20 s.
+ * An AI clip (Gemini Omni Flash) used as a scene background: an MP4 the browser can play and draw — H.264, portrait, 2–20 s.
  * Its own sound is never used (the reel's voiceover is).
  */
 export function checkClipVideo(bytes: Uint8Array): VideoCheck {

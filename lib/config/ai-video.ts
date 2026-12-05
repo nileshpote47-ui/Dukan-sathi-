@@ -1,25 +1,25 @@
 /*
  * Premium AI video (owner's decision, 2026-12-03). Since the owner's request of 2026-12-05 a reel's AI video is made
  * in PARTS of about 8-10 seconds: AI first writes, from the saved storyboard, what each part shows (its own visual
- * direction, not the storyboard copied), then the owner makes the parts' videos one by one. Each part video is an
- * 8-second, 9:16, 720p VISUAL made by Google Veo (the Lite model); it plays behind that part's scenes without their
- * own picture, and the reel maker adds the owner's text and voice on top.
+ * direction, not the storyboard copied), then the owner makes the parts' videos one by one. Each part video is a
+ * 9:16, 720p VISUAL as long as its part (3-10 s), made by Google Gemini Omni Flash through the Gemini API (Google shut
+ * Veo down on the Gemini API on 2026-10-22); it plays behind that part's scenes without their own picture, muted,
+ * and the reel maker adds the owner's text and voice on top.
  * How many videos a plan gets is plan data (plan_entitlements, feature 'ai_video'); the rest is here.
  */
 
-/** VIDEO_PROVIDER = veo | mock (unset = veo when GEMINI_API_KEY is set). */
-export const VIDEO_PROVIDERS = ['veo', 'mock'] as const
+/** VIDEO_PROVIDER = omni | mock (unset = omni when GEMINI_API_KEY is set). */
+export const VIDEO_PROVIDERS = ['omni', 'mock'] as const
 export type VideoProviderId = (typeof VIDEO_PROVIDERS)[number]
 
-/**
- * Veo model: VIDEO_MODEL when set; otherwise the app asks the Gemini API for its video models and picks the Lite
- * model (Google renames preview models, so the id is discovered rather than hard-coded).
- */
-export const VEO_MODEL_PREFERENCE = ['lite', 'fast'] as const
-/** Tried when the model list shows no Lite/Fast model (Google then says why, e.g. a key without the paid tier). */
-export const VEO_FALLBACK_MODEL = 'veo-3.1-lite-generate-preview'
+/** Gemini API video model (VIDEO_MODEL overrides it). Paid tier only: about $0.07 a second at 720p. */
+export const DEFAULT_VIDEO_MODEL = 'gemini-omni-1.2-flash'
 
 export const AI_CLIP = {
+  /** A part's video is as long as the part, within what the model makes (whole seconds). */
+  minSeconds: 3,
+  maxSeconds: 10,
+  /** Used only when a stored clip's own length cannot be read. */
   seconds: 8,
   aspectRatio: '9:16',
   resolution: '720p',
@@ -35,9 +35,9 @@ export const AI_CLIP_KIND = 'ai_clip'
 export const AI_CLIP_SCOPE_PART = 'part'
 
 /**
- * How a reel is split into AI video parts: whole scenes, about 8-10 seconds a part (a video is 8 seconds; a part
- * up to 10 s plays it a little slower, a longer part holds its last frame). A reel has at most 8 scenes, so at
- * most 8 parts. Text limits for what AI writes per part.
+ * How a reel is split into AI video parts: whole scenes, about 8-10 seconds a part (each part's video is made as long
+ * as the part; a shorter video plays a little slower and a longer part holds its last frame). A reel has at most 8
+ * scenes, so at most 8 parts. Text limits for what AI writes per part.
  */
 export const AI_VIDEO_PARTS = {
   maxSeconds: 10,

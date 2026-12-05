@@ -1,13 +1,14 @@
 /*
- * AI video clip boundary. The app depends only on these types; Veo / test providers live in services/video/providers.
+ * AI video clip boundary. The app depends only on these types; the Gemini Omni / test providers live in
+ * services/video/providers.
  * A clip is made asynchronously: start() returns an operation name, check() is called until the clip is ready.
  * Errors are AIError (services/ai/types.ts), so the same friendly messages apply.
  */
 export interface ClipRequest {
-  /** Built only by buildClipPrompt() (services/video/prompts.ts). */
+  /** Built only by buildPartClipPrompt() (services/video/prompts.ts); what to avoid is written into it. */
   prompt: string
-  /** CLIP_NEGATIVE_PROMPT (services/video/prompts.ts). */
-  negativePrompt: string
+  /** Whole seconds, AI_CLIP.minSeconds-maxSeconds (partClipSeconds()). */
+  seconds: number
 }
 
 export type ClipStatus = { done: false } | { done: true; bytes: Uint8Array }

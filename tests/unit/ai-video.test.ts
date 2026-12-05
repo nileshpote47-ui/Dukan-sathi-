@@ -9,9 +9,10 @@ import { checkClipVideo } from '@/lib/media/video-file'
 import { aiVideoPlanSchema, startAiClipSchema, writeAiVideoPartsSchema } from '@/lib/validation/ai-video'
 import { AI_ERROR_MESSAGES, aiVideoErrorMessage } from '@/lib/ai/error-messages'
 import { getVideoClipConfig } from '@/services/video/provider'
+import { OmniClipProvider } from '@/services/video/providers/omni'
 import { MockVideoClipProvider } from '@/services/video/providers/mock'
 import { buildPartClipPrompt, CLIP_NEGATIVE_PROMPT } from '@/services/video/prompts'
-import { splitIntoParts, storyboardKey, type PlannedPart } from '@/lib/media/ai-video-parts'
+import { partClipSeconds, splitIntoParts, storyboardKey, type PlannedPart } from '@/lib/media/ai-video-parts'
 import { buildTimeline, clipRate, clipSpan, clipTime, sceneBackgrounds } from '@/lib/media/reel-timeline'
 import { normalizeVideoParts, videoPartsJsonSchema } from '@/services/ai/output'
 import { buildVideoPartsPrompt } from '@/services/ai/prompts'
@@ -83,7 +84,7 @@ describe('AI video in parts: what AI writes', () => {
     expect(prompt.user).toContain('Marathi')
     expect(prompt.system).toMatch(/no text, letters, numbers, prices/)
     expect(prompt.system).toMatch(/Never invent offers/)
-    expect(prompt.system).toContain('8-second')
+    expect(prompt.system).toContain('as long as that part (3 to 10 seconds)')
   })
 
   it('keeps exactly one note and direction per part, on one line and within the limits', () => {
@@ -119,7 +120,7 @@ describe('AI video in parts: what AI writes', () => {
 })
 
 describe('AI video in parts: one part video', () => {
-  it('asks Veo for this part only: the shared look and the part direction quoted, visuals only', () => {
+  it('asks the video model for this part only: the shared look and the part direction quoted, visuals only', () => {
     const prompt = buildPartClipPrompt({
       businessCategory: 'grocery',
       location: 'Karmala',
@@ -128,15 +129,19 @@ describe('AI video in parts: one part video', () => {
       direction: 'Slow push-in on cashews in a steel bowl',
       part: 2,
       parts: 3,
+      seconds: 9,
     })
-    expect(prompt).toContain('8-second vertical (9:16)')
+    expect(prompt).toContain('A 9-second vertical (9:16)')
     expect(prompt).toContain('part 2 of 3')
     expect(prompt).toContain('"""Cashews ₹899/kg"""')
     expect(prompt).toContain('LOOK (the same in every part of the reel): """Warm morning light in a small kirana shop"""')
     expect(prompt).toContain('THIS PART: """Slow push-in on cashews in a steel bowl"""')
     expect(prompt).toMatch(/No words, letters, numbers, prices, logos/)
     expect(CLIP_NEGATIVE_PROMPT).toMatch(/text.*prices.*logos/)
-    const bare = buildPartClipPrompt({ businessCategory: 'x', location: null, subject: 'a"""b', look: '', direction: 'd', part: 1, parts: 1 })
+    // The model takes no separate negative prompt: what to avoid is in the prompt, and no speech over the owner's voice.
+    expect(prompt).toContain(`- Avoid: ${CLIP_NEGATIVE_PROMPT}.`)
+    expect(prompt).toMatch(/no dialogue, no voice-over/)
+    const bare = buildPartClipPrompt({ businessCategory: 'x', location: null, subject: 'a"""b', look: '', direction: 'd', part: 1, parts: 1, seconds: 4 })
     expect(bare).toContain('"""a"b"""')
     expect(bare).not.toContain('LOOK')
   })
@@ -157,6 +162,13 @@ describe('AI video in parts: one part video', () => {
     expect(clipRate({ start: 0, end: 9 }, 8)).toBeCloseTo(8 / 9)
     expect(clipRate({ start: 0, end: 6 }, 8)).toBe(1)
   })
+
+  it("makes each part's video as long as the part (whole seconds, 3-10 s)", () => {
+    expect(partClipSeconds({ start: 0, end: 9 })).toBe(9)
+    expect(partClipSeconds({ start: 10, end: 17.6 })).toBe(8)
+    expect(partClipSeconds({ start: 0, end: 2 })).toBe(AI_CLIP.minSeconds)
+    expect(partClipSeconds({ start: 0, end: 14 })).toBe(AI_CLIP.maxSeconds)
+  })
 })
 
 describe('AI video clip files and config', () => {
@@ -164,13 +176,13 @@ describe('AI video clip files and config', () => {
 
   it('the test clip is a valid portrait H.264 MP4 the reel maker can use', async () => {
     const provider = new MockVideoClipProvider()
-    const { operation } = await provider.start({ prompt: 'shop', negativePrompt: CLIP_NEGATIVE_PROMPT })
+    const { operation } = await provider.start({ prompt: 'shop', seconds: 8 })
     const status = await provider.check(operation)
     expect(status.done).toBe(true)
     const checked = checkClipVideo((status as { bytes: Uint8Array }).bytes)
     expect(checked).toMatchObject({ ok: true, info: { width: 720, height: 1280, videoCodec: 'avc1', duration: AI_CLIP.seconds } })
-    await expect(provider.start({ prompt: '[mock:fail]', negativePrompt: '' })).rejects.toMatchObject({ code: 'unavailable' })
-    const blocked = await provider.start({ prompt: '[mock:blocked]', negativePrompt: '' })
+    await expect(provider.start({ prompt: '[mock:fail]', seconds: 8 })).rejects.toMatchObject({ code: 'unavailable' })
+    const blocked = await provider.start({ prompt: '[mock:blocked]', seconds: 8 })
     await expect(provider.check(blocked.operation)).rejects.toMatchObject({ code: 'blocked' })
   })
 
@@ -178,14 +190,18 @@ describe('AI video clip files and config', () => {
     expect(checkClipVideo(new TextEncoder().encode('<html>'))).toMatchObject({ ok: false, reason: 'not_mp4' })
   })
 
-  it('uses Veo only with the Gemini key, and the test provider never in production', () => {
+  it('uses Gemini Omni Flash only with the Gemini key, and the test provider never in production', () => {
     vi.stubEnv('VIDEO_PROVIDER', '')
+    vi.stubEnv('VIDEO_MODEL', '')
     vi.stubEnv('GEMINI_API_KEY', '')
     expect(getVideoClipConfig()).toBeNull()
     vi.stubEnv('GEMINI_API_KEY', 'k')
-    expect(getVideoClipConfig()).toEqual({ provider: 'veo', model: null })
-    vi.stubEnv('VIDEO_MODEL', 'veo-x-lite')
-    expect(getVideoClipConfig()).toEqual({ provider: 'veo', model: 'veo-x-lite' })
+    expect(getVideoClipConfig()).toEqual({ provider: 'omni', model: 'gemini-omni-1.2-flash' })
+    vi.stubEnv('VIDEO_MODEL', 'gemini-omni-x')
+    expect(getVideoClipConfig()).toEqual({ provider: 'omni', model: 'gemini-omni-x' })
+    // Veo was shut down on the Gemini API (2026-10-22): the old setting no longer turns AI video on.
+    vi.stubEnv('VIDEO_PROVIDER', 'veo')
+    expect(getVideoClipConfig()).toBeNull()
     vi.stubEnv('VIDEO_PROVIDER', 'mock')
     vi.stubEnv('VERCEL_ENV', 'production')
     expect(getVideoClipConfig()).toBeNull()
@@ -219,31 +235,73 @@ describe('AI video clip files and config', () => {
   })
 })
 
-describe('Veo clip start (Gemini API, not Vertex AI)', () => {
+describe('Gemini Omni Flash clip (Interactions API, background)', () => {
   afterEach(() => vi.unstubAllGlobals())
+  const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
+  const provider = () => new OmniClipProvider('test-key', 'gemini-omni-1.2-flash')
 
-  it('starts the clip with predictLongRunning, the key in a header and the clip settings, and returns the operation', async () => {
-    const { VeoClipProvider } = await import('@/services/video/providers/veo')
-    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ name: 'models/veo-lite/operations/op1' }), { status: 200 }))
+  it("starts a background interaction with the key in a header and the part's length, and returns its id", async () => {
+    const fetchMock = vi.fn(async () => json({ id: 'v1_abc', status: 'in_progress' }))
     vi.stubGlobal('fetch', fetchMock)
-    const started = await new VeoClipProvider('test-key', 'veo-lite').start({ prompt: 'A shop', negativePrompt: 'text' })
-    expect(started).toEqual({ operation: 'models/veo-lite/operations/op1', model: 'veo-lite' })
+    const started = await provider().start({ prompt: 'A shop', seconds: 9 })
+    expect(started).toEqual({ operation: 'v1_abc', model: 'gemini-omni-1.2-flash' })
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
-    expect(url).toBe('https://generativelanguage.googleapis.com/v1beta/models/veo-lite:predictLongRunning')
+    expect(url).toBe('https://generativelanguage.googleapis.com/v1beta/interactions')
     expect(url).not.toContain('test-key')
     expect((init.headers as Record<string, string>)['x-goog-api-key']).toBe('test-key')
     expect(JSON.parse(String(init.body))).toEqual({
-      instances: [{ prompt: 'A shop' }],
-      parameters: { aspectRatio: AI_CLIP.aspectRatio, resolution: AI_CLIP.resolution, durationSeconds: AI_CLIP.seconds, negativePrompt: 'text' },
+      model: 'gemini-omni-1.2-flash',
+      input: 'A shop',
+      response_format: { type: 'video', aspect_ratio: '9:16', resolution: '720p', duration: '9s' },
+      background: true,
     })
+    // Always within what the model makes.
+    await provider().start({ prompt: 'p', seconds: 30 })
+    expect(JSON.parse(String((fetchMock.mock.calls[1] as unknown as [string, RequestInit])[1].body)).response_format.duration).toBe('10s')
   })
 
-  it('turns a refused start into a friendly error (429 → rate_limited, 403 → not_configured)', async () => {
-    const { VeoClipProvider } = await import('@/services/video/providers/veo')
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('{"error":{}}', { status: 429 })))
-    await expect(new VeoClipProvider('k', 'veo-lite').start({ prompt: 'p', negativePrompt: '' })).rejects.toMatchObject({ code: 'rate_limited' })
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('{"error":{}}', { status: 403 })))
-    await expect(new VeoClipProvider('k', 'veo-lite').start({ prompt: 'p', negativePrompt: '' })).rejects.toMatchObject({ code: 'not_configured' })
+  it('turns a refused start into a friendly error: no paid tier → quota_exceeded ("paused"), 429 → rate_limited, 404 → not_configured', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{"error":{"message":"This model is not available on the free tier. Enable billing."}}', { status: 429 })))
+    await expect(provider().start({ prompt: 'p', seconds: 8 })).rejects.toMatchObject({ code: 'quota_exceeded' })
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{"error":{"message":"Too many requests"}}', { status: 429 })))
+    await expect(provider().start({ prompt: 'p', seconds: 8 })).rejects.toMatchObject({ code: 'rate_limited' })
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{"error":{}}', { status: 404 })))
+    await expect(provider().start({ prompt: 'p', seconds: 8 })).rejects.toMatchObject({ code: 'not_configured' })
+  })
+
+  it('checks once: in progress, then the video from the finished interaction', async () => {
+    const bytes = Buffer.from('mp4-bytes')
+    const fetchMock = vi.fn(async () => json({ id: 'v1_abc', status: 'in_progress' }))
+    vi.stubGlobal('fetch', fetchMock)
+    expect(await provider().check('v1_abc')).toEqual({ done: false })
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toBe('https://generativelanguage.googleapis.com/v1beta/interactions/v1_abc')
+    expect((init.headers as Record<string, string>)['x-goog-api-key']).toBe('test-key')
+
+    vi.stubGlobal('fetch', vi.fn(async () =>
+      json({
+        id: 'v1_abc',
+        status: 'completed',
+        steps: [
+          { type: 'user_input', content: [{ type: 'text', text: 'A shop' }] },
+          { type: 'model_output', content: [{ type: 'video', mime_type: 'video/mp4', data: bytes.toString('base64') }] },
+        ],
+      }),
+    ))
+    const done = await provider().check('v1_abc')
+    expect(done.done).toBe(true)
+    expect(Buffer.from((done as { bytes: Uint8Array }).bytes).toString()).toBe('mp4-bytes')
+  })
+
+  it('a failed or refused interaction ends the clip with the right message (never retried)', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json({ id: 'v1', status: 'failed', errors: [{ code: 'SAFETY', message: 'Blocked by safety filters' }] })))
+    await expect(provider().check('v1')).rejects.toMatchObject({ code: 'blocked' })
+    vi.stubGlobal('fetch', vi.fn(async () => json({ id: 'v1', status: 'failed', errors: [{ code: 'RESOURCE_EXHAUSTED', message: 'quota exceeded, limit: 0' }] })))
+    await expect(provider().check('v1')).rejects.toMatchObject({ code: 'quota_exceeded' })
+    vi.stubGlobal('fetch', vi.fn(async () => json({ id: 'v1', status: 'failed', errors: [{ code: 'INTERNAL', message: 'oops' }] })))
+    await expect(provider().check('v1')).rejects.toMatchObject({ code: 'unavailable' })
+    vi.stubGlobal('fetch', vi.fn(async () => json({ id: 'v1', status: 'completed', steps: [{ type: 'model_output', content: [{ type: 'text', text: 'I cannot make that.' }] }] })))
+    await expect(provider().check('v1')).rejects.toMatchObject({ code: 'empty_response' })
   })
 })
 
