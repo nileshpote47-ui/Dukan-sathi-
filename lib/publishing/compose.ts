@@ -40,6 +40,49 @@ export function defaultCaption(channel: Channel, item: ContentForCaption, copy: 
   return caption.length > max ? caption.slice(0, max) : caption
 }
 
+/** Platforms the quick publish sheet offers (dashboard redesign, owner's request 2026-12-06). */
+export const SHEET_CHANNELS = ['FACEBOOK', 'INSTAGRAM', 'WHATSAPP'] as const
+export type SheetChannel = (typeof SHEET_CHANNELS)[number]
+
+/** Facebook posts read best with a few hashtags; Instagram may use up to its limit. */
+const FACEBOOK_HASHTAGS = 5
+/** A WhatsApp message is read on a phone screen: the AI text is cut at a sentence near this length. */
+const WHATSAPP_TEXT_MAX = 320
+
+const shorten = (text: string, max: number) => {
+  if (text.length <= max) return text
+  const cut = text.slice(0, max)
+  const end = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('! '), cut.lastIndexOf('। '), cut.lastIndexOf('\n'))
+  return end > max / 2 ? cut.slice(0, end + 1).trim() : `${cut.trimEnd()}…`
+}
+
+/**
+ * The same post written for each platform, from the saved copy and the owner's own details (nothing new
+ * is invented): Facebook keeps the full text with a few hashtags; Instagram the full text with all hashtags
+ * (up to its limit); WhatsApp a short message with a bold first line, the owner's offer and price exactly as
+ * typed, the call to action and the shop's name, and no hashtags.
+ */
+export function adaptCaption(
+  channel: SheetChannel,
+  item: ContentForCaption,
+  copy: AIContentResponse | null,
+  shop: { name: string; phone?: string | null },
+): string {
+  if (channel === 'FACEBOOK') return defaultCaption('FACEBOOK', item, copy ? { ...copy, hashtags: copy.hashtags?.slice(0, FACEBOOK_HASHTAGS) } : null)
+  if (channel === 'INSTAGRAM') {
+    const max = CHANNEL_RULES.INSTAGRAM.maxHashtags ?? 30
+    return defaultCaption('INSTAGRAM', item, copy ? { ...copy, hashtags: copy.hashtags?.slice(0, max) } : null)
+  }
+  const headline = clean(copy?.headline) || clean(item.product_name) || clean(item.title)
+  const body = shorten(clean(copy?.short_text) || clean(copy?.primary_text) || clean(item.description), WHATSAPP_TEXT_MAX)
+  const facts = ownerFactLines(item, [headline, body].join('\n'))
+  const cta = clean(copy?.call_to_action) || clean(item.call_to_action)
+  const signature = [shop.name.trim(), clean(shop.phone)].filter(Boolean).join(' · ')
+  const parts = [headline ? `*${headline.replace(/\*/g, '')}*` : '', body, ...facts, cta, signature ? `— ${signature}` : '']
+  const text = parts.filter(Boolean).join('\n\n')
+  return text.length > CHANNEL_RULES.WHATSAPP.maxCaption ? text.slice(0, CHANNEL_RULES.WHATSAPP.maxCaption) : text
+}
+
 export const countHashtags = (text: string) => (text.match(/(^|\s)#[\p{L}\p{N}_]+/gu) ?? []).length
 export const countMentions = (text: string) => (text.match(/(^|\s)@[\w.]+/g) ?? []).length
 

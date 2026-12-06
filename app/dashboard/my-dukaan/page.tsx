@@ -1,0 +1,194 @@
+import { ChevronRight, CreditCard, Link2, MapPin, Palette, Pencil, Phone, MessageCircle } from 'lucide-react'
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import { UsageList } from '@/components/billing/usage-list'
+import { LogoutButton } from '@/components/layout/dashboard-nav'
+import { BrandKitEditor } from '@/components/my-dukaan/brand-kit-editor'
+import { AccountStatusBadge, ChannelLabel } from '@/components/publishing/badges'
+import { buttonVariants } from '@/components/ui/button'
+import { Card, CardTitle } from '@/components/ui/card'
+import { Progress } from '@/components/ui/progress'
+import { requireOnboardedBusiness } from '@/lib/auth/dal'
+import { MORE_SECTIONS } from '@/lib/config/navigation'
+import { getBillingOverview } from '@/lib/data/billing'
+import { getBrandKit } from '@/lib/data/brand-kit'
+import { listSocialAccounts } from '@/lib/data/publishing'
+import { getTranslator, type MessageKey } from '@/lib/i18n'
+import { formatLocation, profileCompletion } from '@/lib/utils/business'
+
+export const metadata: Metadata = { title: 'My Dukaan' }
+
+/**
+ * My Dukaan (dashboard redesign, 2026-12-06): the shop at a glance. Brand Kit (logo and colours), address
+ * and phone, connected accounts, plan and billing, and every other section of the app.
+ */
+export default async function MyDukaanPage() {
+  const { business: b, profile } = await requireOnboardedBusiness()
+  const [kit, accounts, billing] = await Promise.all([getBrandKit(), listSocialAccounts(), getBillingOverview()])
+  const t = getTranslator(profile?.preferred_language)
+  const completion = profileCompletion(b)
+  const address = [b.address_line, formatLocation(b)].filter(Boolean).join(', ')
+  const contactRows: { icon: typeof Phone; label: MessageKey; value: string | null }[] = [
+    { icon: MapPin, label: 'myDukaan.address', value: address || null },
+    { icon: Phone, label: 'field.phone', value: b.phone },
+    { icon: MessageCircle, label: 'field.whatsapp', value: b.whatsapp_number },
+  ]
+
+  return (
+    <div className="flex flex-col gap-5">
+      {/* Shop header in the owner's own brand colour. */}
+      <header className="flex items-center gap-4 rounded-3xl bg-brand p-4 text-brand-foreground shadow-[0_22px_44px_-24px_rgb(2_63_46/0.85)]">
+        <span className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white p-1.5 shadow-sm">
+          {kit.logoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element -- short-lived signed link from storage
+            <img src={kit.logoUrl} alt={t('brandKit.logo')} className="size-full object-contain" />
+          ) : (
+            <span aria-hidden className="font-display text-3xl font-bold" style={{ color: kit.primary }}>
+              {Array.from(b.business_name.trim())[0] ?? '?'}
+            </span>
+          )}
+        </span>
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate font-display text-2xl font-bold">{b.business_name}</h1>
+          <p className="truncate text-sm text-brand-foreground/80">
+            {[t(`category.${b.business_category}` as MessageKey), b.village || b.district].filter(Boolean).join(' · ')}
+          </p>
+        </div>
+        <Link
+          href="/dashboard/business/edit"
+          aria-label={t('business.edit')}
+          className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-white/10 hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          <Pencil aria-hidden className="size-5" />
+        </Link>
+      </header>
+
+      {completion < 100 && (
+        <Link
+          href="/dashboard/business/edit"
+          className="flex items-center gap-3 rounded-2xl border border-accent/40 bg-accent-soft px-4 py-3 transition hover:border-accent focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold">{t('dashboard.completeBusinessTitle')}</span>
+            <span className="mt-1.5 flex items-center gap-3">
+              <Progress value={completion} label={t('dashboard.completion')} className="max-w-48 flex-1 bg-card" />
+              <span className="text-sm font-medium">{completion}%</span>
+            </span>
+          </span>
+          <ChevronRight aria-hidden className="size-5 shrink-0" />
+        </Link>
+      )}
+
+      <Card>
+        <CardTitle className="flex items-center gap-2">
+          <Palette aria-hidden className="size-5 text-primary" />
+          {t('brandKit.title')}
+        </CardTitle>
+        <p className="mt-1 mb-4 text-sm text-muted-foreground">{t('brandKit.subtitle')}</p>
+        <BrandKitEditor kit={kit} businessName={b.business_name} />
+      </Card>
+
+      <Card>
+        <div className="flex items-center justify-between gap-2">
+          <CardTitle>{t('myDukaan.contact')}</CardTitle>
+          <Link href="/dashboard/business/edit" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
+            <Pencil aria-hidden className="size-4" />
+            {t('common.edit')}
+          </Link>
+        </div>
+        <ul className="mt-3 flex flex-col gap-3">
+          {contactRows.map(({ icon: Icon, label, value }) => (
+            <li key={label} className="flex items-start gap-3">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary">
+                <Icon aria-hidden className="size-5" />
+              </span>
+              <span className="min-w-0 pt-0.5">
+                <span className="block text-xs text-muted-foreground">{t(label)}</span>
+                <span className={value ? 'block break-words font-medium' : 'block text-muted-foreground'}>{value ?? t('common.notAdded')}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </Card>
+
+      <Card>
+        <div className="flex items-center justify-between gap-2">
+          <CardTitle className="flex items-center gap-2">
+            <Link2 aria-hidden className="size-5 text-primary" />
+            {t('nav.accounts')}
+          </CardTitle>
+          <Link href="/dashboard/accounts" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
+            {t('myDukaan.manage')}
+            <ChevronRight aria-hidden className="size-4" />
+          </Link>
+        </div>
+        {accounts.length === 0 ? (
+          <div className="mt-3 flex flex-col items-start gap-3">
+            <p className="text-sm text-muted-foreground">{t('myDukaan.noAccounts')}</p>
+            <Link href="/dashboard/accounts" className={buttonVariants({})}>
+              {t('publishing.connectFirst')}
+            </Link>
+          </div>
+        ) : (
+          <ul className="mt-3 flex flex-col divide-y divide-border">
+            {accounts.map((a) => (
+              <li key={a.id} className="flex min-h-12 flex-wrap items-center justify-between gap-2 py-2">
+                <span className="min-w-0">
+                  <ChannelLabel channel={a.channel} t={t} className="text-sm font-semibold" />
+                  <span className="block truncate text-sm text-muted-foreground">{a.external_account_name}</span>
+                </span>
+                <AccountStatusBadge status={a.status} t={t} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
+      <Card>
+        <div className="flex items-center justify-between gap-2">
+          <CardTitle className="flex items-center gap-2">
+            <CreditCard aria-hidden className="size-5 text-primary" />
+            {t('billing.yourPlan', { plan: billing.currentPlan.name })}
+          </CardTitle>
+          <Link href="/dashboard/billing" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
+            {t('billing.manage')}
+            <ChevronRight aria-hidden className="size-4" />
+          </Link>
+        </div>
+        <p className="mt-1 text-sm text-muted-foreground">{t(`billing.state.${billing.state}` as MessageKey)}</p>
+        <details className="group mt-2">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 text-sm font-medium text-primary [&::-webkit-details-marker]:hidden">
+            <ChevronRight aria-hidden className="size-4 transition group-open:rotate-90" />
+            {t('dashboard.seeUsage')}
+          </summary>
+          <div className="mt-2">
+            <UsageList usage={billing.usage} t={t} compact />
+          </div>
+        </details>
+      </Card>
+
+      <section aria-labelledby="more-title">
+        <h2 id="more-title" className="mb-3 font-display text-lg font-bold">
+          {t('myDukaan.more')}
+        </h2>
+        <ul className="grid grid-cols-3 gap-3 sm:grid-cols-5">
+          {MORE_SECTIONS.map((item) => (
+            <li key={item.href}>
+              <Link
+                href={item.href}
+                className="flex h-full min-h-24 flex-col items-center justify-center gap-2 rounded-2xl border border-border bg-card p-2 text-center text-sm font-medium shadow-card transition hover:-translate-y-0.5 hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                <span className="flex size-11 items-center justify-center rounded-full bg-primary-soft text-primary">
+                  <item.icon aria-hidden className="size-5" />
+                </span>
+                <span className="leading-tight">{t(item.labelKey)}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <LogoutButton className="border border-border bg-card" />
+    </div>
+  )
+}

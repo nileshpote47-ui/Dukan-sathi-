@@ -18,6 +18,7 @@ test.afterAll(async () => {
 test('dashboard composer: example sentence → Marathi offer with AI copy, owner words kept', async ({ page }) => {
   const errors = trackPageErrors(page)
   await login(page, users.a)
+  await page.getByRole('navigation').last().getByRole('link', { name: 'Create' }).click()
   await expect(page.getByRole('heading', { name: 'What shall we make today: a reel, a poster or a WhatsApp status?', level: 1 })).toBeVisible()
   await expect(page.getByText(/AI posts left this month/)).toBeVisible()
 
@@ -38,9 +39,23 @@ test('dashboard composer: example sentence → Marathi offer with AI copy, owner
   expect(errors).toEqual([])
 })
 
-test('ideas for today fill the composer; this week counts real content', async ({ page }) => {
+test('ideas for today fill the composer; Home shows the new post ready to send and this week\'s real numbers', async ({ page }) => {
   const errors = trackPageErrors(page)
   await login(page, users.a)
+  // Home: the AI draft made in the test above is today's post, with "Post now" and "Edit".
+  const today = page.getByRole('region', { name: "Today's ready post" })
+  await expect(today.getByText('20% off all dry fruits for Diwali').first()).toBeVisible()
+  await expect(today.getByText('Offer', { exact: true })).toBeVisible()
+  await today.getByRole('button', { name: 'Post now' }).click()
+  const sheet = page.getByRole('dialog', { name: 'Post' })
+  await expect(sheet.getByRole('link', { name: 'More options' })).toHaveAttribute('href', /\/dashboard\/content\/[0-9a-f-]{36}\/publish$/)
+  await page.keyboard.press('Escape')
+  await expect(sheet).toBeHidden()
+  await expect(today.getByRole('link', { name: 'Edit' })).toHaveAttribute('href', /\/dashboard\/content\/[0-9a-f-]{36}$/)
+  const week = page.getByRole('region', { name: 'This week' })
+  await expect(week.getByRole('list', { name: '1 made · 0 published' }).getByRole('listitem')).toHaveCount(7)
+
+  await page.goto('/dashboard/create')
   const ideas = page.getByRole('region', { name: 'Ideas for today' })
   await expect(ideas).toBeVisible()
   const cards = ideas.getByRole('button')
@@ -52,9 +67,6 @@ test('ideas for today fill the composer; this week counts real content', async (
   await expect(page.getByLabel('In your own words')).toHaveValue(brief)
   await expect(page.getByLabel('In your own words')).toBeFocused()
 
-  const week = page.getByRole('region', { name: 'This week' })
-  await expect(week).toContainText('1 made · 0 published') // the offer made in the test above
-  await expect(week.getByRole('listitem')).toHaveCount(7)
   expect(errors).toEqual([])
 })
 
@@ -78,7 +90,7 @@ test('grouped navigation, business card and attention bell', async ({ page }) =>
   await page.setViewportSize({ width: 1280, height: 860 })
   await login(page, users.a)
   const nav = page.getByRole('navigation', { name: 'Menu' })
-  for (const group of ['Create content', 'Reach customers', 'My shop']) await expect(nav.getByText(group, { exact: true })).toBeVisible()
+  for (const group of ['Create content', 'Reach customers', 'Shop and plan']) await expect(nav.getByText(group, { exact: true })).toBeVisible()
   await expect(nav.getByRole('link', { name: /Shree Ganesh Kirana/ })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Nothing needs your attention' }).first()).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1)

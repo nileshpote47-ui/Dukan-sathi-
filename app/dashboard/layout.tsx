@@ -44,7 +44,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
           <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-6 pb-28 md:px-8 md:pt-10 md:pb-12">{children}</main>
         </div>
       </div>
-      <MobileNav shell={shell} />
+      <MobileNav />
     </Providers>
   )
 }

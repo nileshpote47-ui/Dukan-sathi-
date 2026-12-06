@@ -21,6 +21,9 @@ export const RATE_LIMITS = {
   stock_search: { limit: 30, windowSeconds: 5 * 60 },
   stock_save: { limit: 20, windowSeconds: 10 * 60 },
   social_connect: { limit: 20, windowSeconds: 10 * 60 },
+  // Brand Kit logo uploads (My Dukaan).
+  brand_kit: { limit: 20, windowSeconds: 10 * 60 },
+  posting_slots: { limit: 40, windowSeconds: 10 * 60 },
 } as const satisfies Record<string, { limit: number; windowSeconds: number }>
 
 export type RateLimitedAction = keyof typeof RATE_LIMITS

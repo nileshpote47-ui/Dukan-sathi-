@@ -37,7 +37,8 @@ test('full AI journey: generate in Marathi, edit, regenerate, save, verify', asy
 
   // Create → choose Post on step 1
   await page.getByRole('link', { name: 'Create', exact: true }).first().click()
-  await page.getByText('Social Post', { exact: true }).click()
+  await page.getByText('Fill it in step by step').click() // folded under the composer
+  await page.locator('details').getByText('Social Post', { exact: true }).click()
 
   // Template, product, offer, language, tone
   await page.getByText('Product Showcase').click()

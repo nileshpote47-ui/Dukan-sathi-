@@ -9,11 +9,10 @@ import { requireOnboardedBusiness } from '@/lib/auth/dal'
 import { PUBLISHING_PAGE_SIZE, PUBLISHING_TABS, type PublishingTab } from '@/lib/config/publishing'
 import { getPublishingCounts, getPublishingJob, listPublishingJobs, listSocialAccounts } from '@/lib/data/publishing'
 import { getTranslator, type MessageKey } from '@/lib/i18n'
-import { isScheduledLater } from '@/lib/publishing/compose'
 import { cn } from '@/lib/utils/cn'
 import { intlLocale } from '@/lib/utils/datetime'
 
-export const metadata: Metadata = { title: 'Publishing' }
+export const metadata: Metadata = { title: 'Posts' }
 
 const isTab = (v: unknown): v is PublishingTab => (PUBLISHING_TABS as readonly unknown[]).includes(v)
 
@@ -31,11 +30,7 @@ export default async function PublishingPage({ searchParams }: PageProps<'/dashb
       ? 'published'
       : highlighted.job.status === 'FAILED'
         ? 'failed'
-        : highlighted.job.status === 'CANCELLED'
-          ? 'cancelled'
-          : isScheduledLater(highlighted.job.status, highlighted.job.scheduled_for)
-            ? 'scheduled'
-            : 'queued'
+        : 'scheduled'
     : null
   const tab: PublishingTab = isTab(raw.tab) ? raw.tab : (jobTab ?? 'scheduled')
 

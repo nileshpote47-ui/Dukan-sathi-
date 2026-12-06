@@ -19,36 +19,14 @@ import { cn } from '@/lib/utils/cn'
 import { istInputToIso } from '@/lib/utils/datetime'
 import { decodeMessage } from '@/lib/validation/fields'
 import type { WhatsAppTemplate } from '@/services/publishing/types'
+import type { PublishAccountOption, PublishMediaOption } from '@/lib/data/publish-options'
 import { ChannelLabel } from './badges'
-
-export interface PublishAccountOption {
-  id: string
-  channel: Channel
-  name: string
-  /** False when the owner's plan does not include this channel (or this account). */
-  inPlan: boolean
-}
-
-interface MediaOption {
-  id: string
-  url: string
-  width: number
-  height: number
-  mimeType: string
-  type: string
-  /** 'video' = the reel's MP4 (published as a Reel / Short). */
-  kind: 'image' | 'video'
-  /** Video sound codec found in the file ('mp4a' = AAC), null = silent or a picture. */
-  audioCodec: string | null
-  /** A saved carousel: every slide's link in order (the option itself is the cover). */
-  slides?: string[]
-}
 
 interface Props {
   contentId: string
   accounts: PublishAccountOption[]
   captions: Record<Channel, string>
-  media: MediaOption[]
+  media: PublishMediaOption[]
   contacts: { id: string; name: string; phone: string }[]
   publishedAccountIds: string[]
   credits: { remaining: number; limit: number } | null

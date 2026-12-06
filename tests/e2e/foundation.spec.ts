@@ -100,15 +100,14 @@ test.describe('with test users', () => {
 
     // Dashboard
     await expect(page).toHaveURL(/\/dashboard$/)
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('What shall we make today: a reel, a poster or a WhatsApp status?')
-    await expect(page.getByRole('main').getByText('Shree Ganesh Kirana', { exact: true }).first()).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Shree Ganesh Kirana')
+    // Real numbers only: a new business has published nothing yet.
+    await expect(page.getByRole('region', { name: 'This week' }).getByRole('listitem').filter({ hasText: 'Posts' })).toContainText('0')
+    // The shop summary and profile completion live on My Dukaan (bottom tab).
+    await page.getByRole('navigation').last().getByRole('link', { name: 'My Dukaan' }).click()
+    await expect(page.getByRole('heading', { name: 'Shree Ganesh Kirana', level: 1 })).toBeVisible()
+    await expect(page.getByRole('main').getByText('Grocery · Shirur')).toBeVisible()
     await expect(page.getByRole('progressbar', { name: 'Profile completion' })).toBeVisible()
-    // Business summary lives on the business card in the menu (phone: "More").
-    await page.getByRole('button', { name: 'More' }).click()
-    await expect(page.getByRole('dialog').getByRole('link', { name: /Shree Ganesh Kirana\s*Grocery · Shirur, Pune, Maharashtra 412210/ })).toBeVisible()
-    await page.keyboard.press('Escape')
-    // Real counts only (Phase 2 dashboard): a new business has no content yet.
-    await expect(page.getByRole('region', { name: 'Your content' }).getByRole('link', { name: /Total content\s*0/ })).toBeVisible()
 
     // Onboarding is done: going back there returns to the dashboard.
     await page.goto('/onboarding')
@@ -160,9 +159,9 @@ test.describe('with test users', () => {
     await page.goto('/dashboard/analytics')
     await expect(page.getByRole('heading', { name: 'Analytics', level: 1 })).toBeVisible()
 
-    // Logout from the mobile "More" menu.
-    await page.getByRole('button', { name: 'More' }).click()
-    await page.getByRole('dialog').getByRole('button', { name: 'Log out' }).click()
+    // Logout from My Dukaan.
+    await page.goto('/dashboard/my-dukaan')
+    await page.getByRole('main').getByRole('button', { name: 'Log out' }).click()
     await expect(page).toHaveURL(/\/login$/)
     await page.goto('/dashboard')
     await expect(page).toHaveURL(/\/login\?next=%2Fdashboard/)

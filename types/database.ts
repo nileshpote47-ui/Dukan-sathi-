@@ -477,6 +477,8 @@ export type Database = {
       businesses: {
         Row: {
           address_line: string | null
+          brand_accent_color: string | null
+          brand_primary_color: string | null
           brand_tagline: string | null
           business_category: string
           business_name: string
@@ -489,6 +491,7 @@ export type Database = {
           google_business_url: string | null
           id: string
           instagram_url: string | null
+          logo_asset_id: string | null
           logo_url: string | null
           onboarding_completed_at: string | null
           opening_hours: string | null
@@ -510,6 +513,8 @@ export type Database = {
         }
         Insert: {
           address_line?: string | null
+          brand_accent_color?: string | null
+          brand_primary_color?: string | null
           brand_tagline?: string | null
           business_category: string
           business_name: string
@@ -522,6 +527,7 @@ export type Database = {
           google_business_url?: string | null
           id?: string
           instagram_url?: string | null
+          logo_asset_id?: string | null
           logo_url?: string | null
           onboarding_completed_at?: string | null
           opening_hours?: string | null
@@ -543,6 +549,8 @@ export type Database = {
         }
         Update: {
           address_line?: string | null
+          brand_accent_color?: string | null
+          brand_primary_color?: string | null
           brand_tagline?: string | null
           business_category?: string
           business_name?: string
@@ -555,6 +563,7 @@ export type Database = {
           google_business_url?: string | null
           id?: string
           instagram_url?: string | null
+          logo_asset_id?: string | null
           logo_url?: string | null
           onboarding_completed_at?: string | null
           opening_hours?: string | null
@@ -574,7 +583,15 @@ export type Database = {
           promotional_style?: string | null
           preferred_contact_method?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "businesses_logo_asset_owner_fkey"
+            columns: ["logo_asset_id", "owner_id"]
+            isOneToOne: false
+            referencedRelation: "media_assets"
+            referencedColumns: ["id", "owner_id"]
+          },
+        ]
       }
       content_items: {
         Row: {
@@ -1165,6 +1182,41 @@ export type Database = {
             isOneToOne: true
             referencedRelation: "publishing_jobs"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      posting_slots: {
+        Row: {
+          business_id: string
+          created_at: string
+          id: string
+          owner_id: string
+          slot_time: string
+          weekday: number
+        }
+        Insert: {
+          business_id: string
+          created_at?: string
+          id?: string
+          owner_id?: string
+          slot_time: string
+          weekday: number
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          id?: string
+          owner_id?: string
+          slot_time?: string
+          weekday?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "posting_slots_business_owner_fkey"
+            columns: ["business_id", "owner_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id", "owner_id"]
           },
         ]
       }

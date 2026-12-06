@@ -1,177 +1,220 @@
-import { ArrowRight, CalendarClock, CheckCircle2, ChevronDown, FilePen, Files, type LucideIcon } from 'lucide-react'
+import { AlertTriangle, ArrowRight, Bot, CalendarHeart, Heart, ImageOff, MessageSquare, Pencil, Plus, Send, Tag, ShoppingBag, type LucideIcon } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { ContentCard } from '@/components/content/content-card'
-import { ContentEmptyState } from '@/components/content/content-empty-state'
-import { Composer } from '@/components/dashboard/composer'
-import { WeeklyProgressStrip } from '@/components/dashboard/weekly-progress'
+import { IdeaActions } from '@/components/home/idea-actions'
+import { PublishSheet } from '@/components/publishing/publish-sheet'
 import { buttonVariants } from '@/components/ui/button'
-import { Card, CardDescription, CardTitle } from '@/components/ui/card'
-import { Progress } from '@/components/ui/progress'
 import { requireOnboardedBusiness } from '@/lib/auth/dal'
 import { DEFAULT_LANGUAGE, isLanguageCode, type LanguageCode } from '@/lib/config/languages'
-import { getContentCounts, getRecentContent } from '@/lib/data/content'
+import { exampleGroupFor } from '@/lib/config/category-examples'
 import { getBillingOverview } from '@/lib/data/billing'
+import { getContentItem } from '@/lib/data/content'
+import { getTodaysReadyPost, type ReadyPostKind } from '@/lib/data/home'
+import { getNextFreeSlot } from '@/lib/data/posting-slots'
+import { getPublishOptions } from '@/lib/data/publish-options'
 import { getWeeklyProgress } from '@/lib/data/progress'
 import { countPendingAutopilot } from '@/lib/data/autopilot'
-import { exampleGroupFor } from '@/lib/config/category-examples'
+import { getAttentionSummary } from '@/lib/data/publishing'
+import { getTranslator, type MessageKey } from '@/lib/i18n'
 import { presentIdeas } from '@/lib/ideas/present'
 import { ideasForToday } from '@/lib/ideas/today'
-import { UsageList } from '@/components/billing/usage-list'
-import { getTranslator, type MessageKey } from '@/lib/i18n'
-import { profileCompletion } from '@/lib/utils/business'
-import { isAIConfigured } from '@/services/ai/provider'
+import { cn } from '@/lib/utils/cn'
 import { intlLocale, istDateKey } from '@/lib/utils/datetime'
 import { greetingKey } from '@/lib/utils/greeting'
+import { isAIConfigured } from '@/services/ai/provider'
 
-export const metadata: Metadata = { title: 'Dashboard' }
+export const metadata: Metadata = { title: 'Home' }
 
-export default async function DashboardPage() {
+const KIND_ICONS: Record<ReadyPostKind, LucideIcon> = { festival: CalendarHeart, offer: Tag, product: ShoppingBag }
+
+/**
+ * Home (dashboard redesign, owner's request 2026-12-06): today's ready post with "Post now" and "Edit",
+ * and this week's real numbers. Making new posts happens on Create.
+ */
+export default async function HomePage() {
   const { business, profile } = await requireOnboardedBusiness()
-  const [counts, recent, billing, week, autopilotPending] = await Promise.all([getContentCounts(), getRecentContent(5), getBillingOverview(), getWeeklyProgress(), countPendingAutopilot()])
+  const now = new Date()
+  const [ready, week, billing, autopilotPending, attention] = await Promise.all([
+    getTodaysReadyPost(now),
+    getWeeklyProgress(now),
+    getBillingOverview(),
+    countPendingAutopilot(),
+    getAttentionSummary(),
+  ])
+  // "Post now" opens the publish sheet: what it can post with, and the next free weekly slot.
+  const readyItem = ready ? await getContentItem(ready.id) : null
+  const [publish, nextSlot] = readyItem
+    ? await Promise.all([getPublishOptions(readyItem, { name: business.business_name, phone: business.phone }), getNextFreeSlot(now)])
+    : [null, null]
   const t = getTranslator(profile?.preferred_language)
   const locale = intlLocale(profile?.preferred_language)
-  const completion = profileCompletion(business)
-  const ideas = presentIdeas(ideasForToday(istDateKey(new Date()), exampleGroupFor(business.business_category)), t)
+  const aiUsage = billing.usage.find((row) => row.feature_key === 'ai_text_generation')
+  const contentLanguage: LanguageCode = [business.content_language, profile?.preferred_language].find(
+    (code): code is LanguageCode => Boolean(code && isLanguageCode(code)),
+  ) ?? DEFAULT_LANGUAGE
+  // Festivals first: the first idea is the one shown when there is no ready post.
+  const idea = ready ? null : (presentIdeas(ideasForToday(istDateKey(now), exampleGroupFor(business.business_category)), t)[0] ?? null)
+  const ideaKind: ReadyPostKind = idea?.festival ? 'festival' : idea?.type === 'OFFER' ? 'offer' : 'product'
+  const kind = ready?.kind ?? ideaKind
+  const KindIcon = KIND_ICONS[kind]
+  const today = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' }).format(now)
+  const weekday = new Intl.DateTimeFormat(locale, { weekday: 'narrow', timeZone: 'UTC' })
 
-  // Real numbers from the database only.
-  const tiles: { key: MessageKey; value: number; icon: LucideIcon; href: string }[] = [
-    { key: 'dashboard.count.total', value: counts.total, icon: Files, href: '/dashboard/content' },
-    { key: 'dashboard.count.drafts', value: counts.DRAFT, icon: FilePen, href: '/dashboard/content?status=DRAFT' },
-    { key: 'dashboard.count.ready', value: counts.READY, icon: CheckCircle2, href: '/dashboard/content?status=READY' },
-    { key: 'dashboard.count.scheduled', value: counts.SCHEDULED, icon: CalendarClock, href: '/dashboard/calendar' },
+  const stats: { key: MessageKey; value: number | null; icon: LucideIcon }[] = [
+    { key: 'home.stats.posts', value: week.published, icon: Send },
+    { key: 'home.stats.likes', value: week.likes, icon: Heart },
+    { key: 'home.stats.comments', value: week.comments, icon: MessageSquare },
   ]
 
-  const aiUsage = billing.usage.find((row) => row.feature_key === 'ai_text_generation')
-  const contentLanguage = isLanguageCode(business.content_language ?? '')
-    ? (business.content_language as LanguageCode)
-    : isLanguageCode(profile?.preferred_language ?? '')
-      ? (profile!.preferred_language as LanguageCode)
-      : DEFAULT_LANGUAGE
-
   return (
-    <>
-      {/* Welcome banner in the logo's green with a saffron glow (decorative shapes are hidden from screen readers). */}
-      <header className="relative mb-6 flex flex-col items-center gap-2 overflow-hidden rounded-3xl bg-brand px-5 py-7 text-center text-brand-foreground shadow-[0_22px_44px_-24px_rgb(2_63_46/0.85)]">
-        <span aria-hidden className="pointer-events-none absolute -top-16 -right-12 size-44 rounded-full bg-accent/25 blur-2xl" />
-        <span aria-hidden className="pointer-events-none absolute -bottom-20 -left-10 size-48 rounded-full bg-primary-from/30 blur-2xl" />
-        <p className="relative text-brand-foreground/85">
-          {t(greetingKey().replace('greeting.', 'greetingShort.') as MessageKey)}{' '}
-          <span className="rounded-full bg-accent gradient-accent px-3 py-0.5 font-semibold text-accent-ink shadow-accent">{business.business_name}</span>
-        </p>
-        <h1 className="relative font-display text-3xl font-bold tracking-tight text-balance sm:text-4xl">{t('dashboard.ask')}</h1>
-        <p className="relative text-sm text-brand-foreground/85">
-          {aiUsage
-            ? t('dashboard.quota', { remaining: Math.max(aiUsage.remaining, 0), limit: aiUsage.monthly_limit })
-            : t('dashboard.welcome')}
-        </p>
+    <div className="flex flex-col gap-5">
+      <header>
+        <p className="text-sm text-muted-foreground">{today}</p>
+        <h1 className="font-display text-2xl font-bold tracking-tight">
+          {t(greetingKey().replace('greeting.', 'greetingShort.') as MessageKey)}, <span className="text-primary">{business.business_name}</span>
+        </h1>
       </header>
+
+      {/* Today's ready post */}
+      <section aria-labelledby="today-title" className="overflow-hidden rounded-3xl border border-border bg-card shadow-card">
+        <div className="flex items-center justify-between gap-3 bg-brand px-4 py-3 text-brand-foreground">
+          <h2 id="today-title" className="font-display text-lg font-bold">
+            {t(ready ? 'home.todayReady' : 'home.todayIdea')}
+          </h2>
+          <span className="inline-flex items-center gap-1 rounded-full bg-accent gradient-accent px-3 py-1 text-xs font-bold text-accent-ink">
+            <KindIcon aria-hidden className="size-3.5" />
+            {t(`home.kind.${kind}` as MessageKey)}
+          </span>
+        </div>
+
+        {ready ? (
+          <div className="flex flex-col gap-4 p-4">
+            <div className="flex gap-4">
+              <div className="flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-muted sm:size-32">
+                {ready.pictureUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- short-lived signed link from storage
+                  <img src={ready.pictureUrl} alt="" className="size-full object-cover" />
+                ) : (
+                  <ImageOff aria-hidden className="size-7 text-muted-foreground" />
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="font-display text-lg leading-snug font-bold">{ready.title}</p>
+                <p className="mt-1 line-clamp-4 text-sm whitespace-pre-line text-muted-foreground">{ready.text}</p>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              {readyItem && publish ? (
+                <PublishSheet
+                  contentId={readyItem.id}
+                  title={readyItem.title}
+                  status={readyItem.status}
+                  accounts={publish.accounts}
+                  media={publish.media}
+                  captions={publish.sheetCaptions}
+                  publishedAccountIds={publish.publishedAccountIds}
+                  credits={publish.credits}
+                  maxAccounts={publish.maxAccounts}
+                  nextSlot={nextSlot}
+                  triggerLabel={t('home.postNow')}
+                  triggerClassName="w-full rounded-2xl"
+                />
+              ) : (
+                <Link href={`/dashboard/content/${ready.id}/publish`} className={cn(buttonVariants({ variant: 'accent', size: 'lg' }), 'w-full rounded-2xl')}>
+                  <Send aria-hidden className="size-5" />
+                  {t('home.postNow')}
+                </Link>
+              )}
+              <Link href={`/dashboard/content/${ready.id}`} className={cn(buttonVariants({ variant: 'secondary', size: 'lg' }), 'w-full rounded-2xl')}>
+                <Pencil aria-hidden className="size-5" />
+                {t('common.edit')}
+              </Link>
+            </div>
+          </div>
+        ) : idea ? (
+          <div className="flex flex-col gap-4 p-4">
+            <div>
+              <p className="font-display text-lg leading-snug font-bold">{idea.title}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{idea.brief}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{idea.badge}</p>
+            </div>
+            <IdeaActions
+              brief={idea.brief}
+              type={idea.type}
+              language={contentLanguage}
+              aiReady={isAIConfigured()}
+              outOfUses={aiUsage ? aiUsage.remaining <= 0 : false}
+            />
+          </div>
+        ) : null}
+      </section>
 
       {autopilotPending > 0 && (
         <Link
           href="/dashboard/autopilot"
-          className="mb-5 flex items-center justify-between gap-3 rounded-2xl border-2 border-primary bg-primary-soft p-4 font-semibold transition hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-ring"
+          className="flex min-h-14 items-center gap-3 rounded-2xl border-2 border-primary bg-primary-soft px-4 py-3 font-semibold transition hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-ring"
         >
-          <span>{t('dashboard.autopilotReady', { n: autopilotPending })}</span>
-          <span className="inline-flex items-center gap-1 text-primary">
-            {t('dashboard.autopilotOpen')}
-            <ArrowRight aria-hidden className="size-4" />
-          </span>
+          <Bot aria-hidden className="size-6 shrink-0 text-primary" />
+          <span className="flex-1">{t('dashboard.autopilotReady', { n: autopilotPending })}</span>
+          <ArrowRight aria-hidden className="size-5 text-primary" />
         </Link>
       )}
 
-      <Composer defaultLanguage={contentLanguage} remaining={aiUsage ? aiUsage.remaining : null} aiReady={isAIConfigured()} ideas={ideas} />
-
-      <WeeklyProgressStrip progress={week} t={t} locale={locale} />
-
-      {completion < 100 && (
-        <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-accent/40 bg-accent-soft px-4 py-3">
-          <div className="min-w-0 flex-1">
-            <p className="font-semibold">{t('dashboard.completeBusinessTitle')}</p>
-            <div className="mt-1.5 flex items-center gap-3">
-              <Progress value={completion} label={t('dashboard.completion')} className="max-w-48 flex-1 bg-card" />
-              <span className="text-sm font-medium">{completion}%</span>
-            </div>
-          </div>
-          <Link href="/dashboard/business" className={buttonVariants({ size: 'sm', className: 'shrink-0' })}>
-            {t('dashboard.goToBusiness')}
-          </Link>
-        </div>
+      {attention.failedJobs > 0 && (
+        <Link
+          href="/dashboard/publishing?tab=failed"
+          className="flex min-h-14 items-center gap-3 rounded-2xl border border-destructive/30 bg-destructive-soft px-4 py-3 font-semibold text-destructive transition hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          <AlertTriangle aria-hidden className="size-6 shrink-0" />
+          <span className="flex-1">{t('home.failed', { n: attention.failedJobs })}</span>
+          <ArrowRight aria-hidden className="size-5" />
+        </Link>
       )}
 
-      <section aria-labelledby="recent" className="mt-8">
+      {/* This week: real numbers only. */}
+      <section aria-labelledby="week-title" className="rounded-3xl border border-border bg-card p-4 shadow-card">
         <div className="flex items-baseline justify-between gap-2">
-          <h2 id="recent" className="font-display text-xl font-bold">
-            {t('dashboard.recent')}
+          <h2 id="week-title" className="font-display text-lg font-bold">
+            {t('progress.title')}
           </h2>
-          {recent.length > 0 && (
-            <Link href="/dashboard/content" className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary hover:underline">
-              {t('dashboard.viewAll')}
-              <ArrowRight aria-hidden className="size-4" />
-            </Link>
-          )}
+          <Link href="/dashboard/publishing?tab=published" className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary hover:underline">
+            {t('home.allPosts')}
+            <ArrowRight aria-hidden className="size-4" />
+          </Link>
         </div>
-        {recent.length === 0 ? (
-          <div className="mt-3 rounded-2xl border border-border bg-card">
-            <ContentEmptyState t={t} filtered={false} />
-          </div>
-        ) : (
-          <ul className="mt-3 flex flex-col gap-3">
-            {recent.map((item) => (
-              <li key={item.id}>
-                <ContentCard item={item} t={t} locale={locale} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section aria-labelledby="overview" className="mt-8">
-        <h2 id="overview" className="font-display text-xl font-bold">
-          {t('dashboard.overview')}
-        </h2>
-        <ul className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {tiles.map(({ key, value, icon: Icon, href }) => (
-            <li key={key}>
-              <Link
-                href={href}
-                className="flex flex-col gap-1 rounded-2xl border border-border bg-card p-4 transition hover:-translate-y-0.5 hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-ring"
-              >
-                <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                  <Icon aria-hidden className="size-4" />
-                  {t(key)}
-                </span>
-                <span className="font-display text-3xl font-bold tabular-nums">{value}</span>
-              </Link>
+        <ul className="mt-2 grid grid-cols-3 gap-2">
+          {stats.map(({ key, value, icon: Icon }) => (
+            <li key={key} className="flex flex-col items-center gap-1 rounded-2xl bg-muted/60 px-2 py-3 text-center">
+              <Icon aria-hidden className="size-5 text-primary" />
+              <span className="font-display text-2xl font-bold tabular-nums">{value ?? '–'}</span>
+              <span className="text-xs text-muted-foreground">{t(key)}</span>
             </li>
           ))}
         </ul>
+        <ol className="mt-3 grid grid-cols-7 gap-1" aria-label={t('progress.summary', { created: week.created, published: week.published })}>
+          {week.days.map((day) => (
+            <li key={day.key} className="flex flex-col items-center gap-1">
+              <span
+                aria-hidden
+                className={cn(
+                  'size-2.5 rounded-full',
+                  day.made ? 'bg-primary' : day.future ? 'border border-dashed border-border' : 'bg-border',
+                  day.today && 'ring-2 ring-accent ring-offset-1 ring-offset-card',
+                )}
+              />
+              <span aria-hidden className={cn('text-[11px]', day.today ? 'font-bold' : 'text-muted-foreground')}>
+                {weekday.format(new Date(`${day.key}T00:00:00Z`))}
+              </span>
+            </li>
+          ))}
+        </ol>
+        <p className="mt-3 text-xs text-muted-foreground">{t('home.reachSoon')}</p>
       </section>
 
-      <section className="mt-8" aria-labelledby="plan-title">
-        <Card>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <CardTitle id="plan-title" className="text-base">
-                {t('billing.yourPlan', { plan: billing.currentPlan.name })}
-              </CardTitle>
-              <CardDescription className="mt-0.5">{t(`billing.state.${billing.state}` as MessageKey)}</CardDescription>
-            </div>
-            <Link href="/dashboard/billing" className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
-              {t('billing.manage')}
-            </Link>
-          </div>
-          <details className="group mt-3">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 text-sm font-medium text-primary [&::-webkit-details-marker]:hidden">
-              <ChevronDown aria-hidden className="size-4 transition group-open:rotate-180" />
-              {t('dashboard.seeUsage')}
-            </summary>
-            <div className="mt-2">
-              <UsageList usage={billing.usage} t={t} compact />
-            </div>
-          </details>
-        </Card>
-      </section>
-    </>
+      <Link href="/dashboard/create" className={cn(buttonVariants({ size: 'lg' }), 'w-full rounded-2xl')}>
+        <Plus aria-hidden className="size-5" />
+        {t('home.newPost')}
+      </Link>
+    </div>
   )
 }

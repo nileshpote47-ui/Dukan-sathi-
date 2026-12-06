@@ -40,7 +40,7 @@ const families: [string, readonly string[]][] = [
   ['billing.entitlement', FEATURE_KEYS],
   ['billing.feature', FEATURE_KEYS],
   ['billing.payment', PAYMENT_STATUSES],
-  ['nav.group', NAV_GROUPS.filter((g) => g !== 'home')],
+  ['nav.group', NAV_GROUPS.filter((g) => g !== 'main')],
   ['festival', FESTIVAL_SLUGS],
   ['analytics.range', RANGE_PRESETS],
 ]

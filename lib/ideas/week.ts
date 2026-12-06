@@ -14,6 +14,23 @@ export interface WeeklyProgress {
   days: WeekDay[]
   created: number
   published: number
+  /** Likes/reactions and comments on this week's published posts, from the last engagement check (null = none checked yet). */
+  likes: number | null
+  comments: number | null
+}
+
+/** Add up likes (Instagram likes + Facebook reactions) and comments from stored post metrics. */
+export function sumEngagement(rows: { metrics: unknown }[]): { likes: number | null; comments: number | null } {
+  if (!rows.length) return { likes: null, comments: null }
+  let likes = 0
+  let comments = 0
+  for (const row of rows) {
+    const m = (row.metrics && typeof row.metrics === 'object' ? row.metrics : {}) as Record<string, unknown>
+    const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0)
+    likes += n(m.likes) + n(m.reactions)
+    comments += n(m.comments)
+  }
+  return { likes, comments }
 }
 
 /** "YYYY-MM-DD" keys Monday..Sunday of the IST week containing todayKey. */

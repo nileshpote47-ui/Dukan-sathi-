@@ -86,7 +86,9 @@ const card = (page: Page, name: string) => page.locator(`div[aria-label="${name}
 
 async function openPublish(page: Page) {
   await page.goto(`/dashboard/content/${ids.content}`)
-  await page.getByRole('link', { name: 'Publish' }).click()
+  // "Publish" opens the quick sheet; every choice is on the full page behind "More options".
+  await page.getByRole('button', { name: 'Publish', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Post' }).getByRole('link', { name: 'More options' }).click()
   await expect(page.getByRole('heading', { name: 'Publish “Diwali rice offer”' })).toBeVisible()
 }
 
@@ -271,6 +273,72 @@ test('Premium: one post goes to Facebook and Instagram at once (up to 4 accounts
   // Cancel them so the later tests start from a clean schedule.
   const { client } = await apiClientFor(users.a)
   for (const job of scheduled) expect((await client.rpc('publishing_cancel_job', { p_job_id: job.id })).error).toBeNull()
+})
+
+test('quick publish sheet: weekly posting time, then Facebook and Instagram together with their own text in the next free slot', async ({ page }) => {
+  const errors = trackPageErrors(page)
+  await login(page, users.a)
+  const tomorrow = new Date(Date.now() + 5.5 * 3_600_000 + 86_400_000).toISOString().slice(0, 10)
+  const weekday = ((new Date(`${tomorrow}T00:00:00Z`).getUTCDay() + 6) % 7) + 1 // ISO: 1 = Monday
+
+  // Premium posts to several accounts: Facebook and Instagram start chosen, WhatsApp (shared from the phone) does not.
+  // No weekly posting time yet: "Next free slot" cannot be chosen and points to the calendar.
+  await page.goto(`/dashboard/content/${ids.content}`)
+  await page.getByRole('button', { name: 'Publish', exact: true }).click()
+  let sheet = page.getByRole('dialog', { name: 'Post' })
+  await expect(sheet.getByRole('button', { name: /^Facebook/, pressed: true })).toBeVisible()
+  await expect(sheet.getByRole('button', { name: /^Instagram/, pressed: true })).toBeVisible()
+  await expect(sheet.getByRole('button', { name: /^WhatsApp/, pressed: false })).toBeVisible()
+  await expect(sheet.getByRole('radio', { name: 'Next free slot' })).toBeDisabled()
+  await sheet.getByRole('link', { name: 'Set posting times' }).click()
+
+  // Calendar: add "every <tomorrow's weekday> 10:15"; the week shows it as a free time.
+  await expect(page).toHaveURL(/\/dashboard\/calendar$/)
+  const times = page.getByRole('region', { name: 'Weekly posting times' })
+  await expect(times.getByRole('button', { name: 'Use these times' })).toBeVisible()
+  await times.getByLabel('Day', { exact: true }).selectOption(String(weekday))
+  await times.getByLabel('Time', { exact: true }).fill('10:15')
+  await times.getByRole('button', { name: 'Add time' }).click()
+  await expect(page.getByText('Posting time saved.')).toBeVisible()
+  await expect(times.getByRole('listitem')).toHaveCount(1)
+  await page.goto(`/dashboard/calendar?week=${tomorrow}`)
+  await expect(page.getByRole('list', { name: /^Week of/ }).getByRole('link', { name: /10:15.*Free/ })).toBeVisible()
+
+  // The sheet: each platform has its own text (Instagram keeps the hashtags; the owner changes Facebook's), then the next free slot.
+  await page.goto(`/dashboard/content/${ids.content}`)
+  await page.getByRole('button', { name: 'Publish', exact: true }).click()
+  sheet = page.getByRole('dialog', { name: 'Post' })
+  await sheet.getByRole('tab', { name: 'Instagram' }).click()
+  await expect(sheet.getByLabel('Text for Instagram')).toHaveValue(/#Diwali/)
+  await sheet.getByRole('tab', { name: 'Facebook' }).click()
+  await sheet.getByLabel('Text for Facebook').fill('Diwali rice offer this week! (from the sheet)')
+  await sheet.getByRole('radio', { name: 'Next free slot' }).click()
+  await expect(sheet.getByText(/^Goes out \S+, \d+ \S+, 10:15 am$/i)).toBeVisible()
+  const repeat = sheet.getByRole('checkbox', { name: /Publish it again anyway/ })
+  if (await repeat.isVisible()) await repeat.check()
+  await sheet.getByRole('checkbox', { name: /I checked this post/ }).check()
+  await sheet.getByRole('button', { name: 'Schedule post' }).click()
+  await page.waitForURL(/\/dashboard\/publishing\?job=/)
+
+  const { client } = await apiClientFor(users.a)
+  const { data: jobs } = await client.from('publishing_jobs').select('id, channel, caption, scheduled_for').eq('business_id', ids.aBusiness).eq('status', 'QUEUED')
+  expect((jobs ?? []).map((j) => j.channel).sort()).toEqual(['FACEBOOK', 'INSTAGRAM'])
+  const at = new Date(`${tomorrow}T10:15:00+05:30`).toISOString()
+  expect((jobs ?? []).every((j) => new Date(j.scheduled_for!).toISOString() === at)).toBe(true)
+  expect(jobs!.find((j) => j.channel === 'FACEBOOK')!.caption).toBe('Diwali rice offer this week! (from the sheet)')
+  expect(jobs!.find((j) => j.channel === 'INSTAGRAM')!.caption).toContain('#Diwali')
+
+  // The week now shows that time as planned.
+  await page.goto(`/dashboard/calendar?week=${tomorrow}`)
+  await expect(page.getByRole('list', { name: /^Week of/ }).getByText(/10:15.*Planned/)).toBeVisible()
+
+  // Tidy up: cancel the posts and remove the posting time.
+  for (const job of jobs!) expect((await client.rpc('publishing_cancel_job', { p_job_id: job.id })).error).toBeNull()
+  await page.goto('/dashboard/calendar')
+  await times.getByRole('button', { name: /^Remove / }).click()
+  await expect(page.getByText('Posting time removed.')).toBeVisible()
+  await expect(times.getByRole('button', { name: 'Use these times' })).toBeVisible()
+  expect(errors).toEqual([])
 })
 
 test('failures: rejection and permission problems use no credit; expired access → reconnect; explicit retry; temporary limits retry later', async ({ page }) => {

@@ -83,6 +83,7 @@ test('public pricing page lists the plans from the database', async ({ page }) =
 test('free user: sees the Free plan, uses AI pictures until the limit, gets the limit message', async ({ page }) => {
   const errors = trackPageErrors(page)
   await login(page, users.a)
+  await page.goto('/dashboard/my-dukaan') // plan and billing live on My Dukaan
   await expect(page.getByRole('heading', { name: 'Your plan: Free' })).toBeVisible()
 
   await page.goto(`/dashboard/content/${ids.aContent}/poster`)

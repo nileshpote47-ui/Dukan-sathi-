@@ -1,4 +1,5 @@
 import 'server-only'
+import { cache } from 'react'
 import { requireUser } from '@/lib/auth/dal'
 import { log } from '@/lib/observability/log'
 import { createClient } from '@/lib/supabase/server'
@@ -40,7 +41,7 @@ export async function getAutopilotPost(id: string): Promise<AutopilotPostView | 
 }
 
 /** Posts waiting for the owner's decision whose time has not passed (for the bell and the dashboard). */
-export async function countPendingAutopilot(): Promise<number> {
+export const countPendingAutopilot = cache(async (): Promise<number> => {
   const user = await requireUser()
   const supabase = await createClient()
   const { count, error } = await supabase
@@ -51,4 +52,4 @@ export async function countPendingAutopilot(): Promise<number> {
     .gt('planned_for', new Date().toISOString())
   if (error) log.error('[autopilot] count pending', error.code)
   return count ?? 0
-}
+})

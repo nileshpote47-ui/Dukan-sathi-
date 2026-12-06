@@ -143,6 +143,6 @@ describe('dashboard composer', () => {
     for (const item of DASHBOARD_NAV) expect(NAV_GROUPS).toContain(item.group)
     const order = DASHBOARD_NAV.map((item) => NAV_GROUPS.indexOf(item.group))
     expect(order).toEqual([...order].sort((a, b) => a - b))
-    for (const group of NAV_GROUPS.filter((g) => g !== 'home')) expect((en as Record<string, string>)[`nav.group.${group}`]).toBeTruthy()
+    for (const group of NAV_GROUPS.filter((g) => g !== 'main')) expect((en as Record<string, string>)[`nav.group.${group}`]).toBeTruthy()
   })
 })

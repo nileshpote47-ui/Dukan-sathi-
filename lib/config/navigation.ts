@@ -1,22 +1,28 @@
 import {
   BarChart3,
+  Bot,
   CalendarDays,
   CreditCard,
   FileText,
+  Home,
   Images,
-  LayoutDashboard,
+  Inbox,
   Link2,
   type LucideIcon,
   PlusCircle,
   Send,
   Settings,
   Store,
-  Bot,
+  UserRound,
 } from 'lucide-react'
 import type { MessageKey } from '@/lib/i18n'
 
-/** Sidebar sections, in order (labels: nav.group.<id>). 'home' has no heading. */
-export const NAV_GROUPS = ['home', 'create', 'reach', 'shop'] as const
+/**
+ * Navigation (dashboard redesign, owner's request 2026-12-06). Phones show five tabs at the bottom
+ * (Home, Create, Calendar, Inbox, My Dukaan); everything else opens from My Dukaan. The desktop sidebar
+ * lists the same five first, then the other sections in groups (labels: nav.group.<id>; 'main' has no heading).
+ */
+export const NAV_GROUPS = ['main', 'create', 'reach', 'shop'] as const
 export type NavGroup = (typeof NAV_GROUPS)[number]
 
 export interface NavItem {
@@ -24,23 +30,41 @@ export interface NavItem {
   href: string
   labelKey: MessageKey
   icon: LucideIcon
-  /** Sections not built yet show a Coming soon page (only Analytics so far). */
+  /** Sections not built yet show a Coming soon page. */
   comingSoon: boolean
-  /** Shown in the bottom bar on phones (4 + the More menu, for comfortable tapping). */
+  /** One of the five bottom tabs on phones. */
   mobile: boolean
+  /** The bottom tab that stays highlighted while this section is open on a phone. */
+  tab: string
 }
 
 export const DASHBOARD_NAV: NavItem[] = [
-  { group: 'home', href: '/dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard, comingSoon: false, mobile: true },
-  { group: 'create', href: '/dashboard/create', labelKey: 'nav.create', icon: PlusCircle, comingSoon: false, mobile: true },
-  { group: 'create', href: '/dashboard/content', labelKey: 'nav.content', icon: FileText, comingSoon: false, mobile: true },
-  { group: 'create', href: '/dashboard/media', labelKey: 'nav.media', icon: Images, comingSoon: false, mobile: false },
-  { group: 'create', href: '/dashboard/autopilot', labelKey: 'nav.autopilot', icon: Bot, comingSoon: false, mobile: false },
-  { group: 'reach', href: '/dashboard/calendar', labelKey: 'nav.calendar', icon: CalendarDays, comingSoon: false, mobile: true },
-  { group: 'reach', href: '/dashboard/publishing', labelKey: 'nav.publishing', icon: Send, comingSoon: false, mobile: false },
-  { group: 'reach', href: '/dashboard/accounts', labelKey: 'nav.accounts', icon: Link2, comingSoon: false, mobile: false },
-  { group: 'shop', href: '/dashboard/analytics', labelKey: 'nav.analytics', icon: BarChart3, comingSoon: false, mobile: false },
-  { group: 'shop', href: '/dashboard/business', labelKey: 'nav.business', icon: Store, comingSoon: false, mobile: false },
-  { group: 'shop', href: '/dashboard/billing', labelKey: 'nav.billing', icon: CreditCard, comingSoon: false, mobile: false },
-  { group: 'shop', href: '/dashboard/settings', labelKey: 'nav.settings', icon: Settings, comingSoon: false, mobile: false },
+  { group: 'main', href: '/dashboard', labelKey: 'nav.home', icon: Home, comingSoon: false, mobile: true, tab: '/dashboard' },
+  { group: 'main', href: '/dashboard/create', labelKey: 'nav.create', icon: PlusCircle, comingSoon: false, mobile: true, tab: '/dashboard/create' },
+  { group: 'main', href: '/dashboard/calendar', labelKey: 'nav.calendar', icon: CalendarDays, comingSoon: false, mobile: true, tab: '/dashboard/calendar' },
+  { group: 'main', href: '/dashboard/inbox', labelKey: 'nav.inbox', icon: Inbox, comingSoon: true, mobile: true, tab: '/dashboard/inbox' },
+  { group: 'main', href: '/dashboard/my-dukaan', labelKey: 'nav.myDukaan', icon: Store, comingSoon: false, mobile: true, tab: '/dashboard/my-dukaan' },
+  { group: 'create', href: '/dashboard/content', labelKey: 'nav.content', icon: FileText, comingSoon: false, mobile: false, tab: '/dashboard/create' },
+  { group: 'create', href: '/dashboard/media', labelKey: 'nav.media', icon: Images, comingSoon: false, mobile: false, tab: '/dashboard/create' },
+  { group: 'create', href: '/dashboard/autopilot', labelKey: 'nav.autopilot', icon: Bot, comingSoon: false, mobile: false, tab: '/dashboard/create' },
+  { group: 'reach', href: '/dashboard/publishing', labelKey: 'nav.publishing', icon: Send, comingSoon: false, mobile: false, tab: '/dashboard/calendar' },
+  { group: 'reach', href: '/dashboard/accounts', labelKey: 'nav.accounts', icon: Link2, comingSoon: false, mobile: false, tab: '/dashboard/my-dukaan' },
+  { group: 'shop', href: '/dashboard/analytics', labelKey: 'nav.analytics', icon: BarChart3, comingSoon: false, mobile: false, tab: '/dashboard/my-dukaan' },
+  { group: 'shop', href: '/dashboard/business', labelKey: 'nav.business', icon: UserRound, comingSoon: false, mobile: false, tab: '/dashboard/my-dukaan' },
+  { group: 'shop', href: '/dashboard/billing', labelKey: 'nav.billing', icon: CreditCard, comingSoon: false, mobile: false, tab: '/dashboard/my-dukaan' },
+  { group: 'shop', href: '/dashboard/settings', labelKey: 'nav.settings', icon: Settings, comingSoon: false, mobile: false, tab: '/dashboard/my-dukaan' },
 ]
+
+const isUnder = (pathname: string, href: string) =>
+  href === '/dashboard' ? pathname === '/dashboard' : pathname === href || pathname.startsWith(`${href}/`)
+
+/** The section a path belongs to (longest matching link wins), or null. */
+export function navItemFor(pathname: string): NavItem | null {
+  return DASHBOARD_NAV.filter((item) => isUnder(pathname, item.href)).sort((a, b) => b.href.length - a.href.length)[0] ?? null
+}
+
+/** The bottom tab to highlight on a phone for this path. */
+export const activeTabFor = (pathname: string) => navItemFor(pathname)?.tab ?? null
+
+/** Sections listed on the My Dukaan page (everything that is not a bottom tab). */
+export const MORE_SECTIONS = DASHBOARD_NAV.filter((item) => !item.mobile)

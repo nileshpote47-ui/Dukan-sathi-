@@ -1,6 +1,7 @@
 import 'server-only'
+import { cache } from 'react'
 import { requireUser } from '@/lib/auth/dal'
-import { PUBLISHING_PAGE_SIZE, type PublishingTab } from '@/lib/config/publishing'
+import { PUBLISHING_PAGE_SIZE, PUBLISHING_TABS, type PublishingTab } from '@/lib/config/publishing'
 import { createClient } from '@/lib/supabase/server'
 import type { Tables } from '@/types/database'
 import { log } from '@/lib/observability/log'
@@ -42,22 +43,14 @@ export async function getSocialAccount(id: string): Promise<SocialAccount | null
   return data
 }
 
-function applyTab<Q extends { eq: (c: string, v: string) => Q; gt: (c: string, v: string) => Q; or: (f: string) => Q; in: (c: string, v: string[]) => Q }>(
-  query: Q,
-  tab: PublishingTab,
-  nowIso: string,
-): Q {
+function applyTab<Q extends { eq: (c: string, v: string) => Q; in: (c: string, v: string[]) => Q }>(query: Q, tab: PublishingTab): Q {
   switch (tab) {
     case 'scheduled':
-      return query.eq('status', 'QUEUED').gt('scheduled_for', nowIso)
-    case 'queued':
-      return query.or(`status.eq.SENDING,and(status.eq.QUEUED,scheduled_for.lte.${nowIso})`)
+      return query.in('status', ['QUEUED', 'SENDING'])
     case 'published':
       return query.eq('status', 'PUBLISHED')
     case 'failed':
       return query.eq('status', 'FAILED')
-    case 'cancelled':
-      return query.eq('status', 'CANCELLED')
   }
 }
 
@@ -104,7 +97,7 @@ export async function listPublishingJobs(tab: PublishingTab, page = 1): Promise<
   const supabase = await createClient()
   const from = (page - 1) * PUBLISHING_PAGE_SIZE
   const base = supabase.from('publishing_jobs').select(JOB_COLUMNS, { count: 'exact' }).eq('owner_id', user.id)
-  const ordered = applyTab(base, tab, new Date().toISOString())
+  const ordered = applyTab(base, tab)
     .order(tab === 'scheduled' ? 'scheduled_for' : 'updated_at', { ascending: tab === 'scheduled' })
     .range(from, from + PUBLISHING_PAGE_SIZE - 1)
   const { data, error, count } = await ordered
@@ -115,10 +108,9 @@ export async function listPublishingJobs(tab: PublishingTab, page = 1): Promise<
 export async function getPublishingCounts(): Promise<Record<PublishingTab, number>> {
   const user = await requireUser()
   const supabase = await createClient()
-  const nowIso = new Date().toISOString()
-  const tabs: PublishingTab[] = ['scheduled', 'queued', 'published', 'failed', 'cancelled']
+  const tabs: PublishingTab[] = [...PUBLISHING_TABS]
   const results = await Promise.all(
-    tabs.map((tab) => applyTab(supabase.from('publishing_jobs').select('id', { count: 'exact', head: true }).eq('owner_id', user.id), tab, nowIso)),
+    tabs.map((tab) => applyTab(supabase.from('publishing_jobs').select('id', { count: 'exact', head: true }).eq('owner_id', user.id), tab)),
   )
   const counts = {} as Record<PublishingTab, number>
   tabs.forEach((tab, i) => {
@@ -183,7 +175,7 @@ export async function listWhatsAppContacts(): Promise<WhatsAppContact[]> {
  * What needs the owner's attention, for the bell in the navigation: posts that failed in the
  * last 7 days and connected accounts that must be reconnected. Head-only counts (no rows).
  */
-export async function getAttentionSummary(): Promise<{ failedJobs: number; accountsToReconnect: number }> {
+export const getAttentionSummary = cache(async (): Promise<{ failedJobs: number; accountsToReconnect: number }> => {
   const user = await requireUser()
   const supabase = await createClient()
   const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
@@ -195,4 +187,4 @@ export async function getAttentionSummary(): Promise<{ failedJobs: number; accou
   if (jobs.error) log.error('[publishing] read attention jobs', jobs.error.code)
   if (accounts.error) log.error('[publishing] read attention accounts', accounts.error.code)
   return { failedJobs: jobs.count ?? 0, accountsToReconnect: accounts.count ?? 0 }
-}
+})

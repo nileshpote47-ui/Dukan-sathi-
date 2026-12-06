@@ -40,7 +40,12 @@ export function Composer({
   remaining,
   aiReady,
   ideas = [],
+  initialBrief = '',
+  initialType = 'POST',
 }: {
+  /** Prefilled from Home ("Edit" on today's idea). */
+  initialBrief?: string
+  initialType?: QuickCreateType
   defaultLanguage: LanguageCode
   /** AI text generations left this month (null when the plan has no metered limit data). */
   remaining: number | null
@@ -50,8 +55,8 @@ export function Composer({
   const { t } = useI18n()
   const router = useRouter()
   const ids = { brief: useId(), hint: useId(), error: useId(), ideas: useId() }
-  const [brief, setBrief] = useState('')
-  const [type, setType] = useState<QuickCreateType>('POST')
+  const [brief, setBrief] = useState(initialBrief)
+  const [type, setType] = useState<QuickCreateType>(initialType)
   const [language, setLanguage] = useState<LanguageCode>(defaultLanguage)
   const [error, setError] = useState<{
     key: MessageKey

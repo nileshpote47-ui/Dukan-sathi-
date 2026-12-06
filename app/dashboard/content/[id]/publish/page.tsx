@@ -3,23 +3,18 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { PageHeader } from '@/components/layout/page-header'
-import { PublishForm, type PublishAccountOption } from '@/components/publishing/publish-form'
+import { PublishForm } from '@/components/publishing/publish-form'
 import { buttonVariants } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { requireOnboardedBusiness } from '@/lib/auth/dal'
 import { PUBLISHABLE_STATUSES, type ContentStatus } from '@/lib/config/content'
-import { CHANNELS, isChannel, type Channel } from '@/lib/config/publishing'
-import { getBillingOverview } from '@/lib/data/billing'
-import { usableAccountIds } from '@/lib/billing/channels'
 import { getContentItem } from '@/lib/data/content'
-import { getCarouselView, listMediaForContent } from '@/lib/data/media'
-import { ASPECT_RATIOS } from '@/lib/config/media'
-import { listJobsForContent, listSocialAccounts, listWhatsAppContacts } from '@/lib/data/publishing'
+import { getPublishOptions } from '@/lib/data/publish-options'
+import { listWhatsAppContacts } from '@/lib/data/publishing'
 import { getTranslator } from '@/lib/i18n'
-import { defaultCaption, isSchedulableDate } from '@/lib/publishing/compose'
-import { defaultScheduleOn, isoToIstInput } from '@/lib/utils/datetime'
+import { isSchedulableDate } from '@/lib/publishing/compose'
+import { defaultScheduleOn, istInputToIso, isoToIstInput } from '@/lib/utils/datetime'
 import { generatedCopySchema, hasGeneratedCopy } from '@/services/ai/output'
-import { needsReview } from '@/lib/services/publishing'
 
 export const metadata: Metadata = { title: 'Publish' }
 
@@ -29,10 +24,19 @@ export default async function PublishPage({ params, searchParams }: PageProps<'/
   if (!item) notFound()
   const t = getTranslator(profile?.preferred_language)
 
-  // Opened from a calendar day (?date=YYYY-MM-DD, today or later): schedule on that day, then return to it.
-  const rawDate = Array.isArray(query.date) ? query.date[0] : query.date
-  const plannedFor = rawDate ? defaultScheduleOn(rawDate) : null
-  const calendarHref = plannedFor ? `/dashboard/calendar?month=${rawDate!.slice(0, 7)}&day=${rawDate}#day` : null
+  // Opened from a calendar day (?date=YYYY-MM-DD, today or later; &time=HH:MM from a weekly posting slot):
+  // schedule on that day, then return to it (the week view when it came from there).
+  const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)
+  const rawDate = one(query.date)
+  const rawTime = one(query.time)
+  const slotInput = rawDate && rawTime && /^([01]\d|2[0-3]):[0-5]\d$/.test(rawTime) ? `${rawDate}T${rawTime}` : null
+  const slotIso = slotInput ? istInputToIso(slotInput) : null
+  const plannedFor = rawDate ? (slotIso && isSchedulableDate(slotIso) ? slotInput : defaultScheduleOn(rawDate)) : null
+  const calendarHref = plannedFor
+    ? one(query.view) === 'week'
+      ? `/dashboard/calendar?week=${rawDate}&day=${rawDate}#day`
+      : `/dashboard/calendar?month=${rawDate!.slice(0, 7)}&day=${rawDate}#day`
+    : null
 
   const back = (
     <Link
@@ -61,39 +65,7 @@ export default async function PublishPage({ params, searchParams }: PageProps<'/
 
   const parsed = generatedCopySchema.safeParse(item.generated_copy ?? undefined)
   const copy = item.generated_copy && parsed.success && hasGeneratedCopy(parsed.data) ? parsed.data : null
-  const [accounts, media, contacts, jobs, billing, carousel] = await Promise.all([
-    listSocialAccounts(),
-    listMediaForContent(item.id),
-    listWhatsAppContacts(),
-    listJobsForContent(item.id),
-    getBillingOverview(),
-    item.content_type === 'CAROUSEL' ? getCarouselView(item.carousel) : null,
-  ])
-  // A saved carousel is offered first, as one choice: its cover stands for all slides (the server sends every slide).
-  const cover = carousel?.slides[0]
-  const carouselOption =
-    carousel && cover?.url && carousel.slides.every((slide) => slide.url)
-      ? [
-          {
-            id: cover.id,
-            url: cover.url,
-            ...ASPECT_RATIOS[carousel.aspectRatio],
-            mimeType: 'image/png',
-            type: 'CAROUSEL',
-            kind: 'image' as const,
-            audioCodec: null,
-            slides: carousel.slides.map((slide) => slide.url!),
-          },
-        ]
-      : []
-
-  const captions = Object.fromEntries(CHANNELS.map((c) => [c, defaultCaption(c, item, copy)])) as Record<Channel, string>
-  // Plan rules: channels outside the plan (or accounts over its limit) are shown but cannot be chosen.
-  const usable = usableAccountIds(billing.currentPlan, accounts)
-  const options: PublishAccountOption[] = accounts
-    .filter((a) => a.status === 'CONNECTED' && isChannel(a.channel))
-    .map((a) => ({ id: a.id, channel: a.channel as Channel, name: a.external_account_name ?? a.channel, inPlan: usable.has(a.id) }))
-  const usage = billing.usage.find((u) => u.feature_key === 'social_publishing')
+  const [options, contacts] = await Promise.all([getPublishOptions(item, { name: business.business_name, phone: business.phone }), listWhatsAppContacts()])
   const scheduled = plannedFor ?? (item.scheduled_for && isSchedulableDate(item.scheduled_for) ? isoToIstInput(item.scheduled_for) : '')
 
   return (
@@ -102,28 +74,14 @@ export default async function PublishPage({ params, searchParams }: PageProps<'/
       <PageHeader title={t('publishing.form.title', { title: item.title })} description={t('publishing.form.subtitle')} />
       <PublishForm
         contentId={item.id}
-        accounts={options}
-        captions={captions}
-        media={[
-          ...carouselOption,
-          ...media
-          .filter((m) => m.url && m.width && m.height && !needsReview(m.metadata) && (m.metadata as { kind?: string } | null)?.kind !== 'ai_clip')
-          .map((m) => ({
-            id: m.id,
-            url: m.url!,
-            width: m.width!,
-            height: m.height!,
-            mimeType: m.mime_type ?? 'image/png',
-            type: m.asset_type,
-            kind: m.asset_type === 'VIDEO' ? ('video' as const) : ('image' as const),
-            audioCodec: m.asset_type === 'VIDEO' ? (((m.metadata ?? {}) as { audio_codec?: string | null }).audio_codec ?? null) : null,
-          })),
-        ]}
+        accounts={options.accounts}
+        captions={options.captions}
+        media={options.media}
         contacts={contacts.filter((c) => !c.opted_out_at).map((c) => ({ id: c.id, name: c.name ?? c.phone_e164, phone: c.phone_e164 }))}
-        publishedAccountIds={[...new Set(jobs.filter((j) => j.status === 'PUBLISHED' && j.social_account_id).map((j) => j.social_account_id!))]}
-        credits={usage ? { remaining: usage.remaining, limit: usage.monthly_limit } : null}
-        maxAccounts={billing.currentPlan.max_accounts_per_post ?? 1}
-        planName={billing.currentPlan.name}
+        publishedAccountIds={options.publishedAccountIds}
+        credits={options.credits}
+        maxAccounts={options.maxAccounts}
+        planName={options.planName}
         defaultSchedule={scheduled}
         doneHref={calendarHref}
         businessName={business.business_name}

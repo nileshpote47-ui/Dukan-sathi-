@@ -1,4 +1,4 @@
-import { ArrowLeft, CalendarClock, CheckCircle2, Clapperboard, GalleryHorizontal, ImageIcon, Pencil, Send, Sparkles } from 'lucide-react'
+import { ArrowLeft, CalendarClock, CheckCircle2, Clapperboard, GalleryHorizontal, ImageIcon, Pencil, Sparkles } from 'lucide-react'
 import { AICopyView } from '@/components/ai/ai-copy-view'
 import type { Metadata } from 'next'
 import Link from 'next/link'
@@ -7,6 +7,7 @@ import { ContentStatusBadge, ContentTypeBadge } from '@/components/content/conte
 import { ContentPreview } from '@/components/content/content-preview'
 import { DeleteContentButton } from '@/components/content/delete-content-button'
 import { JobCard } from '@/components/publishing/job-card'
+import { PublishSheet } from '@/components/publishing/publish-sheet'
 import { StatusActions } from '@/components/content/status-actions'
 import { buttonVariants } from '@/components/ui/button'
 import { Card, CardTitle } from '@/components/ui/card'
@@ -15,6 +16,8 @@ import { PUBLISHABLE_STATUSES, type ContentStatus } from '@/lib/config/content'
 import { isEditable } from '@/lib/content/status'
 import { getContentItem } from '@/lib/data/content'
 import { getCarouselView, listMediaForContent } from '@/lib/data/media'
+import { getNextFreeSlot } from '@/lib/data/posting-slots'
+import { getPublishOptions } from '@/lib/data/publish-options'
 import { listJobsForContent } from '@/lib/data/publishing'
 import { storyboardSchema } from '@/lib/validation/media'
 import { getTranslator } from '@/lib/i18n'
@@ -34,10 +37,13 @@ export default async function ContentDetailPage({ params, searchParams }: PagePr
   const [{ business, profile }, item] = await Promise.all([requireOnboardedBusiness(), getContentItem(id)])
   // Not found and "belongs to someone else" look the same: no information leaks.
   if (!item) notFound()
-  const [media, jobs, carousel] = await Promise.all([
+  const canPublish = PUBLISHABLE_STATUSES.includes(item.status as ContentStatus)
+  const [media, jobs, carousel, publish, nextSlot] = await Promise.all([
     listMediaForContent(item.id),
     listJobsForContent(item.id, 5),
     item.content_type === 'CAROUSEL' ? getCarouselView(item.carousel) : null,
+    canPublish ? getPublishOptions(item, { name: business.business_name, phone: business.phone }) : null,
+    canPublish ? getNextFreeSlot() : null,
   ])
   const storyboard = item.storyboard ? storyboardSchema.safeParse(item.storyboard) : null
 
@@ -74,11 +80,21 @@ export default async function ContentDetailPage({ params, searchParams }: PagePr
           <h1 className="mt-2 text-2xl font-bold tracking-tight break-words sm:text-3xl">{item.title}</h1>
         </div>
         <div className="flex flex-wrap gap-2">
-          {PUBLISHABLE_STATUSES.includes(status) && (
-            <Link href={`/dashboard/content/${item.id}/publish`} className={buttonVariants()}>
-              <Send aria-hidden className="size-4" />
-              {t('publishing.publishButton')}
-            </Link>
+          {publish && (
+            <PublishSheet
+              contentId={item.id}
+              title={item.title}
+              status={item.status}
+              accounts={publish.accounts}
+              media={publish.media}
+              captions={publish.sheetCaptions}
+              publishedAccountIds={publish.publishedAccountIds}
+              credits={publish.credits}
+              maxAccounts={publish.maxAccounts}
+              nextSlot={nextSlot}
+              triggerLabel={t('publishing.publishButton')}
+              triggerClassName="min-h-11"
+            />
           )}
           {isEditable(status) && (
             <Link href={`/dashboard/content/${item.id}/edit`} className={buttonVariants({ variant: PUBLISHABLE_STATUSES.includes(status) ? 'secondary' : 'primary' })}>

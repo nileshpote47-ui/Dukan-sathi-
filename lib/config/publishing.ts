@@ -177,6 +177,9 @@ export const META_GRAPH_VERSION = 'v27.0'
 
 export const PUBLISHING_PAGE_SIZE = 20
 
-/** Publishing dashboard tabs. "Scheduled" = queued for a future time; "Queued" = due / sending. */
-export const PUBLISHING_TABS = ['scheduled', 'queued', 'published', 'failed', 'cancelled'] as const
+/**
+ * Posts tabs (dashboard redesign, 2026-12-06): "Scheduled" = waiting for its time or being sent now,
+ * "Published", "Failed" (with Retry). Cancelled posts are not listed.
+ */
+export const PUBLISHING_TABS = ['scheduled', 'published', 'failed'] as const
 export type PublishingTab = (typeof PUBLISHING_TABS)[number]

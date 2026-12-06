@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { mockPng } from '../../services/media/providers/mock'
 import { isoToIstInput } from '../../lib/utils/datetime'
 import { apiClientFor, cleanupBusinesses, hasTestUsers, login, resetBusiness, trackPageErrors, users } from './helpers'
 
@@ -41,22 +42,32 @@ test.afterAll(async () => {
   await cleanupBusinesses(users.a, users.b)
 })
 
-test('dashboard starts empty with real zero counts and the composer', async ({ page }) => {
+test('home starts empty with today\'s idea and real zero numbers; Create has the composer', async ({ page }) => {
   const errors = trackPageErrors(page)
   await login(page, users.a)
   await expect(page).toHaveURL(/\/dashboard$/)
+  // Home (redesign 2026-12-06): greeting, today's post (an idea while nothing is ready), this week's real numbers.
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Shree Ganesh Kirana')
+  const today = page.getByRole('region', { name: "Today's post idea" })
+  await expect(today.getByRole('button', { name: 'Make it' })).toBeVisible()
+  await expect(today.getByRole('link', { name: 'Edit' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Post now' })).toHaveCount(0)
+  const week = page.getByRole('region', { name: 'This week' })
+  await expect(week.getByRole('listitem').filter({ hasText: 'Posts' })).toContainText('0')
+  await expect(week.getByRole('listitem').filter({ hasText: 'Likes' })).toContainText('–') // no engagement checked yet: no invented number
+  // "Edit" on the idea opens Create with its sentence filled in.
+  const ideaText = (await today.locator('p').nth(1).textContent())!.trim()
+  await today.getByRole('link', { name: 'Edit' }).click()
+  await expect(page).toHaveURL(/\/dashboard\/create\?/)
+  await expect(page.getByLabel('In your own words')).toHaveValue(ideaText)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('What shall we make today: a reel, a poster or a WhatsApp status?')
-  await expect(page.getByRole('main').getByText('Shree Ganesh Kirana', { exact: true }).first()).toBeVisible()
-  // One place to start (owner's decision 2026-12-04): the composer; the duplicate quick-action cards are gone.
   await expect(page.getByRole('button', { name: 'Make it', exact: true })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Quick actions' })).toHaveCount(0)
-  await expect(page.getByRole('link', { name: 'Create Post', exact: true })).toHaveCount(0)
-  const overview = page.getByRole('region', { name: 'Your content' })
-  await expect(overview.getByRole('link', { name: /Total content\s*0/ })).toBeVisible()
-  await expect(overview.getByRole('link', { name: /Drafts\s*0/ })).toBeVisible()
-  await expect(page.getByText('Your first marketing content starts here.')).toBeVisible()
-  // Incomplete profile prompt links to My Business.
-  await expect(page.getByRole('link', { name: 'Go to My Business' })).toBeVisible()
+  await page.goto('/dashboard')
+  await page.getByRole('link', { name: 'New post' }).click()
+  await expect(page).toHaveURL(/\/dashboard\/create$/)
+  // Incomplete profile prompt lives on My Dukaan.
+  await page.goto('/dashboard/my-dukaan')
+  await expect(page.getByRole('link', { name: /Complete your business profile/ })).toBeVisible()
   expect(errors).toEqual([])
 })
 
@@ -85,7 +96,7 @@ test('full journey: create post → list → edit → ready → schedule → cal
   await expect(page.getByText('Step 3 of 3')).toBeVisible()
   await page.getByText('Your details:').click()
   await expect(page.getByText('Basmati rice 5 kg')).toBeVisible()
-  await expect(page.getByText('मराठी')).toBeVisible()
+  await expect(page.getByRole('definition').filter({ hasText: /^मराठी$/ })).toBeVisible()
   await page.getByRole('button', { name: 'Save as draft' }).click()
 
   // Detail page
@@ -121,6 +132,26 @@ test('full journey: create post → list → edit → ready → schedule → cal
   // Status: draft → ready → scheduled (past date rejected first)
   await page.getByRole('button', { name: 'Mark as ready' }).click()
   await expect(page.getByText('Ready', { exact: true })).toBeVisible()
+  // Home shows it as today's ready post with "Post now" and "Edit".
+  await page.goto('/dashboard')
+  const ready = page.getByRole('region', { name: "Today's ready post" })
+  await expect(ready.getByText('Weekend rice offer').first()).toBeVisible()
+  // "Post now" opens the quick publish sheet: no account connected yet, so Facebook and Instagram offer
+  // "Connect" and WhatsApp is chosen, with its own short text, shared from the phone.
+  await ready.getByRole('button', { name: 'Post now' }).click()
+  const sheet = page.getByRole('dialog', { name: 'Post' })
+  await expect(sheet).toBeVisible()
+  await expect(sheet.getByRole('link', { name: /Facebook.*Connect/ })).toHaveAttribute('href', '/dashboard/accounts')
+  await expect(sheet.getByRole('link', { name: /Instagram.*Connect/ })).toHaveAttribute('href', '/dashboard/accounts')
+  await expect(sheet.getByRole('button', { name: /WhatsApp/, pressed: true })).toBeVisible()
+  await expect(sheet.getByLabel('Text for WhatsApp')).toHaveValue(/^\*.+\*\n/)
+  await expect(sheet.getByLabel('Text for WhatsApp')).not.toHaveValue(/#/)
+  await expect(sheet.getByRole('button', { name: 'Share on WhatsApp' })).toBeVisible()
+  await expect(sheet.getByRole('link', { name: 'More options' })).toHaveAttribute('href', `${new URL(contentUrl).pathname}/publish`)
+  await sheet.getByRole('button', { name: 'Close' }).click()
+  await expect(sheet).toBeHidden()
+  await ready.getByRole('link', { name: 'Edit' }).click()
+  await expect(page).toHaveURL(contentUrl)
   await page.getByRole('button', { name: 'Plan a date' }).click()
   await page.getByLabel('Date and time (India time)', { exact: true }).fill('2020-01-01T10:00')
   await page.getByRole('button', { name: 'Save date' }).click()
@@ -138,12 +169,11 @@ test('full journey: create post → list → edit → ready → schedule → cal
   await expect(page.getByRole('link', { name: /Weekend rice offer/ }).first()).toBeVisible()
   await expect(page.getByRole('link', { name: /1 planned/ })).toBeVisible()
 
-  // Dashboard counts come from the database.
+  // Home: a planned post is not "today's ready post"; the content list counts it from the database.
   await page.goto('/dashboard')
-  const overview = page.getByRole('region', { name: 'Your content' })
-  await expect(overview.getByRole('link', { name: /Total content\s*1/ })).toBeVisible()
-  await expect(overview.getByRole('link', { name: /Planned\s*1/ })).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Recent content' }).getByText('Weekend rice offer')).toBeVisible()
+  await expect(page.getByRole('region', { name: "Today's ready post" })).toHaveCount(0)
+  await page.goto('/dashboard/content?status=SCHEDULED')
+  await expect(page.getByText('1 items')).toBeVisible()
 
   // Scheduled → back to draft clears the date.
   await page.goto(contentUrl)
@@ -156,8 +186,9 @@ test('full journey: create post → list → edit → ready → schedule → cal
 test('lifecycle rules: ready needs details, archive is read-only, delete asks first', async ({ page }) => {
   await login(page, users.a)
   await page.goto('/dashboard/create')
+  await page.getByText('Fill it in step by step').click() // the step-by-step form is folded under the composer
   await expect(page.getByText('Step 1 of 3')).toBeVisible()
-  await page.getByText('Offer', { exact: true }).click() // type card
+  await page.locator('details').getByText('Offer', { exact: true }).click() // type card
   await page.getByLabel('Content title', { exact: true }).fill('Just an idea')
   await page.getByRole('button', { name: 'Continue' }).click()
   await page.getByRole('button', { name: 'Save as draft' }).click()
@@ -242,17 +273,39 @@ test("user A cannot open or change user B's content (URL and API)", async ({ pag
 
 test('phone layout: no sideways scrolling on Phase 2 pages', async ({ page }) => {
   await login(page, users.a)
-  for (const path of ['/dashboard', '/dashboard/create', '/dashboard/content', '/dashboard/calendar', '/dashboard/settings', '/dashboard/business/marketing']) {
+  for (const path of ['/dashboard', '/dashboard/create', '/dashboard/content', '/dashboard/calendar', '/dashboard/settings', '/dashboard/business/marketing', '/dashboard/my-dukaan', '/dashboard/inbox', '/dashboard/publishing']) {
     await page.goto(path)
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     expect(overflow, path).toBeLessThanOrEqual(0)
   }
-  // Mobile navigation reaches every section.
+  // Five bottom tabs; every other section opens from My Dukaan.
   await page.goto('/dashboard')
-  for (const label of ['Create', 'Content', 'Calendar']) {
-    await expect(page.getByRole('navigation').last().getByRole('link', { name: label })).toBeVisible()
-  }
-  await page.getByRole('button', { name: 'More' }).click()
-  await expect(page.getByRole('dialog').getByRole('link', { name: 'Settings' })).toBeVisible()
-  await expect(page.getByRole('dialog').getByRole('link', { name: /Analytics/ })).not.toContainText('Coming soon')
+  const tabs = page.getByRole('navigation').last()
+  for (const label of ['Home', 'Create', 'Calendar', 'Inbox', 'My Dukaan']) await expect(tabs.getByRole('link', { name: label })).toBeVisible()
+  await tabs.getByRole('link', { name: 'My Dukaan' }).click()
+  await expect(page).toHaveURL(/\/dashboard\/my-dukaan$/)
+  await expect(tabs.getByRole('link', { name: 'My Dukaan' })).toHaveAttribute('aria-current', 'page')
+  const main = page.getByRole('main')
+  await expect(main.getByRole('link', { name: 'Settings' })).toBeVisible()
+  await expect(main.getByRole('link', { name: 'Analytics' })).not.toContainText('Coming soon')
+
+  // Brand Kit: choose a main colour and save it (kept after a reload); upload a logo (shrunk in the browser, checked on the server).
+  await main.getByRole('button', { name: '#1e3a8a' }).click()
+  await main.getByRole('button', { name: 'Save colours' }).click()
+  await expect(page.getByText('Colours saved.')).toBeVisible()
+  await page.reload()
+  await expect(main.getByRole('button', { name: '#1e3a8a' })).toHaveAttribute('aria-pressed', 'true')
+  await main.getByLabel('Upload logo').setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: Buffer.from(mockPng(300, 300, 1)) })
+  await expect(page.getByText('Logo saved.')).toBeVisible()
+  await expect(main.getByRole('button', { name: 'Remove logo' })).toBeVisible()
+
+  // Posts: Scheduled, Published and Failed tabs.
+  await main.getByRole('link', { name: 'Posts' }).click()
+  await expect(tabs.getByRole('link', { name: 'Calendar' })).toHaveAttribute('aria-current', 'page')
+  const postTabs = page.getByRole('navigation', { name: 'Posts' })
+  await expect(postTabs.getByRole('link')).toHaveText([/Scheduled/, /Published/, /Failed/])
+  await postTabs.getByRole('link', { name: /Failed/ }).click()
+  await expect(page).toHaveURL(/tab=failed/)
+  await expect(postTabs.getByRole('link', { name: /Failed/ })).toHaveAttribute('aria-current', 'page')
+  await expect(page.getByText('No failed posts.')).toBeVisible()
 })
