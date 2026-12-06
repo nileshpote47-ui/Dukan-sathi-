@@ -7,7 +7,7 @@ import { getContentItem } from '@/lib/data/content'
 import type { MessageKey } from '@/lib/i18n'
 import { generateCopy } from '@/lib/services/ai-content'
 import { createContentItem, saveGeneratedCopy } from '@/lib/services/content'
-import { aiGenerateSchema, contentFormSchema, contentIdSchema, quickCreateSchema } from '@/lib/validation/content'
+import { aiGenerateSchema, contentFormSchema, contentIdSchema, quickCreateSchema, reviseDraftSchema } from '@/lib/validation/content'
 import { validationFailure, type ActionResult } from '@/lib/validation/result'
 import { generatedCopySchema, hasGeneratedCopy } from '@/services/ai/output'
 import type { AIContentResponse } from '@/services/ai/types'
@@ -73,6 +73,33 @@ export async function writeCopyForContent(id: unknown): Promise<ActionResult> {
   if (!saved.ok) return saved
   revalidatePath('/dashboard', 'layout')
   return { ok: true, message: 'ai.copySaved' }
+}
+
+/** Content statuses whose text may still change (the same as the edit page). */
+const EDITABLE = new Set(['DRAFT', 'READY'])
+
+/**
+ * Create › draft card, chat-style edit (dashboard redesign, 2026-12-06): one message from the owner ("make it
+ * shorter") changes the saved AI text of their OWN draft, keeping everything else. Explicit tap only, one AI call
+ * (one AI post from the plan through withUsage), no retries. The new text is saved; the earlier one is returned so
+ * the owner can undo (saveContentCopy).
+ */
+export async function reviseDraftAction(input: unknown): Promise<ActionResult<{ copy: AIContentResponse; previous: AIContentResponse | null }>> {
+  await requireOnboardedBusiness()
+  const parsed = reviseDraftSchema.safeParse(input)
+  if (!parsed.success) return validationFailure(parsed.error)
+  const item = await getContentItem(parsed.data.id)
+  if (!item) return { ok: false, error: 'errors.contentNotFound' }
+  if (!EDITABLE.has(item.status)) return { ok: false, error: 'chat.error.notEditable' }
+
+  const saved = generatedCopySchema.safeParse(item.generated_copy ?? undefined)
+  const previous = saved.success && hasGeneratedCopy(saved.data) ? saved.data : null
+  const generated = await generateCopy(item, { instructions: parsed.data.message, previous, revise: true })
+  if (!generated.ok) return generated
+  const stored = await saveGeneratedCopy(item.id, generated.data!.content, true)
+  if (!stored.ok) return stored
+  revalidatePath('/dashboard', 'layout')
+  return { ok: true, message: 'chat.done', data: { copy: generated.data!.content, previous } }
 }
 
 const saveCopySchema = z.object({

@@ -65,6 +65,11 @@ export interface GenerationOptions {
   tone?: Tone
   instructions?: string
   previous?: AIContentResponse
+  /**
+   * Chat-style edit (dashboard redesign, 2026-12-06): change `previous` only as the owner's instructions ask and keep
+   * the rest. Without it, `previous` asks for a clearly different variation.
+   */
+  revise?: boolean
 }
 
 /** The complete, structured input every provider receives. */

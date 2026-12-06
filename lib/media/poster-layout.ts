@@ -32,6 +32,8 @@ export type PosterOp =
   | { kind: 'polygon'; points: [number, number][]; fill: string; alpha?: number }
   | { kind: 'photo'; x: number; y: number; w: number; h: number }
   | { kind: 'shade'; x: number; y: number; w: number; h: number }
+  /** The shop's logo (Brand Kit) on a light rounded tile in the footer, drawn "contain". */
+  | { kind: 'logo'; x: number; y: number; w: number; h: number; radius: number; bg: string }
   | {
       kind: 'text'
       lines: string[]
@@ -162,9 +164,11 @@ export function layoutPoster(input: {
   height: number
   texts: PosterTexts
   hasPhoto: boolean
+  /** The owner's logo goes in the footer (Brand Kit). */
+  hasLogo?: boolean
   measure: MeasureText
 }): PosterLayoutResult {
-  const { layout, width: W, height: H, texts, hasPhoto, measure } = input
+  const { layout, width: W, height: H, texts, hasPhoto, hasLogo = false, measure } = input
   const { colors } = layout
   const u = Math.min(W, H) / 100
   const pad = 6 * u
@@ -181,6 +185,11 @@ export function layoutPoster(input: {
   const footerH = pad * 0.9 + nameSize * 1.25 + footerLines * footerSize * 1.4 + pad * 0.7
   const footerTop = H - footerH
   ops.push({ kind: 'rect', x: 0, y: footerTop, w: W, h: footerH, fill: colors.accent })
+  // Logo tile at the right end of the footer; the footer text keeps to the left of it.
+  const logoSize = hasLogo ? Math.min(footerH - pad * 0.5, 16 * u) : 0
+  if (hasLogo) {
+    ops.push({ kind: 'logo', x: W - pad * 0.75 - logoSize, y: footerTop + (footerH - logoSize) / 2, w: logoSize, h: logoSize, radius: logoSize * 0.18, bg: '#ffffff' })
+  }
 
   // Picture area (or decoration when there is no picture).
   let textTop: number
@@ -219,15 +228,17 @@ export function layoutPoster(input: {
     const r = 13 * u
     const cx = W - pad - r
     const cy = pad + r
-    ops.push({ kind: 'circle', cx, cy, r, fill: colors.accent })
-    ops.push({ kind: 'circle', cx, cy, r: r * 0.9, fill: colors.accentText, alpha: 0.15 })
+    const badgeFill = colors.badge ?? colors.accent
+    const badgeText = colors.badgeText ?? colors.accentText
+    ops.push({ kind: 'circle', cx, cy, r, fill: badgeFill })
+    ops.push({ kind: 'circle', cx, cy, r: r * 0.9, fill: badgeText, alpha: 0.15 })
     let size = 4.2 * u
     let badge = textBlock(texts.badge, r * 1.55, size, 800, 1.15, 3, measure)
     while (blockHeight(badge) > r * 1.4 && size > 2.6 * u) {
       size *= 0.9
       badge = textBlock(texts.badge, r * 1.55, size, 800, 1.15, 3, measure)
     }
-    ops.push({ kind: 'text', lines: badge.lines, x: cx, y: cy - blockHeight(badge) / 2, size, lineHeight: 1.15, weight: 800, color: colors.accentText, align: 'center' })
+    ops.push({ kind: 'text', lines: badge.lines, x: cx, y: cy - blockHeight(badge) / 2, size, lineHeight: 1.15, weight: 800, color: badgeText, align: 'center' })
     // Without a picture under it (or beside the text on wide posters) the badge shares the
     // text area: start the text below it.
     if (wide || !hasPhoto) textTop = Math.max(textTop, cy + r + 2 * u)
@@ -281,13 +292,15 @@ export function layoutPoster(input: {
     ops.push({ kind: 'text', lines: ctaLines, x: ctaX + ctaW / 2, y: y + (pillH - ctaLines.length * ctaSize * 1.2) / 2, size: ctaSize, lineHeight: 1.2, weight: 700, color: colors.accentText, align: 'center' })
   }
 
-  // Footer text.
-  const footerAnchor = align === 'center' ? W / 2 : pad
+  // Footer text (left of the logo, when there is one).
+  const footerRight = hasLogo ? W - pad * 0.75 - logoSize - pad * 0.5 : W - pad
+  const footerWidth = footerRight - pad
+  const footerAnchor = align === 'center' ? pad + footerWidth / 2 : pad
   const fy = footerTop + pad * 0.9
-  const name = clampLines(wrapText(texts.businessName, W - pad * 2, nameSize, 800, measure), 1, W - pad * 2, nameSize, 800, measure)
+  const name = clampLines(wrapText(texts.businessName, footerWidth, nameSize, 800, measure), 1, footerWidth, nameSize, 800, measure)
   ops.push({ kind: 'text', lines: name, x: footerAnchor, y: fy, size: nameSize, lineHeight: 1.25, weight: 800, color: colors.accentText, align })
   if (footerLines) {
-    const footer = clampLines(wrapText(texts.footer, W - pad * 2, footerSize, 500, measure), 1, W - pad * 2, footerSize, 500, measure)
+    const footer = clampLines(wrapText(texts.footer, footerWidth, footerSize, 500, measure), 1, footerWidth, footerSize, 500, measure)
     ops.push({ kind: 'text', lines: footer, x: footerAnchor, y: fy + nameSize * 1.25, size: footerSize, lineHeight: 1.4, weight: 500, color: colors.accentText, align })
   }
 

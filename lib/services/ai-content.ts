@@ -16,7 +16,7 @@ import { AIError, type AIContentResponse } from '@/services/ai/types'
  */
 export async function generateCopy(
   item: ContentRequestInput & { template_id?: string | null },
-  options: { instructions?: string | null; previous?: AIContentResponse | null } = {},
+  options: { instructions?: string | null; previous?: AIContentResponse | null; revise?: boolean } = {},
 ): Promise<ActionResult<{ content: AIContentResponse }>> {
   const { business, profile } = await requireOnboardedBusiness()
 

@@ -47,6 +47,12 @@ export const quickCreateSchema = z.object({
 
 export type QuickCreateInput = z.input<typeof quickCreateSchema>
 
+/** Create › draft card: one chat message that changes the draft's AI text ("make it shorter"). */
+export const reviseDraftSchema = z.object({
+  id: z.uuid(),
+  message: z.string(msg('chat.error.empty')).trim().min(2, msg('chat.error.empty')).max(AI_INSTRUCTIONS_MAX, msg('validation.tooLong', { max: AI_INSTRUCTIONS_MAX })),
+})
+
 export type AIGenerateInput = z.input<typeof aiGenerateSchema>
 
 export type ContentFormInput = z.input<typeof contentFormSchema>

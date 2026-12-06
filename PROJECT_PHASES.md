@@ -13,7 +13,7 @@ Never mark a future phase complete. Never repeat a completed phase.
 | 6 | Social / WhatsApp / Publishing | **COMPLETED** |
 | 7 | Analytics, Admin & Business Intelligence | **COMPLETED** |
 | 8 | Production Hardening & Launch | **COMPLETED** |
-| 9 | UX Refresh & AI Studio (requested after launch) | **IN PROGRESS** — Stages 1, 2, 3a, 3b, reel video (MP4), Autopilot reels and carousels completed |
+| 9 | UX Refresh & AI Studio (requested after launch) | **IN PROGRESS** — Stages 1, 2, 3a, 3b, reel video (MP4), Autopilot reels, carousels and the dashboard redesign completed |
 
 **Product status: PRODUCTION_READY** (code, infrastructure, security, operations). **Roadmap: ALL_PLANNED_PHASES_COMPLETED.** Taking paying customers needs the owner-side launch steps in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#launch-checklist) (Supabase Pro, SMTP + email confirmation, Razorpay live, Meta App Review).
 

@@ -71,7 +71,7 @@ export function buildAIContentRequest(
   context: MarketingContext,
   item: ContentRequestInput,
   template?: TemplateInput | null,
-  options: { instructions?: string | null; previous?: AIContentResponse | null } = {},
+  options: { instructions?: string | null; previous?: AIContentResponse | null; revise?: boolean } = {},
 ): AIContentRequest {
   if (!isContentType(item.content_type)) throw new Error(`Unknown content type: ${item.content_type}`)
   return {
@@ -103,6 +103,7 @@ export function buildAIContentRequest(
       tone: oneOf<Tone>(TONES, item.tone) ?? context.preferences.tone,
       instructions: clean(options.instructions),
       previous: options.previous && Object.keys(options.previous).length ? options.previous : undefined,
+      revise: options.revise && options.previous && Object.keys(options.previous).length ? true : undefined,
     },
   }
 }

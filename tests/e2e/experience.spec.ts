@@ -4,6 +4,7 @@ import { apiClientFor, cleanupBusinesses, hasTestUsers, login, resetBusiness, tr
 /*
  * UX refresh, stage 1: the dashboard composer (one sentence → draft + AI copy, mock AI),
  * "Write with AI" on the content page, grouped navigation and the attention bell.
+ * Dashboard redesign (2026-12-06), Create: draft cards, chat-style changes, voice typing, Brand Kit posters.
  */
 test.describe.configure({ mode: 'serial', timeout: 120_000 })
 test.skip(!hasTestUsers, 'Set E2E_USER_* (see tests/e2e/README.md)')
@@ -12,6 +13,11 @@ test.beforeAll(async () => {
   await resetBusiness(users.a, 'Shree Ganesh Kirana', 'grocery')
 })
 test.afterAll(async () => {
+  // The Brand Kit test saves a poster: remove the stored file too (rows go with the business).
+  const { client, userId } = await apiClientFor(users.a)
+  const { data } = await client.storage.from('business-media').list(userId)
+  const files = (data ?? []).filter((f) => f.id)
+  if (files.length) await client.storage.from('business-media').remove(files.map((f) => `${userId}/${f.name}`))
   await cleanupBusinesses(users.a)
 })
 
@@ -26,16 +32,25 @@ test('dashboard composer: example sentence → Marathi offer with AI copy, owner
   const make = page.getByRole('button', { name: 'Make it' })
   await expect(make).toBeDisabled() // nothing written yet
   await page.getByRole('button', { name: 'Diwali offer' }).click()
-  await expect(page.getByLabel('In your own words')).toHaveValue('20% off all dry fruits for Diwali, cashews ₹899/kg')
+  await expect(page.getByLabel('What do you want to post?')).toHaveValue('20% off all dry fruits for Diwali, cashews ₹899/kg')
   await expect(page.getByRole('group', { name: 'Make it as' }).getByRole('button', { name: 'Offer' })).toHaveAttribute('aria-pressed', 'true')
   await page.getByRole('button', { name: /मराठी/ }).click()
   await make.click()
 
-  await page.waitForURL(/\/dashboard\/content\/[0-9a-f-]{36}\?created=1/)
-  await expect(page.getByRole('status')).toContainText('Your post is ready')
+  // The new draft opens on Create, at the top of "Your drafts", with its chat ready below it.
+  await page.waitForURL(/\/dashboard\/create\?draft=[0-9a-f-]{36}#draft-[0-9a-f-]{36}$/)
+  await expect(page.getByText('Your post is ready. Check it, edit if needed, then publish.')).toBeVisible()
+  await expect(page.getByLabel('What do you want to post?')).toHaveValue('')
+  const card = page.getByRole('region', { name: 'Your drafts' }).getByRole('article').first()
+  await expect(card.getByRole('heading', { name: '20% off all dry fruits for Diwali' })).toBeVisible()
+  await expect(card.getByText('Just made')).toBeVisible()
+  await expect(card.getByText('मराठी')).toBeVisible()
+  await expect(card.getByLabel('What should change?')).toBeVisible()
+  await expect(card.getByRole('link', { name: 'Create poster' })).toHaveAttribute('href', /\/dashboard\/content\/[0-9a-f-]{36}\/poster$/)
+
+  await card.getByRole('link', { name: 'Open' }).click()
   await expect(page.getByRole('heading', { name: '20% off all dry fruits for Diwali', level: 1 })).toBeVisible()
   await expect(page.getByText('20% off all dry fruits for Diwali, cashews ₹899/kg')).toBeVisible() // description, as typed
-  await expect(page.getByText('मराठी').first()).toBeVisible()
   expect(errors).toEqual([])
 })
 
@@ -64,10 +79,133 @@ test('ideas for today fill the composer; Home shows the new post ready to send a
   const card = cards.last()
   const brief = (await card.locator('span').last().textContent())!.trim()
   await card.click()
-  await expect(page.getByLabel('In your own words')).toHaveValue(brief)
-  await expect(page.getByLabel('In your own words')).toBeFocused()
+  await expect(page.getByLabel('What do you want to post?')).toHaveValue(brief)
+  await expect(page.getByLabel('What do you want to post?')).toBeFocused()
 
   expect(errors).toEqual([])
+})
+
+test('Create: draft cards with a chat-style change, undo, and one AI post per change', async ({ page }) => {
+  const errors = trackPageErrors(page)
+  await login(page, users.a)
+  await page.goto('/dashboard/create')
+  const drafts = page.getByRole('region', { name: 'Your drafts' })
+  await expect(drafts.getByRole('link', { name: 'See all drafts' })).toHaveAttribute('href', '/dashboard/content?status=DRAFT')
+  const card = drafts.getByRole('article', { name: '20% off all dry fruits for Diwali' })
+  const text = card.locator('[aria-live="polite"]').first()
+  const original = (await text.textContent())!
+  const quota = page.getByText(/AI posts left this month/)
+  const before = Number((await quota.textContent())!.match(/(\d+) of/)![1])
+
+  await card.getByRole('button', { name: 'Change it with a message' }).click()
+  await expect(card.getByText('Each change uses 1 AI post from your plan.')).toBeVisible()
+  await card.getByRole('button', { name: 'Make it shorter' }).click()
+  await expect(card.getByText('Done. The draft is updated.')).toBeVisible({ timeout: 30_000 })
+  const thread = card.getByRole('list', { name: 'Change it with a message' })
+  await expect(thread.getByRole('listitem').first()).toHaveText('You: Make it shorter')
+  await expect(text).not.toHaveText(original)
+  expect((await text.textContent())!.length).toBeLessThan(original.length)
+  await expect(quota).toContainText(`${before - 1} of`) // one AI post used
+
+  // Undo brings the earlier text back (no AI post used), and it is saved: the same after a reload.
+  await card.getByRole('button', { name: 'Undo' }).click()
+  await expect(card.getByText('The earlier text is back.')).toBeVisible()
+  await expect(text).toHaveText(original)
+  await expect(card.getByRole('button', { name: 'Undo' })).toHaveCount(0)
+  await page.reload()
+  await expect(drafts.getByRole('article', { name: '20% off all dry fruits for Diwali' }).locator('[aria-live="polite"]').first()).toHaveText(original)
+  await expect(quota).toContainText(`${before - 1} of`)
+
+  // A typed change: too short is refused in the browser; Enter sends.
+  await card.getByRole('button', { name: 'Change it with a message' }).click()
+  const box = card.getByLabel('What should change?')
+  await box.fill('लहान कर')
+  await box.press('Enter')
+  await expect(card.getByText('Done. The draft is updated.')).toBeVisible({ timeout: 30_000 })
+  await expect(box).toHaveValue('')
+  await expect(quota).toContainText(`${before - 2} of`)
+  expect(errors).toEqual([])
+})
+
+test('Create: voice typing in the owner\'s language adds to what is already written', async ({ page }) => {
+  // The phone's speech recognition, faked: it "hears" one Marathi sentence and remembers the language asked for.
+  await page.addInitScript(() => {
+    class FakeRecognition {
+      lang = ''
+      interimResults = false
+      continuous = false
+      maxAlternatives = 1
+      onresult: ((e: unknown) => void) | null = null
+      onerror: ((e: unknown) => void) | null = null
+      onend: (() => void) | null = null
+      start() {
+        ;(window as unknown as { heardLang: string }).heardLang = this.lang
+        setTimeout(() => {
+          this.onresult?.({ results: [{ isFinal: true, 0: { transcript: 'दिवाळी ऑफर' } }] })
+          setTimeout(() => this.onend?.(), 300)
+        }, 300)
+      }
+      stop() {
+        this.onend?.()
+      }
+      abort() {}
+    }
+    const w = window as unknown as { SpeechRecognition: unknown; webkitSpeechRecognition: unknown }
+    w.SpeechRecognition = w.webkitSpeechRecognition = FakeRecognition
+  })
+  await login(page, users.a)
+  await page.goto('/dashboard/create')
+  const brief = page.getByLabel('What do you want to post?')
+  await page.getByRole('button', { name: /मराठी/ }).click()
+  await brief.fill('काजू ₹899/kg')
+  const mic = page.getByRole('button', { name: 'Speak' }).first()
+  await mic.click()
+  await expect(page.getByRole('button', { name: 'Stop listening' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByText('Listening… speak now')).toBeVisible()
+  await expect(brief).toHaveValue('काजू ₹899/kg दिवाळी ऑफर')
+  await expect(page.getByRole('button', { name: 'Speak' }).first()).toHaveAttribute('aria-pressed', 'false')
+  expect(await page.evaluate(() => (window as unknown as { heardLang: string }).heardLang)).toBe('mr-IN')
+})
+
+test('Create: poster templates take the Brand Kit colours (on by default once chosen, can be turned off)', async ({ page }) => {
+  const a = await apiClientFor(users.a)
+  const { data: business } = await a.client.from('businesses').select('id').eq('owner_id', a.userId).single()
+  const businessId = (business as { id: string }).id
+  const { error: brandError } = await a.client.from('businesses').update({ brand_primary_color: '#1e3a8a', brand_accent_color: '#facc15' } as never).eq('id', businessId)
+  expect(brandError).toBeNull()
+  const { data } = await a.client
+    .from('content_items')
+    .insert({ business_id: businessId, title: 'Brand poster', content_type: 'OFFER', offer_text: '10% off', generated_copy: { headline: 'Big savings', primary_text: 'Come today.' } } as never)
+    .select('id')
+    .single()
+  const id = (data as { id: string }).id
+
+  await login(page, users.a)
+  await page.goto(`/dashboard/content/${id}/poster`)
+  const toggle = page.getByRole('checkbox', { name: /Use my brand colours and logo/ })
+  await expect(toggle).toBeChecked()
+  await expect(page.getByRole('link', { name: 'Change colours or logo' })).toHaveAttribute('href', '/dashboard/my-dukaan#brand-kit')
+  const preview = page.getByRole('img', { name: 'Poster preview' })
+  await expect(preview).toHaveAttribute('data-ready', 'true')
+  // The footer band (bottom-left corner) is drawn in the poster's button colour: the shop's main colour.
+  const footer = () =>
+    preview.evaluate((canvas: HTMLCanvasElement) => {
+      const [r, g, b] = canvas.getContext('2d')!.getImageData(4, canvas.height - 4, 1, 1).data
+      return `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`
+    })
+  await expect.poll(footer).toBe('#1e3a8a')
+  await toggle.uncheck()
+  await expect.poll(footer).toBe('#ea580c') // the "Special offer" template's own orange
+  await toggle.check()
+  await expect.poll(footer).toBe('#1e3a8a')
+
+  await page.getByRole('button', { name: 'Save poster' }).click()
+  await page.waitForURL(/\/dashboard\/media\/[0-9a-f-]{36}$/)
+  const { data: saved } = await a.client.from('media_assets').select('metadata').eq('content_item_id', id).eq('asset_type', 'POSTER').single()
+  expect((saved as { metadata: { brand: boolean } }).metadata.brand).toBe(true)
+  // "Make another version" of this poster re-opens it with the Brand Kit on.
+  await page.goto(`/dashboard/content/${id}/poster?from=${page.url().split('/').pop()}`)
+  await expect(page.getByRole('checkbox', { name: /Use my brand colours and logo/ })).toBeChecked()
 })
 
 test('content page: Write with AI fills copy in place, without going through Edit', async ({ page }) => {

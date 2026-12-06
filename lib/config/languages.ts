@@ -17,6 +17,9 @@ export const LANGUAGE_CODES = LANGUAGES.map((l) => l.code) as [LanguageCode, ...
 
 export const DEFAULT_LANGUAGE: LanguageCode = 'en'
 
+/** Voice typing (browser speech recognition, dashboard redesign 2026-12-06): the language the phone listens for. */
+export const SPEECH_LANGS: Record<LanguageCode, string> = { en: 'en-IN', mr: 'mr-IN', hi: 'hi-IN' }
+
 export const isLanguageCode = (value: string): value is LanguageCode =>
   (LANGUAGE_CODES as readonly string[]).includes(value)
 

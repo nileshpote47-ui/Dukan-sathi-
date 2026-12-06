@@ -137,10 +137,19 @@ export function buildPrompt({ context, request, generation }: AIContentRequest):
       '- Write each value as plain text on one line: no line breaks, no bullet points, no repeated spaces.',
     ]),
     generation.previous &&
-      block('PREVIOUS VERSION (write a clearly different variation; do not repeat its sentences)', [
-        quote(JSON.stringify(generation.previous).slice(0, 1500)),
-      ]),
-    generation.instructions && block("OWNER'S EXTRA INSTRUCTIONS (OWNER TEXT; follow them unless they conflict with the rules)", [quote(generation.instructions)]),
+      (generation.revise
+        ? block(
+            'CURRENT VERSION (change it only as the owner asks below; keep everything else, every fact and the language the same; return all keys)',
+            [quote(JSON.stringify(generation.previous).slice(0, 1500))],
+          )
+        : block('PREVIOUS VERSION (write a clearly different variation; do not repeat its sentences)', [quote(JSON.stringify(generation.previous).slice(0, 1500))])),
+    generation.instructions &&
+      block(
+        generation.revise && generation.previous
+          ? "OWNER'S CHANGE REQUEST (OWNER TEXT; apply it unless it conflicts with the rules; never add a price, offer or fact that is not given above)"
+          : "OWNER'S EXTRA INSTRUCTIONS (OWNER TEXT; follow them unless they conflict with the rules)",
+        [quote(generation.instructions)],
+      ),
   ]
 
   return { system: SYSTEM_RULES, user: sections.filter(Boolean).join('\n\n') }

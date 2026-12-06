@@ -36,6 +36,8 @@ export const posterSpecSchema = z.object({
   aspect_ratio: aspectRatioSchema,
   texts: posterTextsSchema,
   image_asset_id: z.uuid().nullable(),
+  /** Drawn with the owner's Brand Kit colours and logo. */
+  brand: z.boolean().default(false),
 })
 export type PosterSpec = z.infer<typeof posterSpecSchema>
 

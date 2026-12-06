@@ -73,7 +73,8 @@ export class MockProvider implements AIProvider {
   /** Raw output with the provider-facing keys for the content type. */
   private raw({ context, request, generation }: AIContentRequest): Record<string, unknown> {
     const p = PHRASES[generation.language]
-    const variation = generation.previous ? `${p.another}: ` : ''
+    // A chat-style edit keeps the text (only "shorter" changes in the mock); a regeneration is marked as a new version.
+    const variation = generation.previous && !generation.revise ? `${p.another}: ` : ''
     const short = /short|छोट|लहान/i.test(generation.instructions ?? '')
     const subject = request.product ?? request.title
     const tone = generation.tone ?? context.preferences.tone ?? 'friendly'

@@ -176,7 +176,9 @@ describe('poster defaults (only the owner’s data)', () => {
 
   it('re-opens saved poster settings and ignores broken metadata', () => {
     const spec = { template: 'new-arrival', aspect_ratio: '1:1', texts, image_asset_id: null }
-    expect(posterFromMetadata(spec)).toEqual({ template: 'new-arrival', aspectRatio: '1:1', texts, imageId: null })
+    // Posters saved before the Brand Kit option re-open in the template's own colours.
+    expect(posterFromMetadata(spec)).toEqual({ template: 'new-arrival', aspectRatio: '1:1', texts, imageId: null, brand: false })
+    expect(posterFromMetadata({ ...spec, brand: true })).toMatchObject({ brand: true })
     expect(posterFromMetadata({ template: 'unknown' })).toBeNull()
   })
 })

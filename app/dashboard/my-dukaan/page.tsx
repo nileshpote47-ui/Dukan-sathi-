@@ -79,7 +79,7 @@ export default async function MyDukaanPage() {
         </Link>
       )}
 
-      <Card>
+      <Card id="brand-kit" className="scroll-mt-20">
         <CardTitle className="flex items-center gap-2">
           <Palette aria-hidden className="size-5 text-primary" />
           {t('brandKit.title')}

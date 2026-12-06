@@ -59,7 +59,7 @@ test('home starts empty with today\'s idea and real zero numbers; Create has the
   const ideaText = (await today.locator('p').nth(1).textContent())!.trim()
   await today.getByRole('link', { name: 'Edit' }).click()
   await expect(page).toHaveURL(/\/dashboard\/create\?/)
-  await expect(page.getByLabel('In your own words')).toHaveValue(ideaText)
+  await expect(page.getByLabel('What do you want to post?')).toHaveValue(ideaText)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('What shall we make today: a reel, a poster or a WhatsApp status?')
   await expect(page.getByRole('button', { name: 'Make it', exact: true })).toBeVisible()
   await page.goto('/dashboard')

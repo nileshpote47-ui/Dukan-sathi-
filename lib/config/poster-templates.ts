@@ -26,6 +26,9 @@ export interface PosterLayoutDefinition {
     muted: string
     accent: string
     accentText: string
+    /** Offer badge (defaults to the accent colours); set by the Brand Kit. */
+    badge?: string
+    badgeText?: string
   }
 }
 

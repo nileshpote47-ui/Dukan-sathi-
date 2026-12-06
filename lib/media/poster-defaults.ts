@@ -62,8 +62,10 @@ export function posterDefaults(item: Item, copy: AIContentResponse | null, busin
 }
 
 /** Re-open a saved poster's settings (for "make another version"). */
-export function posterFromMetadata(metadata: unknown): { template: string; aspectRatio: AspectRatio; texts: PosterTexts; imageId: string | null } | null {
+export function posterFromMetadata(
+  metadata: unknown,
+): { template: string; aspectRatio: AspectRatio; texts: PosterTexts; imageId: string | null; brand: boolean } | null {
   const parsed = posterSpecSchema.omit({ content_id: true }).safeParse(metadata)
   if (!parsed.success) return null
-  return { template: parsed.data.template, aspectRatio: parsed.data.aspect_ratio, texts: parsed.data.texts, imageId: parsed.data.image_asset_id }
+  return { template: parsed.data.template, aspectRatio: parsed.data.aspect_ratio, texts: parsed.data.texts, imageId: parsed.data.image_asset_id, brand: parsed.data.brand }
 }

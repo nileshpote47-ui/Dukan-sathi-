@@ -101,6 +101,15 @@ describe('prompt', () => {
     expect(user).toMatch(/PREVIOUS VERSION[\s\S]*Old headline/)
   })
 
+  it('a chat-style change keeps the current version and applies the owner\'s request to it', () => {
+    const { user } = buildPrompt(
+      request('POST', {}, { previous: { headline: 'Old headline', primary_text: 'Old text' }, instructions: 'Make it shorter', revise: true }),
+    )
+    expect(user).toMatch(/CURRENT VERSION \(change it only as the owner asks[\s\S]*Old headline/)
+    expect(user).toMatch(/OWNER'S CHANGE REQUEST[^\n]*never add a price[\s\S]*"""Make it shorter"""/)
+    expect(user).not.toMatch(/PREVIOUS VERSION|clearly different variation/)
+  })
+
   it('never mentions a price when none is given', () => {
     const { user } = buildPrompt(request('OFFER'))
     expect(user).not.toMatch(/- Price:/)
@@ -211,6 +220,13 @@ describe('mock provider (deterministic, no network)', () => {
     const second = await mock.generateContent(request('POST', {}, { previous: first, instructions: 'Make it shorter.' }))
     expect(second.headline).not.toEqual(first.headline)
     expect(second.primary_text!.length).toBeLessThan(first.primary_text!.length)
+  })
+
+  it('a chat-style change is not marked as a new version; "shorter" shortens it', async () => {
+    const first = await mock.generateContent(request('POST'))
+    const changed = await mock.generateContent(request('POST', {}, { previous: first, instructions: 'लहान कर', revise: true }))
+    expect(changed.headline).toEqual(first.headline)
+    expect(changed.primary_text!.length).toBeLessThan(first.primary_text!.length)
   })
 
   it.each([

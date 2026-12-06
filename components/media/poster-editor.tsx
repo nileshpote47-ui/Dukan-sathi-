@@ -1,6 +1,7 @@
 'use client'
 
-import { Save } from 'lucide-react'
+import { Palette, Save } from 'lucide-react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useRef, useState } from 'react'
 import { savePoster } from '@/app/dashboard/media/actions'
@@ -8,7 +9,7 @@ import { DirectPosterPanel } from './direct-poster-panel'
 import { Button } from '@/components/ui/button'
 import { Card, CardTitle } from '@/components/ui/card'
 import { FormField } from '@/components/ui/form-field'
-import { Input, Textarea } from '@/components/ui/input'
+import { Checkbox, Input, Textarea } from '@/components/ui/input'
 import { ActionError } from '@/components/billing/action-error'
 import { useToast } from '@/components/ui/toast'
 import { ASPECT_RATIO_KEYS, ASPECT_RATIO_LABELS, type AspectRatio } from '@/lib/config/media'
@@ -19,7 +20,7 @@ import { useI18n } from '@/lib/i18n/provider'
 import { cn } from '@/lib/utils/cn'
 import { PicturePicker, type Picture } from './picture-picker'
 import type { StockOptions } from './stock-photo-search'
-import { PosterCanvas } from './poster-canvas'
+import { PosterCanvas, type PosterBrandOptions } from './poster-canvas'
 
 export interface PosterTemplateOption {
   slug: string
@@ -30,7 +31,9 @@ export interface PosterTemplateOption {
 interface PosterEditorProps {
   contentId: string
   templates: PosterTemplateOption[]
-  initial: { template: string; aspectRatio: AspectRatio; texts: PosterTexts; imageId: string | null }
+  initial: { template: string; aspectRatio: AspectRatio; texts: PosterTexts; imageId: string | null; brand?: boolean }
+  /** The owner's Brand Kit (colours, logo link, whether they chose their own colours). */
+  brandKit: PosterBrandOptions & { custom: boolean }
   pictures: Picture[]
   aiAvailable: boolean
   /** Direct posters (AI designs the whole poster with the owner's text). */
@@ -44,7 +47,7 @@ const TEXT_LIMITS: Record<keyof PosterTexts, number> = { headline: 120, body: 40
  * Poster / social creative editor: template → size → texts → picture → live preview → save.
  * The preview canvas is the exported file; the server validates it before storing.
  */
-export function PosterEditor({ contentId, templates, initial, pictures: initialPictures, aiAvailable, direct, stock }: PosterEditorProps) {
+export function PosterEditor({ contentId, templates, initial, brandKit, pictures: initialPictures, aiAvailable, direct, stock }: PosterEditorProps) {
   const { t } = useI18n()
   const router = useRouter()
   const toast = useToast()
@@ -57,6 +60,9 @@ export function PosterEditor({ contentId, templates, initial, pictures: initialP
   const [picture, setPicture] = useState<Picture | null>(initialPictures.find((p) => p.id === initial.imageId) ?? null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<MessageKey | null>(null)
+  // Brand Kit: on by default once the owner has set their own colours or logo.
+  const [useBrand, setUseBrand] = useState(initial.brand ?? (brandKit.custom || Boolean(brandKit.logoUrl)))
+  const brand = useBrand ? brandKit : null
 
   const onImageError = useCallback(() => setError('media.error.pictureLoad'), [])
 
@@ -77,7 +83,7 @@ export function PosterEditor({ contentId, templates, initial, pictures: initialP
       form.set('file', blob, blob.type === 'image/png' ? 'poster.png' : 'poster.jpg')
       form.set(
         'spec',
-        JSON.stringify({ content_id: contentId, template, aspect_ratio: aspectRatio, texts, image_asset_id: picture?.id ?? null }),
+        JSON.stringify({ content_id: contentId, template, aspect_ratio: aspectRatio, texts, image_asset_id: picture?.id ?? null, brand: useBrand }),
       )
       const result = await savePoster(form)
       if (!result.ok || !result.data) {
@@ -116,6 +122,7 @@ export function PosterEditor({ contentId, templates, initial, pictures: initialP
                 imageUrl={picture?.url ?? null}
                 label={t('poster.previewLabel')}
                 onImageError={onImageError}
+                brand={brand}
               />
             </div>
           </Card>
@@ -141,6 +148,28 @@ export function PosterEditor({ contentId, templates, initial, pictures: initialP
       </div>
 
       <div className="flex min-w-0 flex-col gap-4 lg:order-1">
+        <Card className="flex flex-col gap-2">
+          <label className="flex min-h-11 cursor-pointer items-center gap-3">
+            <Checkbox checked={useBrand} onChange={(e) => setUseBrand(e.target.checked)} />
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold">{t('poster.useBrand')}</span>
+              <span className="block text-sm text-muted-foreground">{t(brandKit.logoUrl ? 'poster.useBrandHint' : 'poster.useBrandNoLogo')}</span>
+            </span>
+            <span aria-hidden className="flex shrink-0 items-center gap-1">
+              <span className="size-7 rounded-full border border-black/10" style={{ backgroundColor: brandKit.primary }} />
+              <span className="size-7 rounded-full border border-black/10" style={{ backgroundColor: brandKit.accent }} />
+              {brandKit.logoUrl && (
+                // eslint-disable-next-line @next/next/no-img-element -- short-lived signed link
+                <img src={brandKit.logoUrl} alt="" className="size-8 rounded-md border border-border bg-white object-contain p-0.5" />
+              )}
+            </span>
+          </label>
+          <Link href="/dashboard/my-dukaan#brand-kit" className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-medium text-primary underline-offset-4 hover:underline">
+            <Palette aria-hidden className="size-4" />
+            {t('poster.changeBrand')}
+          </Link>
+        </Card>
+
         <Card>
           <CardTitle className="mb-3 text-base">{t('poster.chooseTemplate')}</CardTitle>
           <div role="radiogroup" aria-label={t('poster.chooseTemplate')} className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -168,6 +197,7 @@ export function PosterEditor({ contentId, templates, initial, pictures: initialP
                       scale={0.25}
                       label={t('poster.templateSample')}
                       className="rounded-lg shadow-none"
+                      brand={brand}
                     />
                   </span>
                   <span className="font-medium">{option.name}</span>

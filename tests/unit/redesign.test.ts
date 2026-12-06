@@ -5,6 +5,10 @@ import { readyPostKind } from '@/lib/ideas/ready-kind'
 import { sumEngagement } from '@/lib/ideas/week'
 import { adaptCaption, countHashtags } from '@/lib/publishing/compose'
 import { postingSlotSchema } from '@/lib/validation/posting-slots'
+import { getPosterLayout, POSTER_LAYOUTS } from '@/lib/config/poster-templates'
+import { brandedLayout, contrastRatio, mixColors } from '@/lib/media/poster-brand'
+import { layoutPoster, type MeasureText, type PosterTexts } from '@/lib/media/poster-layout'
+import { reviseDraftSchema } from '@/lib/validation/content'
 
 /* Dashboard redesign (owner's request 2026-12-06): bottom tabs, Home numbers, weekly posting slots, publish sheet captions. */
 
@@ -144,5 +148,92 @@ describe('publish sheet: the same post written for each platform', () => {
     expect(text).toContain('Fresh stock for Diwali.')
     expect(text).toContain('Visit today')
     expect(adaptCaption('FACEBOOK', item, null, shop)).toContain('Cashews')
+  })
+})
+
+describe("Create: poster templates in the shop's Brand Kit colours", () => {
+  const brands = [
+    { primary: '#023f2e', accent: '#f4b400' }, // the default dark green + gold
+    { primary: '#ffeb3b', accent: '#ffffff' }, // a very light main colour, white second colour
+    { primary: '#1d4ed8', accent: '#111827' },
+  ]
+
+  it('mixes colours and measures contrast like WCAG', () => {
+    expect(mixColors('#000000', '#ffffff', 0)).toBe('#000000')
+    expect(mixColors('#000000', '#ffffff', 1)).toBe('#ffffff')
+    expect(mixColors('#000000', '#ffffff', 0.5)).toBe('#808080')
+    expect(contrastRatio('#000000', '#ffffff')).toBeCloseTo(21, 0)
+    expect(contrastRatio('#023f2e', '#023f2e')).toBeCloseTo(1, 5)
+  })
+
+  it('keeps every template readable whatever colours the owner picked', () => {
+    for (const slug of Object.keys(POSTER_LAYOUTS)) {
+      for (const brand of brands) {
+        const { colors } = brandedLayout(getPosterLayout(slug), brand)
+        expect(contrastRatio(colors.text, colors.background[0]), `${slug} text`).toBeGreaterThanOrEqual(4.5)
+        expect(contrastRatio(colors.accentText, colors.accent), `${slug} button`).toBeGreaterThanOrEqual(3)
+        expect(contrastRatio(colors.badgeText!, colors.badge!), `${slug} badge`).toBeGreaterThanOrEqual(3)
+      }
+    }
+  })
+
+  it('light templates turn white with the main colour; dark templates take the main colour as background', () => {
+    const light = brandedLayout(getPosterLayout('special-offer'), brands[0])
+    expect(light.colors.background[0]).toBe('#ffffff')
+    expect(light.colors.accent).toBe('#023f2e')
+    expect(light.colors.text).toBe('#023f2e')
+    expect(light.colors.badge).toBe('#f4b400')
+    const dark = brandedLayout(getPosterLayout('festival-offer'), brands[0])
+    expect(dark.colors.background[0]).toBe('#023f2e')
+    expect(dark.colors.text).toBe('#ffffff')
+    expect(dark.colors.accent).toBe('#f4b400')
+    // A white second colour would vanish on a white poster: the badge uses the main colour instead.
+    expect(brandedLayout(getPosterLayout('special-offer'), brands[1]).colors.badge).toBe('#ffeb3b')
+  })
+
+  it("keeps the template's shape: only the colours change", () => {
+    const layout = getPosterLayout('special-offer')
+    const { colors: branded, ...rest } = brandedLayout(layout, brands[2])
+    const { colors: original, ...shape } = layout
+    expect(rest).toEqual(shape)
+    expect(branded).not.toEqual(original)
+  })
+
+  it('puts the logo in the footer and keeps the footer text clear of it', () => {
+    const measure: MeasureText = (text, size) => [...text].length * size * 0.5
+    const texts: PosterTexts = { headline: 'Diwali offer', body: 'Dry fruits for the festival', cta: 'Visit today', businessName: 'Shree Ganesh Kirana General and Provision Stores', footer: 'Main road, near the bus stand, Shirur · 98765 43210', badge: '20% off' }
+    for (const slug of Object.keys(POSTER_LAYOUTS)) {
+      const input = { layout: getPosterLayout(slug), width: 1080, height: 1350, texts, hasPhoto: false, measure }
+      expect(layoutPoster(input).ops.some((op) => op.kind === 'logo')).toBe(false)
+      const withLogo = layoutPoster({ ...input, hasLogo: true })
+      const logo = withLogo.ops.find((op) => op.kind === 'logo')
+      expect(logo, slug).toBeDefined()
+      if (!logo || logo.kind !== 'logo') continue
+      expect(logo.w).toBe(logo.h)
+      expect(logo.x + logo.w).toBeLessThanOrEqual(1080)
+      expect(logo.y + logo.h).toBeLessThanOrEqual(1350)
+      let checked = 0
+      for (const op of withLogo.ops) {
+        if (op.kind !== 'text' || op.y < logo.y - logo.h) continue
+        for (const line of op.lines) {
+          const width = measure(line, op.size, op.weight)
+          const right = op.align === 'center' ? op.x + width / 2 : op.x + width
+          expect(right, `${slug}: "${line}"`).toBeLessThanOrEqual(logo.x)
+          checked++
+        }
+      }
+      expect(checked, `${slug}: footer lines`).toBeGreaterThanOrEqual(2)
+    }
+  })
+})
+
+describe('Create: chat-style change to a draft', () => {
+  it('needs a message of at least two letters and accepts Marathi', () => {
+    const id = '00000000-0000-4000-8000-000000000001'
+    expect(reviseDraftSchema.safeParse({ id, message: ' ' }).success).toBe(false)
+    expect(reviseDraftSchema.safeParse({ id, message: 'a' }).success).toBe(false)
+    expect(reviseDraftSchema.safeParse({ id, message: 'x'.repeat(1000) }).success).toBe(false)
+    expect(reviseDraftSchema.safeParse({ id: 'not-an-id', message: 'Make it shorter' }).success).toBe(false)
+    expect(reviseDraftSchema.parse({ id, message: '  लहान कर  ' })).toEqual({ id, message: 'लहान कर' })
   })
 })

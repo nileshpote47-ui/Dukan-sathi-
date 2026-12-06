@@ -5,7 +5,9 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useId, useRef, useState, useTransition } from 'react'
 import { quickCreateWithAI } from '@/app/dashboard/content/ai-actions'
+import { VoiceButton } from '@/components/create/voice-button'
 import { Spinner } from '@/components/ui/spinner'
+import { useToast } from '@/components/ui/toast'
 import { TONE_TEXT, TONE_TILE } from '@/components/ui/tone'
 import {
   CONTENT_TYPE_ICONS,
@@ -54,6 +56,7 @@ export function Composer({
 }) {
   const { t } = useI18n()
   const router = useRouter()
+  const toast = useToast()
   const ids = { brief: useId(), hint: useId(), error: useId(), ideas: useId() }
   const [brief, setBrief] = useState(initialBrief)
   const [type, setType] = useState<QuickCreateType>(initialType)
@@ -64,6 +67,8 @@ export function Composer({
   } | null>(null)
   const [pending, startTransition] = useTransition()
   const briefRef = useRef<HTMLTextAreaElement>(null)
+  // Voice typing adds to what is already in the box.
+  const spokenBase = useRef('')
   const applyIdea = (idea: ComposerIdea) => {
     setBrief(idea.brief)
     setType(idea.type)
@@ -87,7 +92,10 @@ export function Composer({
       if (!result.ok) return setError({ key: result.error })
       const { id, aiError } = result.data!
       if (aiError) return setError({ key: aiError, draftId: id })
-      router.push(`/dashboard/content/${id}?created=1`)
+      // The new draft opens at the top of "Your drafts" on Create, with its chat ready for changes.
+      setBrief('')
+      toast.success(t('composer.created'))
+      router.push(`/dashboard/create?draft=${id}#draft-${id}`)
     })
   }
 
@@ -143,19 +151,28 @@ export function Composer({
         aria-describedby={ids.hint}
         className="gradient-border flex flex-col gap-4 rounded-3xl border-2 bg-card p-4 shadow-[0_18px_40px_-22px_var(--primary-glow)] transition focus-within:shadow-[0_22px_48px_-18px_var(--primary-glow)] sm:p-5"
       >
-        <label htmlFor={ids.brief} className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-          {t('composer.label')}
-        </label>
-        <textarea
-          id={ids.brief}
-          ref={briefRef}
-          value={brief}
-          onChange={(e) => setBrief(e.target.value)}
-          maxLength={QUICK_CREATE_BRIEF_MAX}
-          rows={3}
-          placeholder={t('composer.placeholder')}
-          className="-mt-2 min-h-20 w-full resize-none bg-transparent text-lg leading-relaxed placeholder:text-muted-foreground/80 focus:outline-none"
-        />
+        <div className="flex items-start gap-3">
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <label htmlFor={ids.brief} className="font-display text-lg font-bold">
+              {t('composer.label')}
+            </label>
+            <textarea
+              id={ids.brief}
+              ref={briefRef}
+              value={brief}
+              onChange={(e) => setBrief(e.target.value)}
+              maxLength={QUICK_CREATE_BRIEF_MAX}
+              rows={3}
+              placeholder={t('composer.placeholder')}
+              className="min-h-20 w-full resize-none bg-transparent text-lg leading-relaxed placeholder:text-muted-foreground/80 focus:outline-none"
+            />
+          </div>
+          <VoiceButton
+            language={language}
+            onStart={() => (spokenBase.current = brief)}
+            onText={(heard) => setBrief([spokenBase.current.trim(), heard].filter(Boolean).join(' ').slice(0, QUICK_CREATE_BRIEF_MAX))}
+          />
+        </div>
 
         <div className="flex flex-wrap gap-2" role="group" aria-label={t('composer.examples')}>
           {QUICK_CREATE_EXAMPLES.map((example) => (

@@ -14,6 +14,7 @@ import { posterDefaults, posterFromMetadata } from '@/lib/media/poster-defaults'
 import { generatedCopySchema, hasGeneratedCopy } from '@/services/ai/output'
 import { isDirectPosterConfigured, isImageGenerationConfigured } from '@/services/media/provider'
 import { getBillingOverview } from '@/lib/data/billing'
+import { getBrandKit } from '@/lib/data/brand-kit'
 
 export const metadata: Metadata = { title: 'Create poster' }
 // AI pictures and direct posters can take a while; each generation has its own shorter timeout
@@ -23,12 +24,13 @@ export const maxDuration = 150
 export default async function PosterPage({ params, searchParams }: PageProps<'/dashboard/content/[id]/poster'>) {
   const { id } = await params
   const { from } = await searchParams
-  const [{ business, profile }, item, templates, pictures, billing] = await Promise.all([
+  const [{ business, profile }, item, templates, pictures, billing, kit] = await Promise.all([
     requireOnboardedBusiness(),
     getContentItem(id),
     getTemplates(),
     listPictures(),
     getBillingOverview(),
+    getBrandKit(),
   ])
   const directUsage = billing.usage.find((row) => row.feature_key === 'direct_poster')
   if (!item) notFound()
@@ -62,6 +64,7 @@ export default async function PosterPage({ params, searchParams }: PageProps<'/d
         contentId={item.id}
         templates={options}
         initial={previous ?? { ...defaults, imageId: null }}
+        brandKit={{ primary: kit.primary, accent: kit.accent, logoUrl: kit.logoUrl, custom: kit.custom }}
         pictures={pictureOptions}
         aiAvailable={isImageGenerationConfigured()}
         direct={{ available: isDirectPosterConfigured(), remaining: directUsage ? directUsage.remaining : null }}
