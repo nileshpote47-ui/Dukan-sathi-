@@ -70,7 +70,11 @@ Only the three `NEXT_PUBLIC_` variables reach the browser. There is no Supabase 
 2. Apply migrations in order: `npx supabase link --project-ref <ref>` then `npx supabase db push`. All schema — tables, RLS policies, indexes, functions, the storage bucket, plans/entitlements seed data and the `pg_cron` job — is in `supabase/migrations/`.
 3. Create the Vault secrets above (`select vault.create_secret('<value>', '<name>')`).
 4. Authentication → URL Configuration: Site URL = app URL; Redirect URLs: `<app>/auth/confirm`.
-5. Authentication → Emails: custom SMTP for real users (the built-in sender is rate-limited), then turn **Confirm email** on. Production currently has confirmation **off** (no SMTP yet), so anyone can sign up with an address they don't own.
+5. Authentication → Emails: custom SMTP for real users, then turn **Confirm email** on. Production currently has confirmation **off** (no SMTP yet), so anyone can sign up with an address they don't own.
+   - **Why it matters (2026-12-06):** "Forgot password" mails were not reaching the owner. Supabase accepted the request (auth log `user_recovery_requested`, status 200) and handed the mail to its **built-in test sender**, which sends at most 2 emails an hour, only to the project team's own addresses, from a shared Supabase address that Gmail often puts in Spam. Real owners need custom SMTP.
+   - **Resend** (the domain `dukaansathi.co.in` already has Resend's DKIM `resend._domainkey` and the `send` / `rsend` records in Vercel DNS): in Resend → Domains check that `dukaansathi.co.in` says **Verified**; then either Resend → Settings → **Integrations → Supabase** (connects this project, no key copied by hand), or Supabase → Authentication → Emails → **SMTP Settings**: host `smtp.resend.com`, port `465`, username `resend`, password = a Resend API key with sending access (type it only there), sender `no-reply@dukaansathi.co.in`, sender name `Dukaan Sathi`. Then Authentication → Rate Limits → raise "emails per hour" (e.g. 100).
+   - Test: Forgot password with your own email; the mail should arrive within a minute from Dukaan Sathi; Resend → Emails shows it as delivered.
+   - Optional: a reset-link template that works on any device: Authentication → Emails → Reset Password → link `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/reset-password` (`app/auth/confirm/route.ts` handles it; the default link needs the same browser that asked for it).
 6. Authentication → Passwords: enable leaked-password protection (Pro plan).
 7. Grant the first admin with SQL (see [SECURITY.md](SECURITY.md#admin)).
 8. Regenerate types after schema changes: `npm run db:types`; check Advisors → Security and Performance.
@@ -141,7 +145,7 @@ Until configured, each channel shows "Not set up yet" and cannot be selected.
 | Operations | Structured logs, error monitoring, health check, deployment and rollback documented | ✅ |
 | UX | Mobile and desktop, accessibility, en/mr/hi checked | ✅ |
 | **Manual** | Supabase **Pro** plan (backups, no pausing) + leaked-password protection | ⏳ owner |
-| **Manual** | Custom SMTP, then turn "Confirm email" back on (off today) | ⏳ owner |
+| **Manual** | Custom SMTP (Resend, steps under Supabase setup → 5), then turn "Confirm email" back on (off today). Until then password-reset mails use Supabase's test sender (2 an hour, often Spam) | ⏳ owner |
 | **Manual** | Razorpay **live** keys, plans and webhook | ✅ 2026-12-04 (first real ₹199 payment verified) |
 | **Manual** | Meta Business Verification + App Review → Live mode | ⏳ owner |
 | **Manual** | AI pictures: set `MEDIA_PROVIDER=gemini` (Production + Preview) and redeploy; until then plans show AI pictures as "Coming soon" | ⏳ owner |

@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useActionState } from 'react'
+import { useActionState, useEffect, useState } from 'react'
 import { requestPasswordReset, updatePassword, type ResetFormState } from '@/app/(auth)/actions'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -11,6 +11,28 @@ import { ConfirmationState, FormError } from '@/components/ui/states'
 import { useI18n } from '@/lib/i18n/provider'
 
 const linkClass = 'font-medium text-primary underline-offset-4 hover:underline'
+
+/** Supabase lets one email ask for a new link once a minute. */
+const RESEND_AFTER_SECONDS = 60
+
+/** "Send the link again", available after a minute (the email can be slow or land in Spam). */
+function ResendLink({ email, action, pending }: { email: string; action: (formData: FormData) => void; pending: boolean }) {
+  const { t } = useI18n()
+  const [left, setLeft] = useState(RESEND_AFTER_SECONDS)
+  useEffect(() => {
+    if (left <= 0) return
+    const timer = setTimeout(() => setLeft((s) => s - 1), 1000)
+    return () => clearTimeout(timer)
+  }, [left])
+  return (
+    <form action={action} aria-live="off">
+      <input type="hidden" name="email" value={email} />
+      <Button type="submit" variant="secondary" disabled={left > 0} loading={pending}>
+        {pending ? t('auth.forgotSending') : left > 0 ? t('auth.forgotResendIn', { seconds: left }) : t('auth.forgotResend')}
+      </Button>
+    </form>
+  )
+}
 
 /** "Forgot password": asks for the account email and sends a reset link. */
 export function ForgotPasswordForm() {
@@ -24,9 +46,13 @@ export function ForgotPasswordForm() {
           title={t('auth.checkEmailTitle')}
           body={t('auth.forgotSentBody', { email: state.data.sent })}
           action={
-            <Link href="/login" className={linkClass}>
-              {t('auth.backToLogin')}
-            </Link>
+            <div className="flex flex-col items-center gap-4">
+              <p className="max-w-sm text-sm text-muted-foreground">{t('auth.forgotSpamHint')}</p>
+              <ResendLink key={state.data.at} email={state.data.sent} action={action} pending={pending} />
+              <Link href="/login" className={linkClass}>
+                {t('auth.backToLogin')}
+              </Link>
+            </div>
           }
         />
       </Card>

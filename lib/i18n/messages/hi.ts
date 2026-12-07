@@ -1563,4 +1563,7 @@ export const hi: Partial<Messages> = {
   'chat.quick.visit': "ग्राहकों को आज ही दुकान आने को कहें",
   'chat.error.empty': "क्या बदलना है, वह लिखें.",
   'chat.error.notEditable': "सिर्फ़ ड्राफ़्ट और तैयार पोस्ट बदले जा सकते हैं.",
+  'auth.forgotSpamHint': "मेल आने में कुछ मिनट लग सकते हैं। Inbox में न दिखे तो Spam और Promotions में भी देखें।",
+  'auth.forgotResend': "लिंक फिर से भेजें",
+  'auth.forgotResendIn': "{seconds} सेकंड बाद फिर से भेज सकते हैं",
 }

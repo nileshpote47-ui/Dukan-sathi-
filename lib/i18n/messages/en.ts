@@ -1715,6 +1715,9 @@ export const en = {
   'chat.quick.visit': "Ask customers to visit today",
   'chat.error.empty': "Write what should change.",
   'chat.error.notEditable': "Only drafts and ready posts can be changed.",
+  'auth.forgotSpamHint': "It can take a few minutes. Not in your Inbox? Look in Spam and Promotions too.",
+  'auth.forgotResend': "Send the link again",
+  'auth.forgotResendIn': "Send again in {seconds} s",
 } as const
 
 export type MessageKey = keyof typeof en

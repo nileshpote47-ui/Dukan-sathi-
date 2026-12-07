@@ -60,7 +60,7 @@ export async function signup(_prev: AuthFormState, formData: FormData): Promise<
   return { ok: true, data: { checkEmail: parsed.data.email } }
 }
 
-export type ResetFormState = (ActionResult<{ sent?: string }> & { email?: string }) | null
+export type ResetFormState = (ActionResult<{ sent?: string; at?: number }> & { email?: string }) | null
 
 /**
  * "Forgot password": Supabase emails a link that signs the owner in on /auth/confirm and opens /reset-password.
@@ -81,7 +81,8 @@ export async function requestPasswordReset(_prev: ResetFormState, formData: Form
     if (message === 'errors.rateLimited' || message === 'errors.network') return { ok: false, error: message, email }
     log.warn('[auth] password reset email failed', { code: error.code ?? null, status: error.status ?? null })
   }
-  return { ok: true, data: { sent: parsed.data.email } }
+  // `at` restarts the "Send again" countdown after every send.
+  return { ok: true, data: { sent: parsed.data.email, at: Date.now() } }
 }
 
 /** Saves the new password for the owner signed in by the reset link, then opens the dashboard. */
