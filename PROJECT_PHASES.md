@@ -189,6 +189,20 @@ Never mark a future phase complete. Never repeat a completed phase.
 - No migration, no new environment variables, no new paid services
 - Tests: unit 379 · lint · typecheck · build · E2E on the local build 55 passed, 16 skipped (Premium/admin), billing paid flow not re-run (temporary test secret not set; only the checkout colour changed). `hardening.spec.ts` now checks standalone, scope and the four icons. See `docs/PHASE_9.md`
 
+### Dashboard redesign (completed 2026-12-06)
+- Owner's request: mobile-first, premium and simple, in Marathi, Hindi and English; dark green `#023f2e`, large tap targets, icons with labels
+- **Five bottom tabs**: Home, Create, Calendar, Inbox, My Dukaan; every other section opens from My Dukaan
+- **Home**: today's ready post (festival / offer / product) with **Post now** and **Edit**; this week's real numbers (posts made and published, likes, comments). Reach says "Coming soon" (needs Meta's insights permissions); Autopilot posts stay on the Autopilot page
+- **Create**: prompt box with **voice typing** (the phone's own speech recognition in Marathi/Hindi/English; nothing recorded or sent to us); **Your drafts** from the database (same on every phone); **change a draft with a message** below it ("make it shorter", quick changes, voice) with **Undo** (1 AI post per change, undo free); poster designs in the shop's **Brand Kit** colours with the logo in the footer (on when a Brand Kit is set, can be turned off, saved with the poster)
+- **Publish sheet**: Facebook, Instagram and WhatsApp, each with text written for that platform (editable); **Now**, **Pick time** or **Next free slot**. WhatsApp is shared from the owner's phone (always now, no credit)
+- **Posts**: Scheduled, Published and Failed tabs, **Try again** on failed
+- **Calendar**: week view first, **weekly posting times** (up to 21; suggested evening times); free times link straight to scheduling. They never publish by themselves
+- **Inbox**: honest "Coming soon" (Facebook/Instagram comments and messages, keyword auto-replies on Growth/Premium). Needs Meta's comment and messaging permissions and App Review
+- **My Dukaan**: Brand Kit (logo + two colours, live preview), shop details, connected accounts, plan and billing
+- Migrations `20261206201312_brand_kit.sql`, `20261206203139_posting_slots.sql`, `20261206204807_redesign_fk_indexes.sql` (applied to production; RLS per operation, composite FKs with covering indexes)
+- Tests: unit 402; pgTAP `redesign.test.sql` 16/16 live (rolled back); E2E on the local build (mock providers): experience 7/7 (drafts, change with a message + Undo, voice typing, Brand Kit poster), full suite 55 passed / 7 skipped (Premium/admin), billing pricing + Free limits 2/2, Premium publishing 10/10 (temporary Premium subscription, removed). See `docs/PHASE_9.md`
+- **Password-reset email** (reported 2026-12-06): Supabase accepted the request but production still uses Supabase's built-in test sender (2 mails an hour, team addresses only, often Spam). Fix = custom SMTP through Resend (owner step, `docs/DEPLOYMENT.md` → Supabase setup 5). The "Check your email" screen now mentions Spam/Promotions and offers **Send the link again** after 60 s
+
 ### Logo and app icon (completed 2026-12-04)
 - The owner's logo in every page header (dark-mode copy with light letters), the shop tile as the browser-tab icon, the square app icon for the phone home screen (`apple-icon`, `manifest.webmanifest`) and the Meta/Google app icon (`docs/brand/`), and a link-preview image for WhatsApp/Facebook
 - Tests: E2E hardening 7/7 (icons, manifest, preview image, header logo), unit 320. See `docs/PHASE_9.md`

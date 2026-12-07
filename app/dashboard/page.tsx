@@ -103,7 +103,8 @@ export default async function HomePage() {
                 <p className="mt-1 line-clamp-4 text-sm whitespace-pre-line text-muted-foreground">{ready.text}</p>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            {/* Post now gets the wider column so "आता पोस्ट करा" stays on one line on a phone. */}
+            <div className="grid grid-cols-[3fr_2fr] gap-3">
               {readyItem && publish ? (
                 <PublishSheet
                   contentId={readyItem.id}
@@ -117,15 +118,15 @@ export default async function HomePage() {
                   maxAccounts={publish.maxAccounts}
                   nextSlot={nextSlot}
                   triggerLabel={t('home.postNow')}
-                  triggerClassName="w-full rounded-2xl"
+                  triggerClassName="w-full rounded-2xl px-3 whitespace-nowrap"
                 />
               ) : (
-                <Link href={`/dashboard/content/${ready.id}/publish`} className={cn(buttonVariants({ variant: 'accent', size: 'lg' }), 'w-full rounded-2xl')}>
+                <Link href={`/dashboard/content/${ready.id}/publish`} className={cn(buttonVariants({ variant: 'accent', size: 'lg' }), 'w-full rounded-2xl px-3 whitespace-nowrap')}>
                   <Send aria-hidden className="size-5" />
                   {t('home.postNow')}
                 </Link>
               )}
-              <Link href={`/dashboard/content/${ready.id}`} className={cn(buttonVariants({ variant: 'secondary', size: 'lg' }), 'w-full rounded-2xl')}>
+              <Link href={`/dashboard/content/${ready.id}`} className={cn(buttonVariants({ variant: 'secondary', size: 'lg' }), 'w-full rounded-2xl px-3 whitespace-nowrap')}>
                 <Pencil aria-hidden className="size-5" />
                 {t('common.edit')}
               </Link>

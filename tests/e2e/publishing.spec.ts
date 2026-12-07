@@ -126,7 +126,8 @@ test('connect accounts: Meta (Facebook + Instagram), Google Business Profile, Yo
   await card(page, 'YouTube').getByRole('link', { name: 'Connect' }).click()
   await expect(card(page, 'YouTube').getByText('Mock Shop Channel', { exact: true })).toBeVisible()
   await card(page, 'WhatsApp Business').getByRole('button', { name: 'Connect WhatsApp' }).click()
-  await expect(card(page, 'WhatsApp Business').getByText('Mock Shop (+91 90000 00000)', { exact: true })).toBeVisible()
+  // The signup is checked and saved on the server, then the page refreshes: about 6 s against the hosted database.
+  await expect(card(page, 'WhatsApp Business').getByText('Mock Shop (+91 90000 00000)', { exact: true })).toBeVisible({ timeout: 15_000 })
 
   const r = await rows()
   expect(r.accounts.map((a) => a.channel).sort()).toEqual(['FACEBOOK', 'GOOGLE_BUSINESS_PROFILE', 'INSTAGRAM', 'WHATSAPP', 'YOUTUBE'])

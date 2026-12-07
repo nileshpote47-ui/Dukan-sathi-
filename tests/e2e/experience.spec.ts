@@ -101,6 +101,8 @@ test('Create: draft cards with a chat-style change, undo, and one AI post per ch
   await expect(card.getByText('Each change uses 1 AI post from your plan.')).toBeVisible()
   await card.getByRole('button', { name: 'Make it shorter' }).click()
   await expect(card.getByText('Done. The draft is updated.')).toBeVisible({ timeout: 30_000 })
+  // "Changing…" goes away with the answer, not after the page refresh.
+  await expect(card.getByText('Changing…')).toHaveCount(0, { timeout: 500 })
   const thread = card.getByRole('list', { name: 'Change it with a message' })
   await expect(thread.getByRole('listitem').first()).toHaveText('You: Make it shorter')
   await expect(text).not.toHaveText(original)

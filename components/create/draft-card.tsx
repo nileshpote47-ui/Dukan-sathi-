@@ -46,11 +46,14 @@ export function DraftCard({ draft, highlight, aiReady, remaining }: { draft: Dra
   const [message, setMessage] = useState('')
   const [thread, setThread] = useState<ChatEntry[]>([])
   const [error, setError] = useState<MessageKey | null>(null)
-  const [pending, startTransition] = useTransition()
+  // `working` covers only the AI/save call; the page refresh after it runs in the background,
+  // so "Done" never shows next to "Changing…".
+  const [working, setWorking] = useState(false)
+  const [, startTransition] = useTransition()
   const spokenBase = useRef('')
   const nextId = useRef(0)
   const outOfUses = remaining !== null && remaining <= 0
-  const canSend = aiReady && !outOfUses && !pending
+  const canSend = aiReady && !outOfUses && !working
   const language = LANGUAGES.find((l) => l.code === draft.language)
 
   const add = (entry: NewEntry) => setThread((prev) => [...prev, { ...entry, id: nextId.current++ } as ChatEntry])
@@ -62,10 +65,12 @@ export function DraftCard({ draft, highlight, aiReady, remaining }: { draft: Dra
     setError(null)
     add({ from: 'you', text: words })
     setMessage('')
+    setWorking(true)
     startTransition(async () => {
       const result = await reviseDraftAction({ id: draft.id, message: words }).catch(
         (): ActionResult<{ copy: AIContentResponse; previous: AIContentResponse | null }> => ({ ok: false, error: 'ai.error.failed' }),
       )
+      setWorking(false)
       if (!result.ok) return setError(result.error)
       setCopy(result.data!.copy)
       add({ from: 'sathi', key: 'chat.done', previous: result.data!.previous })
@@ -73,10 +78,12 @@ export function DraftCard({ draft, highlight, aiReady, remaining }: { draft: Dra
     })
   }
 
-  const undo = (entry: SathiEntry) =>
+  const undo = (entry: SathiEntry) => {
+    setWorking(true)
     startTransition(async () => {
       const previous = entry.previous ?? null
       const result = await saveContentCopy({ id: draft.id, copy: previous, regenerated: false }).catch((): ActionResult => ({ ok: false, error: 'errors.saveFailed' }))
+      setWorking(false)
       if (!result.ok) return setError(result.error)
       setError(null)
       setCopy(previous)
@@ -84,6 +91,7 @@ export function DraftCard({ draft, highlight, aiReady, remaining }: { draft: Dra
       add({ from: 'sathi', key: 'chat.undone' })
       router.refresh()
     })
+  }
 
   return (
     <article
@@ -155,7 +163,7 @@ export function DraftCard({ draft, highlight, aiReady, remaining }: { draft: Dra
                       <button
                         type="button"
                         onClick={() => undo(entry)}
-                        disabled={pending}
+                        disabled={working}
                         className="-ml-1 inline-flex min-h-9 items-center gap-1 rounded-lg px-1 text-sm font-semibold text-primary hover:underline disabled:opacity-50"
                       >
                         <Undo2 aria-hidden className="size-4" />
@@ -165,7 +173,7 @@ export function DraftCard({ draft, highlight, aiReady, remaining }: { draft: Dra
                   </li>
                 ),
               )}
-              {pending && (
+              {working && (
                 <li className="self-start rounded-2xl rounded-bl-md border border-border bg-card px-3 py-2 text-sm text-muted-foreground" aria-live="polite">
                   {t('chat.sending')}
                 </li>
@@ -219,8 +227,8 @@ export function DraftCard({ draft, highlight, aiReady, remaining }: { draft: Dra
                 onStart={() => (spokenBase.current = message)}
                 onText={(heard) => setMessage(join(spokenBase.current, heard).slice(0, AI_INSTRUCTIONS_MAX))}
               />
-              <Button type="submit" size="lg" className="size-12 shrink-0 rounded-full p-0" aria-label={t('chat.send')} title={t('chat.send')} disabled={!canSend || message.trim().length < 2} loading={pending}>
-                {!pending && <SendHorizontal aria-hidden className="size-5" />}
+              <Button type="submit" size="lg" className="size-12 shrink-0 rounded-full p-0" aria-label={t('chat.send')} title={t('chat.send')} disabled={!canSend || message.trim().length < 2} loading={working}>
+                {!working && <SendHorizontal aria-hidden className="size-5" />}
               </Button>
             </div>
           </form>
