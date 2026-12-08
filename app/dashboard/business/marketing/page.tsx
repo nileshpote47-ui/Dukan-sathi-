@@ -4,10 +4,14 @@ import { PageHeader } from '@/components/layout/page-header'
 import { requireOnboardedBusiness } from '@/lib/auth/dal'
 import { getTranslator } from '@/lib/i18n'
 import type { MarketingPreferencesInput } from '@/lib/validation/content'
+import { proOnly } from '@/components/modes/pro-gate'
 
 export const metadata: Metadata = { title: 'Marketing preferences' }
 
 export default async function MarketingPreferencesPage() {
+  // Lite owners see a short "this is in Pro" screen with their next step (Phase 10, Stage C).
+  const gate = await proOnly()
+  if (gate) return gate
   const { business, profile } = await requireOnboardedBusiness()
   const t = getTranslator(profile?.preferred_language)
   const s = (v: string | null) => v ?? ''

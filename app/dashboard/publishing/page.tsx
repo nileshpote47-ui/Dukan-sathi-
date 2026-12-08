@@ -11,12 +11,16 @@ import { getPublishingCounts, getPublishingJob, listPublishingJobs, listSocialAc
 import { getTranslator, type MessageKey } from '@/lib/i18n'
 import { cn } from '@/lib/utils/cn'
 import { intlLocale } from '@/lib/utils/datetime'
+import { proOnly } from '@/components/modes/pro-gate'
 
 export const metadata: Metadata = { title: 'Posts' }
 
 const isTab = (v: unknown): v is PublishingTab => (PUBLISHING_TABS as readonly unknown[]).includes(v)
 
 export default async function PublishingPage({ searchParams }: PageProps<'/dashboard/publishing'>) {
+  // Lite owners see a short "this is in Pro" screen with their next step (Phase 10, Stage C).
+  const gate = await proOnly()
+  if (gate) return gate
   const [{ profile }, raw] = await Promise.all([requireOnboardedBusiness(), searchParams])
   const t = getTranslator(profile?.preferred_language)
   const locale = intlLocale(profile?.preferred_language)

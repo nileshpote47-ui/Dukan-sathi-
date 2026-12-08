@@ -24,6 +24,7 @@ import { posterDefaults } from '@/lib/media/poster-defaults'
 import { defaultCaption } from '@/lib/publishing/compose'
 import { formatDateTime, intlLocale, istDateKey } from '@/lib/utils/datetime'
 import { generatedCopySchema } from '@/services/ai/output'
+import { proOnly } from '@/components/modes/pro-gate'
 
 export const metadata: Metadata = { title: 'Autopilot' }
 
@@ -31,6 +32,9 @@ export const metadata: Metadata = { title: 'Autopilot' }
 const isPast = (iso: string) => Date.parse(iso) < Date.now()
 
 export default async function AutopilotPage() {
+  // Lite owners see a short "this is in Pro" screen with their next step (Phase 10, Stage C).
+  const gate = await proOnly()
+  if (gate) return gate
   const { business, profile } = await requireOnboardedBusiness()
   const t = getTranslator(profile?.preferred_language)
   const locale = intlLocale(profile?.preferred_language)

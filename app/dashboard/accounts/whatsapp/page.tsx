@@ -11,10 +11,14 @@ import { listWhatsAppContacts } from '@/lib/data/publishing'
 import { getTranslator, type MessageKey } from '@/lib/i18n'
 import { cn } from '@/lib/utils/cn'
 import { formatDate, intlLocale } from '@/lib/utils/datetime'
+import { proOnly } from '@/components/modes/pro-gate'
 
 export const metadata: Metadata = { title: 'WhatsApp customers' }
 
 export default async function WhatsAppContactsPage() {
+  // Lite owners see a short "this is in Pro" screen with their next step (Phase 10, Stage C).
+  const gate = await proOnly()
+  if (gate) return gate
   const { business, profile } = await requireOnboardedBusiness()
   const t = getTranslator(profile?.preferred_language)
   const locale = intlLocale(profile?.preferred_language)

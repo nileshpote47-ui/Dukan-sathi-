@@ -15,10 +15,14 @@ import { getTranslator } from '@/lib/i18n'
 import { isSchedulableDate } from '@/lib/publishing/compose'
 import { defaultScheduleOn, istInputToIso, isoToIstInput } from '@/lib/utils/datetime'
 import { generatedCopySchema, hasGeneratedCopy } from '@/services/ai/output'
+import { proOnly } from '@/components/modes/pro-gate'
 
 export const metadata: Metadata = { title: 'Publish' }
 
 export default async function PublishPage({ params, searchParams }: PageProps<'/dashboard/content/[id]/publish'>) {
+  // Lite owners see a short "this is in Pro" screen with their next step (Phase 10, Stage C).
+  const gate = await proOnly()
+  if (gate) return gate
   const [{ id }, query] = await Promise.all([params, searchParams])
   const [{ business, profile }, item] = await Promise.all([requireOnboardedBusiness(), getContentItem(id)])
   if (!item) notFound()

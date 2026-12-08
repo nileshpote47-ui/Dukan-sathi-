@@ -13,6 +13,7 @@ import { getTranslator, type MessageKey } from '@/lib/i18n'
 import { cn } from '@/lib/utils/cn'
 import { formatDateTime, intlLocale } from '@/lib/utils/datetime'
 import { parseMediaListParams, type MediaListParams } from '@/lib/validation/media'
+import { proOnly } from '@/components/modes/pro-gate'
 
 export const metadata: Metadata = { title: 'Media' }
 
@@ -26,6 +27,9 @@ function listHref(params: MediaListParams, overrides: Partial<MediaListParams>) 
 }
 
 export default async function MediaPage({ searchParams }: PageProps<'/dashboard/media'>) {
+  // Lite owners see a short "this is in Pro" screen with their next step (Phase 10, Stage C).
+  const gate = await proOnly()
+  if (gate) return gate
   const [{ profile }, raw] = await Promise.all([requireOnboardedBusiness(), searchParams])
   const params = parseMediaListParams(raw)
   const { items, total } = await listMediaAssets(params)

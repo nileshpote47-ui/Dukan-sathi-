@@ -12,10 +12,14 @@ import { generatedCopySchema } from '@/services/ai/output'
 import { isAIConfigured } from '@/services/ai/provider'
 import { EditAICopy } from './edit-ai-copy'
 import { EditContentForm } from './edit-content-form'
+import { proOnly } from '@/components/modes/pro-gate'
 
 export const metadata: Metadata = { title: 'Edit content' }
 
 export default async function EditContentPage({ params }: PageProps<'/dashboard/content/[id]/edit'>) {
+  // Lite owners see a short "this is in Pro" screen with their next step (Phase 10, Stage C).
+  const gate = await proOnly()
+  if (gate) return gate
   const { id } = await params
   const [{ business, profile }, item, templates] = await Promise.all([requireOnboardedBusiness(), getContentItem(id), getTemplates()])
   if (!item) notFound()

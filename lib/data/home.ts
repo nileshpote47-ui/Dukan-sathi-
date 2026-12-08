@@ -25,6 +25,8 @@ export interface ReadyPost {
   status: string
   /** The start of the caption the post would go out with. */
   text: string
+  /** The whole WhatsApp text, to copy or share from the owner's phone (Lite's "आजची पोस्ट"). */
+  shareText: string
   pictureUrl: string | null
 }
 
@@ -56,6 +58,7 @@ export async function getTodaysReadyPost(now = new Date()): Promise<ReadyPost | 
 
   const copy = generatedCopySchema.safeParse(item.generated_copy ?? undefined)
   const caption = defaultCaption('FACEBOOK', item, copy.success ? copy.data : null)
+  const shareText = defaultCaption('WHATSAPP', item, copy.success ? copy.data : null)
 
   // The newest ready picture, poster or slide made for this post.
   const { data: media } = await supabase
@@ -77,6 +80,7 @@ export async function getTodaysReadyPost(now = new Date()): Promise<ReadyPost | 
     contentType: item.content_type as ContentType,
     status: item.status,
     text: caption.length > 220 ? `${caption.slice(0, 217).trimEnd()}…` : caption,
+    shareText,
     pictureUrl: pictureId ? (urls[pictureId] ?? null) : null,
   }
 }

@@ -2,6 +2,7 @@ import { AlertTriangle, ArrowRight, Bot, CalendarHeart, Heart, ImageOff, Message
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { IdeaActions } from '@/components/home/idea-actions'
+import { LiteHome } from '@/components/lite/lite-home'
 import { PublishSheet } from '@/components/publishing/publish-sheet'
 import { buttonVariants } from '@/components/ui/button'
 import { requireOnboardedBusiness } from '@/lib/auth/dal'
@@ -21,6 +22,7 @@ import { ideasForToday } from '@/lib/ideas/today'
 import { cn } from '@/lib/utils/cn'
 import { intlLocale, istDateKey } from '@/lib/utils/datetime'
 import { greetingKey } from '@/lib/utils/greeting'
+import { getModeState } from '@/lib/modes/mode'
 import { isAIConfigured } from '@/services/ai/provider'
 
 export const metadata: Metadata = { title: 'Home' }
@@ -32,7 +34,9 @@ const KIND_ICONS: Record<ReadyPostKind, LucideIcon> = { festival: CalendarHeart,
  * and this week's real numbers. Making new posts happens on Create.
  */
 export default async function HomePage() {
-  const { business, profile } = await requireOnboardedBusiness()
+  const [{ business, profile }, mode] = await Promise.all([requireOnboardedBusiness(), getModeState()])
+  // Lite (Phase 10, Stage C): "माझा सेटअप" — one next step and today's post.
+  if (mode.mode === 'LITE') return <LiteHome business={business} profile={profile} />
   const now = new Date()
   const [ready, week, billing, autopilotPending, attention] = await Promise.all([
     getTodaysReadyPost(now),

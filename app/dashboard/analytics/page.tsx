@@ -20,12 +20,16 @@ import { getBusinessAnalytics, getPlanUsage } from '@/lib/data/analytics'
 import { getTranslator, type MessageKey } from '@/lib/i18n'
 import { cn } from '@/lib/utils/cn'
 import { formatDate, formatDateTime, intlLocale } from '@/lib/utils/datetime'
+import { proOnly } from '@/components/modes/pro-gate'
 
 export const metadata: Metadata = { title: 'Analytics' }
 
 const METRIC_KEYS = ['reactions', 'likes', 'comments', 'shares'] as const
 
 export default async function AnalyticsPage({ searchParams }: PageProps<'/dashboard/analytics'>) {
+  // Lite owners see a short "this is in Pro" screen with their next step (Phase 10, Stage C).
+  const gate = await proOnly()
+  if (gate) return gate
   const [{ profile }, raw] = await Promise.all([requireOnboardedBusiness(), searchParams])
   const t = getTranslator(profile?.preferred_language)
   const locale = intlLocale(profile?.preferred_language)

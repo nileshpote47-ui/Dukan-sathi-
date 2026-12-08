@@ -29,10 +29,14 @@ import type { MessageKey } from '@/lib/i18n'
 import { generatedCopySchema, hasGeneratedCopy } from '@/services/ai/output'
 import { isAIConfigured } from '@/services/ai/provider'
 import { WriteWithAIButton } from '@/components/ai/write-with-ai-button'
+import { proOnly } from '@/components/modes/pro-gate'
 
 export const metadata: Metadata = { title: 'Content' }
 
 export default async function ContentDetailPage({ params, searchParams }: PageProps<'/dashboard/content/[id]'>) {
+  // Lite owners see a short "this is in Pro" screen with their next step (Phase 10, Stage C).
+  const gate = await proOnly()
+  if (gate) return gate
   const [{ id }, query] = await Promise.all([params, searchParams])
   const justCreated = query.created === '1'
   const [{ business, profile }, item] = await Promise.all([requireOnboardedBusiness(), getContentItem(id)])

@@ -4,11 +4,15 @@ import { PageHeader } from '@/components/layout/page-header'
 import { Card } from '@/components/ui/card'
 import { requireOnboardedBusiness } from '@/lib/auth/dal'
 import { getTranslator, type MessageKey } from '@/lib/i18n'
+import { proOnly } from '@/components/modes/pro-gate'
 
 export const metadata: Metadata = { title: 'Inbox' }
 
 /** Inbox tab (dashboard redesign, 2026-12-06): not built yet, so it says so plainly. No fake messages. */
 export default async function InboxPage() {
+  // Lite owners see a short "this is in Pro" screen with their next step (Phase 10, Stage C).
+  const gate = await proOnly()
+  if (gate) return gate
   const { profile } = await requireOnboardedBusiness()
   const t = getTranslator(profile?.preferred_language)
   const points: { icon: typeof Clock; key: MessageKey }[] = [

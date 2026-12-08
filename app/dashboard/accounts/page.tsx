@@ -16,6 +16,7 @@ import { getTranslator, type MessageKey } from '@/lib/i18n'
 import { formatDate, intlLocale } from '@/lib/utils/datetime'
 import { env, isMockPublishing, isPublishingReady } from '@/services/publishing/env'
 import { getConnector } from '@/services/publishing/registry'
+import { proOnly } from '@/components/modes/pro-gate'
 
 export const metadata: Metadata = { title: 'Connected accounts' }
 
@@ -29,6 +30,9 @@ const HINTS: Record<ConnectorId, MessageKey> = {
 const ERRORS = ['denied', 'state', 'no_accounts', 'failed', 'not_configured', 'rate_limited', 'plan_channel', 'plan_accounts', 'choose_one'] as const
 
 export default async function AccountsPage({ searchParams }: PageProps<'/dashboard/accounts'>) {
+  // Lite owners see a short "this is in Pro" screen with their next step (Phase 10, Stage C).
+  const gate = await proOnly()
+  if (gate) return gate
   const [{ profile }, raw] = await Promise.all([requireOnboardedBusiness(), searchParams])
   const t = getTranslator(profile?.preferred_language)
   const locale = intlLocale(profile?.preferred_language)

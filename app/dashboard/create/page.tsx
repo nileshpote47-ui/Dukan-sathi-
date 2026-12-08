@@ -17,6 +17,7 @@ import { ideasForToday } from '@/lib/ideas/today'
 import { istDateKey } from '@/lib/utils/datetime'
 import { isAIConfigured } from '@/services/ai/provider'
 import { CreateFlow } from './create-flow'
+import { proOnly } from '@/components/modes/pro-gate'
 
 export const metadata: Metadata = { title: 'Create' }
 
@@ -29,6 +30,9 @@ const isQuickType = (v: unknown): v is QuickCreateType => (QUICK_CREATE_TYPES as
  * who want to fill in every detail; links with ?type= open it directly.
  */
 export default async function CreatePage({ searchParams }: PageProps<'/dashboard/create'>) {
+  // Lite owners see a short "this is in Pro" screen with their next step (Phase 10, Stage C).
+  const gate = await proOnly()
+  if (gate) return gate
   const [{ business, profile }, templates, billing, params, drafts] = await Promise.all([
     requireOnboardedBusiness(),
     getTemplates(),

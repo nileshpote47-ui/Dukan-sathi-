@@ -27,6 +27,7 @@ import {
   yearMonthKey,
   type YearMonth,
 } from '@/lib/utils/datetime'
+import { proOnly } from '@/components/modes/pro-gate'
 
 export const metadata: Metadata = { title: 'Calendar' }
 
@@ -43,6 +44,9 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
  * planned date (scheduled_for) and channel posts by their posting time, both in India time.
  */
 export default async function CalendarPage({ searchParams }: PageProps<'/dashboard/calendar'>) {
+  // Lite owners see a short "this is in Pro" screen with their next step (Phase 10, Stage C).
+  const gate = await proOnly()
+  if (gate) return gate
   const [{ profile }, params] = await Promise.all([requireOnboardedBusiness(), searchParams])
   const t = getTranslator(profile?.preferred_language)
   const locale = intlLocale(profile?.preferred_language)

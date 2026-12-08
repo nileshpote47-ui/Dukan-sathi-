@@ -13,12 +13,16 @@ import { getMediaAsset } from '@/lib/data/media'
 import { getTranslator, type MessageKey } from '@/lib/i18n'
 import { posterFromMetadata } from '@/lib/media/poster-defaults'
 import { formatDateTime, intlLocale } from '@/lib/utils/datetime'
+import { proOnly } from '@/components/modes/pro-gate'
 
 export const metadata: Metadata = { title: 'Media' }
 
 const formatSize = (bytes: number) => (bytes >= 1_000_000 ? `${(bytes / 1_000_000).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1000))} KB`)
 
 export default async function MediaDetailPage({ params }: PageProps<'/dashboard/media/[id]'>) {
+  // Lite owners see a short "this is in Pro" screen with their next step (Phase 10, Stage C).
+  const gate = await proOnly()
+  if (gate) return gate
   const { id } = await params
   const [{ profile }, asset] = await Promise.all([requireOnboardedBusiness(), getMediaAsset(id)])
   // Not found and "someone else's" look the same.

@@ -14,6 +14,7 @@ import { getTranslator, type MessageKey } from '@/lib/i18n'
 import { cn } from '@/lib/utils/cn'
 import { formatDate, intlLocale } from '@/lib/utils/datetime'
 import { isBillingConfigured } from '@/services/billing/provider'
+import { proOnly } from '@/components/modes/pro-gate'
 
 export const metadata: Metadata = { title: 'Billing' }
 
@@ -23,6 +24,9 @@ const PAYMENT_STYLE: Record<string, string> = {
 }
 
 export default async function BillingPage({ searchParams }: PageProps<'/dashboard/billing'>) {
+  // Lite owners see a short "this is in Pro" screen with their next step (Phase 10, Stage C).
+  const gate = await proOnly()
+  if (gate) return gate
   const [{ profile }, { activating }] = await Promise.all([requireOnboardedBusiness(), searchParams])
   const overview = await getBillingOverview()
   const t = getTranslator(profile?.preferred_language)

@@ -23,12 +23,15 @@ export function IdeaActions({
   language,
   aiReady,
   outOfUses,
+  lite = false,
 }: {
   brief: string
   type: QuickCreateType
   language: LanguageCode
   aiReady: boolean
   outOfUses: boolean
+  /** Lite home: one "make it" button; the finished post appears in the same card (no Pro pages). */
+  lite?: boolean
 }) {
   const { t } = useI18n()
   const router = useRouter()
@@ -42,8 +45,9 @@ export function IdeaActions({
       const result = await quickCreateWithAI({ brief, content_type: type, language })
       if (!result.ok) return setError({ key: result.error })
       const { id, aiError } = result.data!
-      if (aiError) return setError({ key: aiError, draftId: id })
-      router.push(`/dashboard/content/${id}?created=1`)
+      if (aiError) return setError({ key: aiError, draftId: lite ? undefined : id })
+      if (lite) router.refresh()
+      else router.push(`/dashboard/content/${id}?created=1`)
     })
 
   return (
@@ -58,7 +62,7 @@ export function IdeaActions({
           )}
         </p>
       )}
-      <div className="grid grid-cols-2 gap-3">
+      <div className={cn('grid gap-3', lite ? 'grid-cols-1' : 'grid-cols-2')}>
         <button
           type="button"
           onClick={make}
@@ -66,12 +70,14 @@ export function IdeaActions({
           className={cn(buttonVariants({ variant: 'accent', size: 'lg' }), 'w-full rounded-2xl disabled:opacity-60')}
         >
           {pending ? <Spinner className="size-5" /> : <Sparkles aria-hidden className="size-5" />}
-          {pending ? t('composer.making') : t('home.makeIt')}
+          {pending ? t('composer.making') : t(lite ? 'liteHome.today.make' : 'home.makeIt')}
         </button>
-        <Link href={editHref} className={cn(buttonVariants({ variant: 'secondary', size: 'lg' }), 'w-full rounded-2xl')}>
-          <Pencil aria-hidden className="size-5" />
-          {t('common.edit')}
-        </Link>
+        {!lite && (
+          <Link href={editHref} className={cn(buttonVariants({ variant: 'secondary', size: 'lg' }), 'w-full rounded-2xl')}>
+            <Pencil aria-hidden className="size-5" />
+            {t('common.edit')}
+          </Link>
+        )}
       </div>
     </div>
   )

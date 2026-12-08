@@ -28,11 +28,15 @@ import { hasReelCopy } from '@/lib/media/storyboard'
 import { storyboardSchema } from '@/lib/validation/media'
 import { generatedCopySchema } from '@/services/ai/output'
 import { isImageGenerationConfigured } from '@/services/media/provider'
+import { proOnly } from '@/components/modes/pro-gate'
 
 export const metadata: Metadata = { title: 'Reel storyboard' }
 export const maxDuration = 120
 
 export default async function StoryboardPage({ params }: PageProps<'/dashboard/content/[id]/storyboard'>) {
+  // Lite owners see a short "this is in Pro" screen with their next step (Phase 10, Stage C).
+  const gate = await proOnly()
+  if (gate) return gate
   const { id } = await params
   const [{ business, profile }, item, pictures, billing] = await Promise.all([requireOnboardedBusiness(), getContentItem(id), listPictures(), getBillingOverview()])
   if (!item) notFound()

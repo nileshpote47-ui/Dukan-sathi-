@@ -4,7 +4,7 @@ import { Bell, LogOut } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { logout } from '@/app/(auth)/actions'
-import { DASHBOARD_NAV, NAV_GROUPS, activeTabFor, navItemFor, type NavItem } from '@/lib/config/navigation'
+import { DASHBOARD_NAV, LITE_NAV, NAV_GROUPS, activeTabFor, liteTabFor, navItemFor, type NavItem } from '@/lib/config/navigation'
 import type { MessageKey } from '@/lib/i18n'
 import { useI18n } from '@/lib/i18n/provider'
 import { cn } from '@/lib/utils/cn'
@@ -130,14 +130,41 @@ function BusinessCard({ shell }: { shell: ShellInfo }) {
   )
 }
 
-/** Desktop sidebar (md and up). */
-export function Sidebar({ shell }: { shell: ShellInfo }) {
+/** Lite's three sections as a plain list (desktop sidebar). */
+function LiteNavList() {
+  const pathname = usePathname()
+  const { t } = useI18n()
+  const activeTab = liteTabFor(pathname)
+  return (
+    <ul className="flex flex-col gap-0.5">
+      {LITE_NAV.map((item) => {
+        const active = activeTab === item.href
+        return (
+          <li key={item.href}>
+            <Link
+              href={item.href}
+              aria-current={active ? 'page' : undefined}
+              className={cn(
+                'flex min-h-12 items-center gap-3 rounded-xl px-3 text-base font-medium transition focus-visible:outline-2 focus-visible:outline-ring',
+                active ? 'bg-primary gradient-primary text-primary-foreground shadow-primary' : 'text-foreground hover:bg-muted',
+              )}
+            >
+              <item.icon aria-hidden className="size-5 shrink-0" />
+              {t(item.labelKey)}
+            </Link>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+/** Desktop sidebar (md and up). Lite shows its three sections only. */
+export function Sidebar({ shell, lite = false }: { shell: ShellInfo; lite?: boolean }) {
   const { t } = useI18n()
   return (
     <nav aria-label={t('common.menu')} className="flex h-full min-h-0 flex-col gap-4">
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <NavList items={DASHBOARD_NAV} />
-      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto">{lite ? <LiteNavList /> : <NavList items={DASHBOARD_NAV} />}</div>
       <div className="flex flex-col gap-2 border-t border-border pt-3">
         <BusinessCard shell={shell} />
         <LogoutButton />
@@ -149,18 +176,20 @@ export function Sidebar({ shell }: { shell: ShellInfo }) {
 /**
  * Phone navigation: five tabs at the bottom (Home, Create, Calendar, Inbox, My Dukaan), each an icon
  * with its label. Every other section opens from My Dukaan; its tab stays highlighted there.
+ * Lite: three tabs (माझा सेटअप, माझं दुकान, मदत).
  */
-export function MobileNav() {
+export function MobileNav({ lite = false }: { lite?: boolean }) {
   const pathname = usePathname()
   const { t } = useI18n()
-  const activeTab = activeTabFor(pathname)
+  const activeTab = lite ? liteTabFor(pathname) : activeTabFor(pathname)
+  const items = lite ? LITE_NAV : DASHBOARD_NAV.filter((item) => item.mobile)
 
   return (
     <nav
       aria-label={t('common.menu')}
       className="fixed inset-x-0 bottom-0 z-40 flex border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-16px_rgb(23_32_28/0.25)] backdrop-blur md:hidden"
     >
-      {DASHBOARD_NAV.filter((item) => item.mobile).map((item) => {
+      {items.map((item) => {
         const active = activeTab === item.href
         return (
           <Link

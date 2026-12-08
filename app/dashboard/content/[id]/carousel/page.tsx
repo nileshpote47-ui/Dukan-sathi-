@@ -18,12 +18,16 @@ import { carouselDefaults, carouselFromSaved } from '@/lib/media/carousel'
 import { stockOptions } from '@/lib/media/stock-options'
 import { generatedCopySchema, hasGeneratedCopy } from '@/services/ai/output'
 import { isImageGenerationConfigured } from '@/services/media/provider'
+import { proOnly } from '@/components/modes/pro-gate'
 
 export const metadata: Metadata = { title: 'Carousel' }
 // AI pictures for a slide can take a while (each generation has its own shorter timeout).
 export const maxDuration = 60
 
 export default async function CarouselPage({ params }: PageProps<'/dashboard/content/[id]/carousel'>) {
+  // Lite owners see a short "this is in Pro" screen with their next step (Phase 10, Stage C).
+  const gate = await proOnly()
+  if (gate) return gate
   const { id } = await params
   const [{ business, profile }, item, templates, pictures, billing] = await Promise.all([
     requireOnboardedBusiness(),

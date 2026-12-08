@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils/cn'
 import { intlLocale } from '@/lib/utils/datetime'
 import { parseContentListParams, type ContentListParams } from '@/lib/validation/content'
 import type { ContentStatus } from '@/lib/config/content'
+import { proOnly } from '@/components/modes/pro-gate'
 
 export const metadata: Metadata = { title: 'Content' }
 
@@ -32,6 +33,9 @@ function listHref(params: ContentListParams, overrides: Partial<ContentListParam
 }
 
 export default async function ContentListPage({ searchParams }: PageProps<'/dashboard/content'>) {
+  // Lite owners see a short "this is in Pro" screen with their next step (Phase 10, Stage C).
+  const gate = await proOnly()
+  if (gate) return gate
   const [{ profile }, raw] = await Promise.all([requireOnboardedBusiness(), searchParams])
   const params = parseContentListParams(raw)
   const { items, total } = await listContentItems(params)

@@ -7,6 +7,8 @@ import {
   Home,
   Images,
   Inbox,
+  LifeBuoy,
+  ListChecks,
   Link2,
   type LucideIcon,
   PlusCircle,
@@ -68,3 +70,28 @@ export const activeTabFor = (pathname: string) => navItemFor(pathname)?.tab ?? n
 
 /** Sections listed on the My Dukaan page (everything that is not a bottom tab). */
 export const MORE_SECTIONS = DASHBOARD_NAV.filter((item) => !item.mobile)
+
+/**
+ * Lite navigation (Phase 10, Stage C; owner's choice 2026-12-08): three tabs — माझा सेटअप, माझं दुकान, मदत.
+ * Everything else is in Pro; a Pro page opened in Lite shows the "हे Pro मध्ये आहे" screen.
+ */
+export interface LiteNavItem {
+  href: string
+  labelKey: MessageKey
+  icon: LucideIcon
+}
+
+export const LITE_NAV: LiteNavItem[] = [
+  { href: '/dashboard', labelKey: 'nav.lite.setup', icon: ListChecks },
+  { href: '/dashboard/my-dukaan', labelKey: 'nav.lite.shop', icon: Store },
+  { href: '/dashboard/help', labelKey: 'nav.lite.help', icon: LifeBuoy },
+]
+
+/** The Lite tab to highlight: shop details and settings belong to माझं दुकान. */
+export function liteTabFor(pathname: string): string | null {
+  if (pathname === '/dashboard') return '/dashboard'
+  if (pathname.startsWith('/dashboard/help')) return '/dashboard/help'
+  if (['/dashboard/my-dukaan', '/dashboard/business', '/dashboard/settings'].some((href) => pathname === href || pathname.startsWith(`${href}/`)))
+    return '/dashboard/my-dukaan'
+  return null
+}

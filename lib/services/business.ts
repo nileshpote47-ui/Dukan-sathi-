@@ -3,6 +3,7 @@ import { requireUser } from '@/lib/auth/dal'
 import { createClient } from '@/lib/supabase/server'
 import { dbError, type ServiceResult } from './errors'
 import type { TablesUpdate } from '@/types/database'
+import type { AppMode } from '@/lib/config/modes'
 
 /**
  * Business and profile writes. Every function resolves the signed-in user itself
@@ -45,6 +46,8 @@ export async function updateProfile(values: {
   full_name?: string
   preferred_language?: string
   product_update_emails?: boolean
+  /** Lite | Pro switch choice (a preference; the server decides whether the switch is offered). */
+  preferred_mode?: AppMode
 }): Promise<ServiceResult> {
   const user = await requireUser()
   const supabase = await createClient()

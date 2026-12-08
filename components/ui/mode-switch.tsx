@@ -1,41 +1,48 @@
-import Link from 'next/link'
-import { cn } from '@/lib/utils/cn'
+'use client'
 
-export type AppMode = 'lite' | 'pro'
+import { usePathname } from 'next/navigation'
+import type { AppMode } from '@/lib/config/modes'
+import { cn } from '@/lib/utils/cn'
 
 interface ModeSwitchProps {
   current: AppMode
-  liteHref: string
-  proHref: string
+  /** Server action that stores the choice (app/dashboard/mode-actions.ts). */
+  action: (formData: FormData) => Promise<void>
   liteLabel: string
   proLabel: string
   /** Accessible name of the group, e.g. "Lite किंवा Pro निवडा". */
   label: string
+  /** Page to open after switching; defaults to the current page. */
+  next?: string
   className?: string
   /** On the dark (logo-green) phone header. */
   onDark?: boolean
 }
 
 /**
- * Lite | Pro switch (like Chat | Code): two links, the current one highlighted. Shown only once the owner's
- * setup is complete (Phase 10, Stage C decides when) — never as a dead control.
+ * Lite | Pro switch (like Chat | Code): one tap, nothing is lost. Shown only to owners the server offers
+ * the switch to — never as a dead control. The current mode is pressed; the other one submits.
  */
-export function ModeSwitch({ current, liteHref, proHref, liteLabel, proLabel, label, className, onDark = false }: ModeSwitchProps) {
-  const items: { mode: AppMode; href: string; text: string }[] = [
-    { mode: 'lite', href: liteHref, text: liteLabel },
-    { mode: 'pro', href: proHref, text: proLabel },
+export function ModeSwitch({ current, action, liteLabel, proLabel, label, next, className, onDark = false }: ModeSwitchProps) {
+  const pathname = usePathname()
+  const items: { mode: AppMode; text: string }[] = [
+    { mode: 'LITE', text: liteLabel },
+    { mode: 'PRO', text: proLabel },
   ]
   return (
-    <nav aria-label={label} className={cn('inline-flex rounded-full p-1', onDark ? 'bg-white/10' : 'border border-border bg-card', className)}>
+    <form action={action} role="group" aria-label={label} className={cn('inline-flex rounded-full p-1', onDark ? 'bg-white/10' : 'border border-border bg-card', className)}>
+      <input type="hidden" name="next" value={next ?? pathname} />
       {items.map((item) => {
         const active = item.mode === current
         return (
-          <Link
+          <button
             key={item.mode}
-            href={item.href}
-            aria-current={active ? 'page' : undefined}
+            type={active ? 'button' : 'submit'}
+            name="mode"
+            value={item.mode}
+            aria-pressed={active}
             className={cn(
-              'inline-flex min-h-11 min-w-16 items-center justify-center rounded-full px-4 text-sm font-semibold transition',
+              'inline-flex min-h-11 min-w-14 items-center justify-center rounded-full px-3.5 text-sm font-semibold transition',
               'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
               active
                 ? 'bg-primary gradient-primary text-primary-foreground shadow-primary'
@@ -45,9 +52,9 @@ export function ModeSwitch({ current, liteHref, proHref, liteLabel, proLabel, la
             )}
           >
             {item.text}
-          </Link>
+          </button>
         )
       })}
-    </nav>
+    </form>
   )
 }
