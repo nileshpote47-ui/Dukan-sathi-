@@ -14,14 +14,14 @@ Never mark a future phase complete. Never repeat a completed phase.
 | 7 | Analytics, Admin & Business Intelligence | **COMPLETED** |
 | 8 | Production Hardening & Launch | **COMPLETED** |
 | 9 | UX Refresh & AI Studio (requested after launch) | **IN PROGRESS** — Stages 1, 2, 3a, 3b, reel video (MP4), Autopilot reels, carousels and the dashboard redesign completed |
-| 10 | DukaanSathi Lite & Pro — simple UI/UX (requested 2026-12-08) | **IN PROGRESS** — Stage A (UI/UX audit) completed |
+| 10 | DukaanSathi Lite & Pro — simple UI/UX (requested 2026-12-08) | **IN PROGRESS** — Stage A (UI/UX audit) completed; Stage B (simple design system) built, final checks running |
 
 **Product status: PRODUCTION_READY** (code, infrastructure, security, operations). **Roadmap: ALL_PLANNED_PHASES_COMPLETED.** Taking paying customers needs the owner-side launch steps in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#launch-checklist) (Supabase Pro, SMTP + email confirmation, Razorpay live, Meta App Review).
 
 ---
 
 ## PHASE 10 — DUKAANSATHI LITE & PRO (SIMPLE UI/UX)
-**Status: IN PROGRESS.** Stage A (UI/UX audit, no code changes) **COMPLETED** (2026-12-08). Plan and owner decisions: [docs/PHASE_10_MASTER_PROMPT.md](docs/PHASE_10_MASTER_PROMPT.md). Audit: [docs/PHASE_10.md](docs/PHASE_10.md).
+**Status: IN PROGRESS.** Stage A (UI/UX audit, no code changes) **COMPLETED** (2026-12-08). Stage B (simple design system) built 2026-12-08; final checks running. Plan and owner decisions: [docs/PHASE_10_MASTER_PROMPT.md](docs/PHASE_10_MASTER_PROMPT.md). Audit: [docs/PHASE_10.md](docs/PHASE_10.md).
 
 ### Stage A — findings (summary)
 - 42 screens checked in Marathi on a 360 px phone (public, sign-in, onboarding, every signed-in screen); axe-core WCAG 2.2 AA, keyboard pass, phone-speed measurements on local and production.
@@ -31,8 +31,14 @@ Never mark a future phase complete. Never repeat a completed phase.
 - The 115 untranslated keys are admin-only, brand names or test-only — owner-facing strings are complete.
 - Test data removed after every run (verified: 0 test shops, 0 temporary subscriptions).
 
+### Stage B — simple design system (built 2026-12-08, final checks running)
+- New building blocks in `components/ui/`: step screen header ("पायरी x / y") and big bottom action bar, status badge (icon + words) with the setup statuses in `lib/config/setup.ts`, step card, Lite | Pro switch (built, not shown until Stage C), confirm dialog (now used by every delete/disconnect/cancel), photo picker, chip; skip link on every layout.
+- Audit fixes: templates, permission codes, payment IDs, dates and times in Marathi/Hindi (no "PM"); every touch target ≥ 44 px; About/Contact translated and policy pages with a Marathi/Hindi summary over the binding English text; ELI10 words in all Marathi strings (same words in Hindi); fonts trimmed; calendar contrast, header shop name, composer focus ring, domain note in DEPLOYMENT.md.
+- mr and hi now have every English key (unit test enforces it). Marathi before/after list for the owner: [docs/PHASE_10_STAGE_B_MARATHI.md](docs/PHASE_10_STAGE_B_MARATHI.md). Details and test results: [docs/PHASE_10.md](docs/PHASE_10.md).
+- Front-end only: no migration, no new provider.
+
 ### Next
-Stage B (simple design system) is recommended; the owner chooses the next stage. Nothing beyond Stage A has been started.
+When Stage B's checks pass, the owner chooses the next stage (the plan's order: Stage C — sign-in with mobile OTP, Lite profile, Lite/Pro modes). Nothing beyond Stage B has been started.
 
 ---
 

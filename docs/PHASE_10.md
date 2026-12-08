@@ -5,7 +5,7 @@ Requested by the owner on 2026-12-08. One app with two modes: every new owner st
 | Stage | Scope | Status |
 |---|---|---|
 | A | UI/UX audit (no code changes) | **COMPLETED** (2026-12-08) |
-| B | Simple design system | Not started — waiting for the owner |
+| B | Simple design system | **IN PROGRESS** — built; final test run and phone re-check running |
 | C | Sign-in (mobile OTP + email), Lite profile, Lite/Pro modes | Not started |
 | D | Setup journey, AI guide, one-page website, Review QR | Not started |
 | E | Lite payment (₹1,049), free Starter month, domains and renewals | Not started |
@@ -242,3 +242,49 @@ None. All decisions are in section 2 of the plan.
 **Stage B — simple design system.** It fixes P0-3, P0-4, P1-5, P1-8, P1-9 and the P2 items, and adds the Lite building blocks: step screen, status badge, step card, Lite | Pro switch, big bottom action bar. No backend changes.
 
 The owner chooses the next stage.
+
+---
+
+## Stage B — simple design system
+Built 2026-12-08; final checks running. Front-end only: no migration, no new provider, no change to what is saved or charged.
+
+### New building blocks (`components/ui/`)
+| Piece | File | Used for |
+|---|---|---|
+| Step screen header ("पायरी 2 / 5", progress bar, the question as the page's h1, one help line) | `step-screen.tsx` (`StepHeader`) | Lite steps (Stage C/D) |
+| Big bottom action bar (thumb reach; `aboveNav` lifts it over the phone tab bar) | `step-screen.tsx` (`BottomActionBar`) | Lite steps, task screens |
+| Status badge (icon + words, never colour alone) | `status-badge.tsx`, statuses in `lib/config/setup.ts` | Setup journey: सुरू झालं नाही · काम सुरू आहे · तुमची माहिती हवी · मंजुरी हवी · तपासणी सुरू आहे · पूर्ण झालं · नंतर करतो · लक्ष द्या |
+| Step card (icon, title, why, status, one action) | `step-card.tsx` | Setup journey list |
+| Lite \| Pro switch (two links, `aria-current`) | `mode-switch.tsx` | Built, **not shown yet**: Stage C decides when (never a dead control) |
+| Confirm dialog (safe choice nearest the thumb, big buttons, friendly error) | `confirm-dialog.tsx` | Now used by delete post, delete picture, archive, disconnect account, cancel plan, cancel scheduled post |
+| Photo picker (one big camera/gallery target, preview, बदला / काढा) | `photo-picker.tsx` | Lite profile (Stage C) |
+| Chip (44 px, `aria-pressed`) | `chip.tsx` | Choice chips |
+| Skip link ("मुख्य मजकुरावर जा") | `components/layout/skip-link.tsx` | Every layout: dashboard, auth, onboarding, admin, home, pricing, About/Contact/policies |
+
+Empty, error and loading states already existed (`components/ui/states.tsx`, `skeleton.tsx`) and are reused as they are.
+
+### Audit fixes
+| # | Fix |
+|---|---|
+| P0-3 | Template names, descriptions and calls to action come from translations by slug (`lib/content/template-text.ts`; the AI prompt still gets the English row). Meta/Google permission codes are folded under a plain sentence ("इथे Dukaan Sathi काय करू शकतं?"). Payment IDs moved under "तपशील". Analytics dates are written in Marathi/Hindi. Times say "संध्याकाळ ७:००" / "शाम 7:00" instead of "PM" (`clockOptions()` in `lib/utils/datetime.ts`, also for weekly posting slots). A template's call to action is pre-filled only when the post is in the app's language. |
+| P0-4 | Every button size, chip, the bell, the language switch, toast close, footer links, summaries, slide dots and slot "remove" buttons are at least 44 × 44 px. Hidden file inputs are no longer tab stops. |
+| P1-5 | About and Contact are fully translated (visitor's language, or the owner's app language when signed in). Privacy, Terms, Refund and Delivery show a Marathi/Hindi "थोडक्यात" box on top and say that the English text below is the binding legal version (`lang="en"` on it). Policy dates are written in the reader's language. Language switch on these pages for visitors. |
+| P1-8 | ELI10 word table applied to all Marathi strings, with the same words in Hindi. Full before/after list for the owner: [PHASE_10_STAGE_B_MARATHI.md](PHASE_10_STAGE_B_MARATHI.md). One change from the plan's proposal: a draft is "अजून न दाखवलेली" (not "तयार, पण अजून न दाखवलेलं"), because "तयार" already names the next status; that status is now "दाखवायला तयार". |
+| P1-9 | Fonts: Mukta 400 + 600 and Baloo 2 700 only (was Mukta 400/500/600/700 + Baloo 600/700). |
+| P2-13 | Skip link on every layout; `main` is its target. |
+| P2-14 | Calendar: past days keep readable contrast (no faded row). |
+| P2-15 | The truncated shop name next to the logo is gone from the phone header. |
+| P2-16 | Create's writing box has its own focus ring. |
+| P2-17 | `docs/DEPLOYMENT.md`: domain `dukaansathi.co.in` marked live. |
+| P2-18 | Landing page TTFB: see the measurements below. |
+| Marathi/Hindi | The 115 missing keys (staff pages, test payments, brand names) are translated: mr and hi now have every English key; `tests/unit/i18n-keys.test.ts` fails on any missing key or placeholder mismatch. |
+
+### Tests
+Running — results are added here when the full run finishes.
+
+### Phone re-check (Marathi, 360 px, same 42 screens as Stage A)
+Running after the end-to-end tests.
+
+### Owner to-dos
+- Read [PHASE_10_STAGE_B_MARATHI.md](PHASE_10_STAGE_B_MARATHI.md) and mark any word that reads wrong.
+- Choose the next stage (C: sign-in with mobile OTP + Lite profile + Lite/Pro modes is the plan's order).

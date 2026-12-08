@@ -150,6 +150,6 @@ Until configured, each channel shows "Not set up yet" and cannot be selected.
 | **Manual** | Meta Business Verification + App Review → Live mode | ⏳ owner |
 | **Manual** | AI pictures: set `MEDIA_PROVIDER=gemini` (Production + Preview) and redeploy; until then plans show AI pictures as "Coming soon" | ⏳ owner |
 | Billing | Paid prices final (Starter ₹199, Growth ₹499, Premium ₹999; migration `20261202051815_launch_readiness`) | ✅ (owner, 2026-12-02) |
-| Optional | Custom domain (then update every URL in the table above) | ⏳ owner |
+| Optional | Custom domain `dukaansathi.co.in` (every URL above uses it; the old `*.vercel.app` address redirects pages to it) | ✅ live since 2026-12-01 |
 | Optional | AI pictures (`MEDIA_PROVIDER=gemini`), WhatsApp, Google | ⏳ owner |
 | Optional | External uptime monitor on `/api/health` | ⏳ owner |
