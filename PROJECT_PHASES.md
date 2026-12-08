@@ -14,8 +14,25 @@ Never mark a future phase complete. Never repeat a completed phase.
 | 7 | Analytics, Admin & Business Intelligence | **COMPLETED** |
 | 8 | Production Hardening & Launch | **COMPLETED** |
 | 9 | UX Refresh & AI Studio (requested after launch) | **IN PROGRESS** — Stages 1, 2, 3a, 3b, reel video (MP4), Autopilot reels, carousels and the dashboard redesign completed |
+| 10 | DukaanSathi Lite & Pro — simple UI/UX (requested 2026-12-08) | **IN PROGRESS** — Stage A (UI/UX audit) completed |
 
 **Product status: PRODUCTION_READY** (code, infrastructure, security, operations). **Roadmap: ALL_PLANNED_PHASES_COMPLETED.** Taking paying customers needs the owner-side launch steps in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#launch-checklist) (Supabase Pro, SMTP + email confirmation, Razorpay live, Meta App Review).
+
+---
+
+## PHASE 10 — DUKAANSATHI LITE & PRO (SIMPLE UI/UX)
+**Status: IN PROGRESS.** Stage A (UI/UX audit, no code changes) **COMPLETED** (2026-12-08). Plan and owner decisions: [docs/PHASE_10_MASTER_PROMPT.md](docs/PHASE_10_MASTER_PROMPT.md). Audit: [docs/PHASE_10.md](docs/PHASE_10.md).
+
+### Stage A — findings (summary)
+- 42 screens checked in Marathi on a 360 px phone (public, sign-in, onboarding, every signed-in screen); axe-core WCAG 2.2 AA, keyboard pass, phone-speed measurements on local and production.
+- Good: one h1 everywhere, no sideways scroll, axe clean on 41/42 screens, signed-in pages LCP 1.4–1.9 s on production under phone conditions.
+- P0: no mobile sign-in; new owners land in the full Pro app (no Lite mode or setup journey); English on Marathi owner screens (database templates, Meta permission codes, payment IDs, ISO dates); touch targets under 44 px.
+- P1: public/legal pages English only; Billing 6 screens long; Create overloaded (39 taps); jargon; ~470 KB of fonts; onboarding dropdown and long optional steps; Inbox "Coming soon" tab; Analytics length.
+- The 115 untranslated keys are admin-only, brand names or test-only — owner-facing strings are complete.
+- Test data removed after every run (verified: 0 test shops, 0 temporary subscriptions).
+
+### Next
+Stage B (simple design system) is recommended; the owner chooses the next stage. Nothing beyond Stage A has been started.
 
 ---
 
