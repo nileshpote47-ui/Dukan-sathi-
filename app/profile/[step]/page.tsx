@@ -9,6 +9,7 @@ import { OfferingsStep } from '@/components/profile/offerings-step'
 import { PhotoStep } from '@/components/profile/photo-step'
 import { ProfileSummary } from '@/components/profile/profile-summary'
 import { getBusiness, getProfile, requireUser } from '@/lib/auth/dal'
+import { localMobileDigits } from '@/lib/auth/phone'
 import { isBusinessCategory } from '@/lib/config/categories'
 import { isLanguageCode } from '@/lib/config/languages'
 import { defaultOfferingKind } from '@/lib/config/offerings'
@@ -35,7 +36,7 @@ export default async function ProfileStepPage({ params, searchParams }: PageProp
   if (!liteModeEnabled()) redirect('/onboarding')
   const [{ step }, query] = await Promise.all([params, searchParams])
   if (step !== PROFILE_PREVIEW && !isProfileStep(step)) notFound()
-  await requireUser()
+  const user = await requireUser()
   const [business, profile, locale] = await Promise.all([getBusiness(), getProfile(), journeyLocale()])
   const returnTo = parseReturnTo(query.back)
   const pendingName = typeof query.name === 'string' ? query.name.trim().slice(0, 100) : ''
@@ -64,7 +65,14 @@ export default async function ProfileStepPage({ params, searchParams }: PageProp
         />
       )
     case 'contact':
-      return <ContactStep links={stepLinks('contact', returnTo)} phone={business.phone ?? ''} whatsapp={business.whatsapp_number ?? ''} />
+      // An owner who signed in with a mobile number finds it already filled in.
+      return (
+        <ContactStep
+          links={stepLinks('contact', returnTo)}
+          phone={business.phone ?? localMobileDigits(user.phone) ?? ''}
+          whatsapp={business.whatsapp_number ?? ''}
+        />
+      )
     case 'address':
       return (
         <AddressStep

@@ -6,9 +6,11 @@ import { buttonVariants } from '@/components/ui/button'
 import { Card, CardTitle } from '@/components/ui/card'
 import { isAdmin } from '@/lib/auth/admin'
 import { getProfile, requireOnboardedBusiness, requireUser } from '@/lib/auth/dal'
+import { phoneLoginReady } from '@/lib/auth/phone-login'
 import { isLanguageCode } from '@/lib/config/languages'
 import { getTranslator } from '@/lib/i18n'
 import { formatDate, intlLocale } from '@/lib/utils/datetime'
+import { AccountMethods } from './account-methods'
 import { SettingsForm } from './settings-form'
 
 export const metadata: Metadata = { title: 'Settings' }
@@ -25,11 +27,10 @@ export default async function SettingsPage() {
       <div className="grid max-w-3xl gap-4">
         <Card>
           <CardTitle>{t('settings.account')}</CardTitle>
-          <dl className="mt-4 grid gap-3">
-            <div className="grid gap-0.5 sm:grid-cols-[10rem_1fr]">
-              <dt className="text-sm text-muted-foreground">{t('settings.email')}</dt>
-              <dd className="break-words">{user.email}</dd>
-            </div>
+          <div className="mt-4">
+            <AccountMethods email={user.email} phone={user.phone} phoneReady={phoneLoginReady()} />
+          </div>
+          <dl className="mt-3 grid gap-3 border-t border-border pt-3">
             {profile && (
               <div className="grid gap-0.5 sm:grid-cols-[10rem_1fr]">
                 <dt className="text-sm text-muted-foreground">{t('settings.memberSince')}</dt>
@@ -52,7 +53,7 @@ export default async function SettingsPage() {
         <Card>
           <CardTitle>{t('settings.preferences')}</CardTitle>
           <div className="mt-4">
-            <SettingsForm language={language} productUpdateEmails={profile?.product_update_emails ?? true} />
+            <SettingsForm language={language} productUpdateEmails={profile?.product_update_emails ?? true} canEmail={Boolean(user.email)} />
           </div>
         </Card>
       </div>

@@ -16,7 +16,7 @@ test('signed-out visitors are sent to login and back after signing in', async ({
 })
 
 test('login shows friendly errors and validation', async ({ page }) => {
-  await page.goto('/login')
+  await page.goto('/login?with=email')
   await page.getByRole('button', { name: 'Log in' }).click()
   await expect(page.getByText('This field is required.').first()).toBeVisible()
 
@@ -29,7 +29,7 @@ test('login shows friendly errors and validation', async ({ page }) => {
 })
 
 test('sign-up form validates before contacting the server', async ({ page }) => {
-  await page.goto('/signup')
+  await page.goto('/signup?with=email')
   await page.getByLabel('Your name').fill('R')
   await page.getByLabel('Email').fill('not-an-email')
   await page.getByLabel('Password').fill('short')
@@ -129,7 +129,7 @@ test.describe('with test users', () => {
     await tab.close()
 
     // Signed-in users are sent away from login.
-    await page.goto('/login')
+    await page.goto('/login?with=email')
     await expect(page).toHaveURL(/\/dashboard$/)
 
     // Edit with an invalid value first.

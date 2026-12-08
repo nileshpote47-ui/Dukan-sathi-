@@ -26,6 +26,17 @@ export function authErrorMessage(error: AuthError | null | undefined): MessageKe
       return 'errors.emailInvalid'
     case 'signup_disabled':
       return 'errors.signupDisabled'
+    case 'phone_provider_disabled':
+    case 'sms_send_failed':
+      return 'auth.phone.sendFailed'
+    case 'over_sms_send_rate_limit':
+      return 'auth.phone.tooMany'
+    case 'otp_expired':
+      return 'auth.phone.codeWrong'
+    case 'phone_exists':
+      return 'auth.phone.taken'
+    case 'reauthentication_needed':
+      return 'auth.reauthNeeded'
     case 'session_expired':
     case 'session_not_found':
     case 'refresh_token_not_found':

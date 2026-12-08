@@ -89,6 +89,8 @@ export interface AdminBusinessDetail {
 export interface AdminUserRow {
   id: string
   email: string | null
+  /** Mobile sign-in number as Supabase stores it ("919876543210"); null for email-only accounts. */
+  phone: string | null
   created_at: string
   last_sign_in_at: string | null
   confirmed: boolean

@@ -1,23 +1,23 @@
 'use server'
 
-import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { authErrorMessage } from '@/lib/auth/errors'
+import { mayCheckCode, maySendCode, phoneLoginReady } from '@/lib/auth/phone-login'
+import { requestSiteUrl } from '@/lib/auth/site-url'
 import { createClient } from '@/lib/supabase/server'
 import { log } from '@/lib/observability/log'
-import { forgotPasswordSchema, loginSchema, resetPasswordSchema, safeNextPath, signupSchema } from '@/lib/validation/auth'
+import {
+  forgotPasswordSchema,
+  loginSchema,
+  phoneSendSchema,
+  phoneVerifySchema,
+  resetPasswordSchema,
+  safeNextPath,
+  signupSchema,
+} from '@/lib/validation/auth'
 import { validationFailure, type ActionResult } from '@/lib/validation/result'
 
 export type AuthFormState = (ActionResult<{ checkEmail?: string }> & { email?: string }) | null
-
-/** Base URL for links in emails: configured site URL, else the request's own origin. */
-async function siteUrl() {
-  if (process.env.NEXT_PUBLIC_SITE_URL) return process.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, '')
-  const h = await headers()
-  const host = h.get('x-forwarded-host') ?? h.get('host')
-  const proto = h.get('x-forwarded-proto') ?? 'https'
-  return `${proto}://${host}`
-}
 
 export async function login(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   const email = String(formData.get('email') ?? '')
@@ -47,7 +47,7 @@ export async function signup(_prev: AuthFormState, formData: FormData): Promise<
     options: {
       // Display name only. Never used for authorization.
       data: { full_name: parsed.data.fullName },
-      emailRedirectTo: `${await siteUrl()}/auth/confirm?next=/onboarding`,
+      emailRedirectTo: `${await requestSiteUrl()}/auth/confirm?next=/onboarding`,
     },
   })
   if (error) return { ok: false, error: authErrorMessage(error), email }
@@ -73,7 +73,7 @@ export async function requestPasswordReset(_prev: ResetFormState, formData: Form
 
   const supabase = await createClient()
   const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
-    redirectTo: `${await siteUrl()}/auth/confirm?next=/reset-password`,
+    redirectTo: `${await requestSiteUrl()}/auth/confirm?next=/reset-password`,
   })
   if (error) {
     const message = authErrorMessage(error)
@@ -98,6 +98,49 @@ export async function updatePassword(_prev: ResetFormState, formData: FormData):
   if (error) return { ok: false, error: error.code === 'same_password' ? 'auth.samePassword' : authErrorMessage(error) }
 
   redirect('/dashboard')
+}
+
+export type PhoneCodeState = (ActionResult<{ sent: string; at: number }> & { phone?: string }) | null
+
+/**
+ * "मोबाईल नंबरने", step 1: Supabase sends a 6-digit code by SMS. The same step signs in an existing owner
+ * and creates the account of a new one (one person, one account per number). Off until PHONE_LOGIN is on.
+ */
+export async function sendPhoneCode(_prev: PhoneCodeState, formData: FormData): Promise<PhoneCodeState> {
+  const phone = String(formData.get('phone') ?? '')
+  if (!phoneLoginReady()) return { ok: false, error: 'auth.phone.unavailable', phone }
+  const parsed = phoneSendSchema.safeParse({ phone })
+  if (!parsed.success) return { ...validationFailure(parsed.error), phone }
+
+  const gate = await maySendCode(parsed.data.phone)
+  if (gate !== 'ok') return { ok: false, error: gate === 'limited' ? 'auth.phone.tooMany' : 'auth.phone.sendFailed', phone }
+
+  const supabase = await createClient()
+  const { error } = await supabase.auth.signInWithOtp({ phone: parsed.data.phone, options: { shouldCreateUser: true, channel: 'sms' } })
+  if (error) {
+    log.warn('[auth] sign-in code not sent', { code: error.code ?? null, status: error.status ?? null })
+    return { ok: false, error: authErrorMessage(error), phone }
+  }
+  // `at` restarts the "send again" countdown after every send.
+  return { ok: true, data: { sent: parsed.data.phone, at: Date.now() } }
+}
+
+export type PhoneVerifyState = ActionResult<null> | null
+
+/** Step 2: the code from the SMS signs the owner in. */
+export async function verifyPhoneCode(_prev: PhoneVerifyState, formData: FormData): Promise<PhoneVerifyState> {
+  if (!phoneLoginReady()) return { ok: false, error: 'auth.phone.unavailable' }
+  const parsed = phoneVerifySchema.safeParse({ phone: formData.get('phone'), code: formData.get('code') })
+  if (!parsed.success) return validationFailure(parsed.error)
+
+  const gate = await mayCheckCode(parsed.data.phone)
+  if (gate !== 'ok') return { ok: false, error: gate === 'limited' ? 'auth.phone.tooManyTries' : 'errors.generic' }
+
+  const supabase = await createClient()
+  const { error } = await supabase.auth.verifyOtp({ phone: parsed.data.phone, token: parsed.data.code, type: 'sms' })
+  if (error) return { ok: false, error: authErrorMessage(error) }
+
+  redirect(safeNextPath(formData.get('next')))
 }
 
 export async function logout() {

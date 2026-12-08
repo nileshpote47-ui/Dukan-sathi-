@@ -17,6 +17,27 @@ export type Database = {
   }
   public: {
     Tables: {
+      auth_rate_counters: {
+        Row: {
+          action: string
+          hits: number
+          subject: string
+          window_start: string
+        }
+        Insert: {
+          action: string
+          hits?: number
+          subject: string
+          window_start: string
+        }
+        Update: {
+          action?: string
+          hits?: number
+          subject?: string
+          window_start?: string
+        }
+        Relationships: []
+      }
       autopilot_posts: {
         Row: {
           business_id: string
@@ -1327,6 +1348,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      auth_rate_hit: {
+        Args: {
+          p_action: string
+          p_limit: number
+          p_secret: string
+          p_subject: string
+          p_window_seconds: number
+        }
+        Returns: boolean
+      }
       autopilot_begin: {
         Args: {
           p_business_id: string

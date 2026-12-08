@@ -1,8 +1,9 @@
 import type { Metadata } from 'next'
-import { AuthForm } from '@/components/forms/auth-form'
+import { SignInPage } from '@/components/forms/sign-in-page'
 
 export const metadata: Metadata = { title: 'Create account' }
 
-export default function SignupPage() {
-  return <AuthForm mode="signup" />
+export default async function SignupPage({ searchParams }: PageProps<'/signup'>) {
+  const { with: withParam } = await searchParams
+  return <SignInPage mode="signup" withParam={withParam} />
 }

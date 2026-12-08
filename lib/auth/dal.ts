@@ -14,6 +14,8 @@ import type { Tables } from '@/types/database'
 export interface CurrentUser {
   id: string
   email: string | null
+  /** Mobile number for owners who sign in with one (Supabase stores it without "+", e.g. "919876543210"). */
+  phone: string | null
 }
 
 /** Verified current user, or null when signed out. */
@@ -22,7 +24,8 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const { data, error } = await supabase.auth.getClaims()
   const sub = data?.claims?.sub
   if (error || !sub) return null
-  return { id: sub, email: typeof data.claims.email === 'string' ? data.claims.email : null }
+  const text = (value: unknown) => (typeof value === 'string' && value.trim() ? value : null)
+  return { id: sub, email: text(data.claims.email), phone: text(data.claims.phone) }
 })
 
 /** Current user; redirects to login when signed out. */

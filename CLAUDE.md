@@ -35,6 +35,8 @@ Next.js 16 differs from older versions: read `node_modules/next/dist/docs/` befo
 - Billing: plans, prices and limits are data (`billing_plans`, `plan_entitlements`); never hard-code them. Metered operations go through `withUsage()` / `reserveUsage()` (`lib/billing/usage.ts`): reserve → run → commit on success / release on failure. Payment and subscription state change ONLY in `billing_process_webhook()` (signed webhooks, Vault secret); never from the browser or a Server Action. Providers live in `services/billing/`; tests use `BILLING_PROVIDER=mock`.
 - No fake functionality, fake metrics or fake integrations. Unbuilt features show "Coming soon".
 
+- Mobile sign-in (Phase 10): Supabase phone OTP only through `sendPhoneCode()` / `verifyPhoneCode()` (`app/(auth)/actions.ts`) and, in Settings, `addPhoneAction()` / `verifyAddedPhoneAction()`. Indian mobiles only (`normalizeIndianMobile()`). Every code sent or checked is counted first by `maySendCode()` / `mayCheckCode()` (`lib/auth/phone-login.ts`: per number and per network address, stored only as keyed hashes by `auth_rate_hit()`, fails closed). Off unless `PHONE_LOGIN=on` and the server secret is set ("Coming soon" otherwise). One person, one account: the other method is added to the same account in Settings, never a second account. Tests use Supabase test numbers with a fixed code; never send real SMS.
+
 ## Security rules
 - RLS on every table in `public`, with explicit policies per operation (`USING` + `WITH CHECK`). No "allow all authenticated" policies.
 - Ownership comes from `auth.uid()`, never from client input or user metadata. Never accept `owner_id`/`user_id` from forms.

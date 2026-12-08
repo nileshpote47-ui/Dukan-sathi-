@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { displayMobile } from '@/lib/auth/phone'
 import { notFound } from 'next/navigation'
 import { Tile } from '@/components/admin/ui'
 import { getProfile } from '@/lib/auth/dal'
@@ -19,7 +20,7 @@ export default async function AdminUserPage({ params }: PageProps<'/admin/users/
   return (
     <>
       <Link href="/admin/users" className="mb-3 inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground">← {t('admin.nav.users')}</Link>
-      <h1 className="text-2xl font-bold break-all">{u.email ?? u.id}</h1>
+      <h1 className="text-2xl font-bold break-all">{u.email ?? displayMobile(u.phone) ?? u.id}</h1>
       <p className="mb-6 text-sm text-muted-foreground">
         {u.confirmed ? t('admin.confirmed') : t('admin.unconfirmed')}
         {u.banned && ` · ${t('admin.banned')}`}

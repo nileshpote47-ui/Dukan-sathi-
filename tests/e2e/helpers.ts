@@ -10,7 +10,8 @@ export const users = {
 export const hasTestUsers = Boolean(users.a.email && users.a.password && users.b.email && users.b.password)
 
 export async function login(page: Page, user: { email: string; password: string }, next?: string) {
-  await page.goto(next ? `/login?next=${encodeURIComponent(next)}` : '/login')
+  // "ई-मेलने": with mobile sign-in on, /login opens on the mobile number first.
+  await page.goto(next ? `/login?with=email&next=${encodeURIComponent(next)}` : '/login?with=email')
   await page.getByLabel('Email').fill(user.email)
   await page.getByLabel('Password').fill(user.password)
   await page.getByRole('button', { name: 'Log in' }).click()

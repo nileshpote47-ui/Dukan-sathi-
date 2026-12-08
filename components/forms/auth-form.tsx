@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useActionState } from 'react'
+import { useActionState, type ReactNode } from 'react'
 import { login, signup, type AuthFormState } from '@/app/(auth)/actions'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -10,8 +10,11 @@ import { Input } from '@/components/ui/input'
 import { ConfirmationState, FormError } from '@/components/ui/states'
 import { useI18n } from '@/lib/i18n/provider'
 
-/** Login and sign-up share one form; mode switches fields and the server action. */
-export function AuthForm({ mode, next }: { mode: 'login' | 'signup'; next?: string }) {
+/**
+ * Email login and sign-up share one form; mode switches fields and the server action.
+ * `header` (title and the mobile / email choice) comes from the page.
+ */
+export function AuthForm({ mode, next, header }: { mode: 'login' | 'signup'; next?: string; header: ReactNode }) {
   const { t } = useI18n()
   const isSignup = mode === 'signup'
   const [state, action, pending] = useActionState<AuthFormState, FormData>(isSignup ? signup : login, null)
@@ -37,8 +40,7 @@ export function AuthForm({ mode, next }: { mode: 'login' | 'signup'; next?: stri
 
   return (
     <Card>
-      <h1 className="text-2xl font-bold">{t(isSignup ? 'auth.signupTitle' : 'auth.loginTitle')}</h1>
-      <p className="mt-1 text-muted-foreground">{t(isSignup ? 'auth.signupSubtitle' : 'auth.loginSubtitle')}</p>
+      {header}
 
       <form action={action} className="mt-6 flex flex-col gap-4" noValidate>
         {next && <input type="hidden" name="next" value={next} />}

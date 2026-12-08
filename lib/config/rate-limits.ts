@@ -27,3 +27,21 @@ export const RATE_LIMITS = {
 } as const satisfies Record<string, { limit: number; windowSeconds: number }>
 
 export type RateLimitedAction = keyof typeof RATE_LIMITS
+
+/*
+ * Mobile sign-in codes (Phase 10, Stage C): every SMS costs money and is a target for SMS-pumping fraud,
+ * so codes are limited per mobile number and per network address BEFORE Supabase is asked to send one.
+ * Counted by auth_rate_hit() with hashed subjects (no number or address is stored). Supabase's own
+ * limits (one code a minute per number, a project-wide hourly cap) still apply on top.
+ */
+export const SIGN_IN_CODE_LIMITS = {
+  // A real owner needs one code, sometimes a second or third when the SMS is slow.
+  code_send_number: { limit: 3, windowSeconds: 15 * 60 },
+  code_send_number_day: { limit: 8, windowSeconds: 24 * 60 * 60 },
+  // One shop, one family phone, a few numbers tried: generous, but stops a script walking a number range.
+  code_send_address: { limit: 10, windowSeconds: 60 * 60 },
+  // Wrong codes typed for one number (each code also expires on its own).
+  code_check_number: { limit: 10, windowSeconds: 15 * 60 },
+} as const satisfies Record<string, { limit: number; windowSeconds: number }>
+
+export type SignInCodeLimit = keyof typeof SIGN_IN_CODE_LIMITS

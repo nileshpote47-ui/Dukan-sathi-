@@ -11,7 +11,8 @@ import type { MessageKey } from '@/lib/i18n'
 import { useI18n } from '@/lib/i18n/provider'
 import { saveSettings } from './actions'
 
-export function SettingsForm({ language, productUpdateEmails }: { language: LanguageCode; productUpdateEmails: boolean }) {
+/** `canEmail`: the "email me about new features" choice is shown only to owners with an account email. */
+export function SettingsForm({ language, productUpdateEmails, canEmail }: { language: LanguageCode; productUpdateEmails: boolean; canEmail: boolean }) {
   const { t } = useI18n()
   const toast = useToast()
   const router = useRouter()
@@ -53,18 +54,20 @@ export function SettingsForm({ language, productUpdateEmails }: { language: Lang
         </div>
       </fieldset>
 
-      <fieldset>
-        <legend className="mb-2 text-sm font-medium">{t('settings.notifications')}</legend>
-        <label className="flex min-h-11 cursor-pointer items-start gap-3">
-          <Checkbox checked={updates} onChange={(e) => setUpdates(e.target.checked)} aria-describedby={hintId} className="mt-0.5" />
-          <span>
-            {t('settings.productUpdates')}
-            <span id={hintId} className="block text-sm text-muted-foreground">
-              {t('settings.productUpdatesHint')}
+      {canEmail && (
+        <fieldset>
+          <legend className="mb-2 text-sm font-medium">{t('settings.notifications')}</legend>
+          <label className="flex min-h-11 cursor-pointer items-start gap-3">
+            <Checkbox checked={updates} onChange={(e) => setUpdates(e.target.checked)} aria-describedby={hintId} className="mt-0.5" />
+            <span>
+              {t('settings.productUpdates')}
+              <span id={hintId} className="block text-sm text-muted-foreground">
+                {t('settings.productUpdatesHint')}
+              </span>
             </span>
-          </span>
-        </label>
-      </fieldset>
+          </label>
+        </fieldset>
+      )}
 
       <FormError message={error ? t(error) : null} />
       <Button type="submit" loading={pending} className="self-start">

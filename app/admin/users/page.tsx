@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { displayMobile } from '@/lib/auth/phone'
 import { DataTable, Pager, pageParam, textParam } from '@/components/admin/ui'
 import { getProfile } from '@/lib/auth/dal'
 import { ADMIN_PAGE_SIZE, adminUsers } from '@/lib/data/admin'
@@ -26,10 +27,10 @@ export default async function AdminUsersPage({ searchParams }: PageProps<'/admin
       </form>
       <DataTable
         caption={t('admin.nav.users')}
-        headers={[t('admin.col.email'), t('admin.col.business'), t('admin.col.status'), t('admin.col.lastSignIn'), t('admin.col.created')]}
+        headers={[t('admin.col.account'), t('admin.col.business'), t('admin.col.status'), t('admin.col.lastSignIn'), t('admin.col.created')]}
         empty={t('admin.empty')}
         rows={data.rows.map((u) => [
-          <Link key="e" href={`/admin/users/${u.id}`} className="font-semibold break-all underline-offset-4 hover:underline">{u.email ?? u.id}</Link>,
+          <Link key="e" href={`/admin/users/${u.id}`} className="font-semibold break-all underline-offset-4 hover:underline">{u.email ?? displayMobile(u.phone) ?? u.id}</Link>,
           u.business ? <Link key="b" href={`/admin/businesses/${u.business.id}`} className="underline-offset-4 hover:underline">{u.business.name}</Link> : '—',
           [u.confirmed ? t('admin.confirmed') : t('admin.unconfirmed'), u.banned ? t('admin.banned') : null, u.is_admin ? t('admin.badge') : null].filter(Boolean).join(' · '),
           u.last_sign_in_at ? formatDateTime(u.last_sign_in_at, locale) : '—',

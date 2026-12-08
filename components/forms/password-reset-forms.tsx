@@ -34,8 +34,11 @@ function ResendLink({ email, action, pending }: { email: string; action: (formDa
   )
 }
 
-/** "Forgot password": asks for the account email and sends a reset link. */
-export function ForgotPasswordForm() {
+/**
+ * "Forgot password": asks for the account email and sends a reset link. When mobile sign-in is on,
+ * a note tells mobile owners they need no password (`phoneReady`).
+ */
+export function ForgotPasswordForm({ phoneReady = false }: { phoneReady?: boolean }) {
   const { t } = useI18n()
   const [state, action, pending] = useActionState<ResetFormState, FormData>(requestPasswordReset, null)
 
@@ -75,6 +78,14 @@ export function ForgotPasswordForm() {
           {pending ? t('auth.forgotSending') : t('auth.forgotButton')}
         </Button>
       </form>
+      {phoneReady && (
+        <p className="mt-6 rounded-2xl bg-primary-soft p-4 text-sm">
+          {t('auth.forgotPhoneNote')}{' '}
+          <Link href="/login" className={linkClass}>
+            {t('auth.forgotPhoneLink')}
+          </Link>
+        </p>
+      )}
       <p className="mt-6 text-center text-sm text-muted-foreground">
         <Link href="/login" className={linkClass}>
           {t('auth.backToLogin')}
