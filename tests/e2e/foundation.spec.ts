@@ -152,8 +152,9 @@ test.describe('with test users', () => {
     await expect(main.getByText('Shree Ganesh Kirana Stores')).toBeVisible()
     await expect(main.getByText('412211')).toBeVisible()
     await expect(main.getByRole('link', { name: /instagram\.com\/shreeganeshkirana/ })).toBeVisible()
-    // The header shows the new name too.
-    await expect(page.getByRole('banner').getByText('Shree Ganesh Kirana Stores')).toBeVisible()
+    // My Dukaan shows the new name too (the phone header no longer repeats it: Phase 10 Stage B).
+    await page.goto('/dashboard/my-dukaan')
+    await expect(page.getByRole('heading', { name: 'Shree Ganesh Kirana Stores', level: 1 })).toBeVisible()
 
     // Analytics is live since Phase 7.
     await page.goto('/dashboard/analytics')

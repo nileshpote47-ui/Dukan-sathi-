@@ -219,8 +219,11 @@ test('calendar: tap a day, see its posts, schedule a ready post on that day, com
 
   await page.goto(`/dashboard/calendar?month=${tomorrow.slice(0, 7)}&day=${tomorrow}`)
   // The chooser opens by itself on a day with nothing on it; otherwise one tap opens it.
+  // Decide from the panel's own state, not from the list's visibility (a click on an open panel closes it).
   const ready = page.getByRole('list', { name: 'Ready posts' })
-  if (!(await ready.isVisible())) await page.getByText('Schedule a post on this day').click()
+  const chooser = page.locator('details').filter({ hasText: 'Schedule a post on this day' })
+  await expect(chooser).toBeVisible()
+  if ((await chooser.getAttribute('open')) === null) await page.getByText('Schedule a post on this day').click()
   await expect(ready.getByRole('link', { name: /Diwali rice offer/ })).toBeVisible()
   await expect(ready.getByRole('link', { name: /Draft idea/ })).toHaveCount(0) // drafts must be marked ready first
   await ready.getByRole('link', { name: /Diwali rice offer/ }).click()
