@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils/cn'
  */
 export function chipVariants({ selected = false, className }: { selected?: boolean; className?: string } = {}) {
   return cn(
-    'inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition',
+    'inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition',
     'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50',
     selected ? 'border-primary bg-primary-soft text-primary' : 'border-border bg-card text-foreground hover:border-primary',
     className,

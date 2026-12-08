@@ -12,12 +12,12 @@ const variants = {
   link: 'text-primary underline-offset-4 hover:underline min-h-0 px-0',
 } as const
 
-// Every size is at least 44 px tall (WCAG 2.2 target size; easy for a thumb). `xl` is the one big action of a step screen.
+// Every size is at least 44 × 44 px (WCAG 2.2 target size; easy for a thumb). `xl` is the one big action of a step screen.
 const sizes = {
-  md: 'min-h-11 px-4 text-base',
-  lg: 'min-h-12 px-6 text-base',
-  xl: 'min-h-14 px-6 text-lg font-semibold',
-  sm: 'min-h-11 px-3 text-sm',
+  md: 'min-h-11 min-w-11 px-4 text-base',
+  lg: 'min-h-12 min-w-12 px-6 text-base',
+  xl: 'min-h-14 min-w-14 px-6 text-lg font-semibold',
+  sm: 'min-h-11 min-w-11 px-3 text-sm',
   icon: 'size-11',
 } as const
 

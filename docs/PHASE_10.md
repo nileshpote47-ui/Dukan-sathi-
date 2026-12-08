@@ -5,7 +5,7 @@ Requested by the owner on 2026-12-08. One app with two modes: every new owner st
 | Stage | Scope | Status |
 |---|---|---|
 | A | UI/UX audit (no code changes) | **COMPLETED** (2026-12-08) |
-| B | Simple design system | **IN PROGRESS** — built; final test run and phone re-check running |
+| B | Simple design system | **BUILT AND CHECKED** — 3 billing payment tests wait for the owner (temporary test key in Vault, see below) |
 | C | Sign-in (mobile OTP + email), Lite profile, Lite/Pro modes | Not started |
 | D | Setup journey, AI guide, one-page website, Review QR | Not started |
 | E | Lite payment (₹1,049), free Starter month, domains and renewals | Not started |
@@ -246,7 +246,7 @@ The owner chooses the next stage.
 ---
 
 ## Stage B — simple design system
-Built 2026-12-08; final checks running. Front-end only: no migration, no new provider, no change to what is saved or charged.
+Built and checked 2026-12-08. Front-end only: no migration, no new provider, no change to what is saved or charged.
 
 ### New building blocks (`components/ui/`)
 | Piece | File | Used for |
@@ -267,7 +267,7 @@ Empty, error and loading states already existed (`components/ui/states.tsx`, `sk
 | # | Fix |
 |---|---|
 | P0-3 | Template names, descriptions and calls to action come from translations by slug (`lib/content/template-text.ts`; the AI prompt still gets the English row). Meta/Google permission codes are folded under a plain sentence ("इथे Dukaan Sathi काय करू शकतं?"). Payment IDs moved under "तपशील". Analytics dates are written in Marathi/Hindi. Times say "संध्याकाळ ७:००" / "शाम 7:00" instead of "PM" (`clockOptions()` in `lib/utils/datetime.ts`, also for weekly posting slots). A template's call to action is pre-filled only when the post is in the app's language. |
-| P0-4 | Every button size, chip, the bell, the language switch, toast close, footer links, summaries, slide dots and slot "remove" buttons are at least 44 × 44 px. Hidden file inputs are no longer tab stops. |
+| P0-4 | Every button size (now also a 44 px minimum width), chip, the bell, the language switch, toast close, footer links, summaries and slot "remove" buttons are at least 44 × 44 px. Carousel slide dots are 32 × 44 px on purpose, so that 10 slides fit on one row (swiping the picture is the main way to move). Hidden file inputs are no longer tab stops. |
 | P1-5 | About and Contact are fully translated (visitor's language, or the owner's app language when signed in). Privacy, Terms, Refund and Delivery show a Marathi/Hindi "थोडक्यात" box on top and say that the English text below is the binding legal version (`lang="en"` on it). Policy dates are written in the reader's language. Language switch on these pages for visitors. |
 | P1-8 | ELI10 word table applied to all Marathi strings, with the same words in Hindi. Full before/after list for the owner: [PHASE_10_STAGE_B_MARATHI.md](PHASE_10_STAGE_B_MARATHI.md). One change from the plan's proposal: a draft is "अजून न दाखवलेली" (not "तयार, पण अजून न दाखवलेलं"), because "तयार" already names the next status; that status is now "दाखवायला तयार". |
 | P1-9 | Fonts: Mukta 400 + 600 and Baloo 2 700 only (was Mukta 400/500/600/700 + Baloo 600/700). |
@@ -276,15 +276,38 @@ Empty, error and loading states already existed (`components/ui/states.tsx`, `sk
 | P2-15 | The truncated shop name next to the logo is gone from the phone header. |
 | P2-16 | Create's writing box has its own focus ring. |
 | P2-17 | `docs/DEPLOYMENT.md`: domain `dukaansathi.co.in` marked live. |
-| P2-18 | Landing page TTFB: see the measurements below. |
+| P2-18 | Landing page: 742 KB → 627 KB on the local build (fonts trimmed). The 2.5 s first-hit TTFB was measured on production; it is re-measured after the next deploy. |
+| Words (late) | The last loanwords on Posts, Calendar and Analytics: "शेड्यूल" → "वेळ ठरलेली / वेळ ठरवा", "प्रकाशित" → "लोकांना दाखवली", "अयशस्वी" → "गेली नाही" (Posts tabs: वेळ ठरलेल्या · दाखवलेल्या · न गेलेल्या); the same in Hindi (समय तय · दिखाई गई · नहीं गई). The Posts tabs wrap instead of scrolling off the screen. |
 | Marathi/Hindi | The 115 missing keys (staff pages, test payments, brand names) are translated: mr and hi now have every English key; `tests/unit/i18n-keys.test.ts` fails on any missing key or placeholder mismatch. |
 
 ### Tests
-Running — results are added here when the full run finishes.
+| Check | Result |
+|---|---|
+| `npm run lint`, `npm run typecheck`, `npm run build` | ✅ |
+| `npm test` (unit) | ✅ 424 / 424 (26 files), incl. new `design-system.test.ts` and full mr/hi key + placeholder parity |
+| `npm run test:e2e` (mock providers, phone size) | ✅ 59 passed · ❌ 1 failed · 17 skipped · 2 did not run — details below |
+| Premium + admin end-to-end (`E2E_PLAN=premium E2E_ADMIN=1`, temporary Premium subscription and admin grant) | ✅ ai-video, analytics (with admin), autopilot, reel-video 15 / 15 · publishing 10 / 10 (twice) |
+| `npm run test:db` | Not re-run: Stage B has no migration and no database change |
+
+- The 1 failed + 2 not run are the paid billing tests (paid checkout → webhook, webhooks, billing security). They need the temporary `mock_webhook_secret` in Supabase Vault while they run (tests/e2e/README.md); without it the app refuses mock payment events (`not_configured` in the server log — the safety rule working). Storing that throwaway test key needs a step I was not allowed to take on my own; the owner decides (see Owner to-dos). The free-plan billing tests (pricing page, limits, failed payment changes nothing) pass.
+- The 17 skipped are the Premium/admin tests, which ran separately (row above).
+- Fixed during the run: `foundation.spec.ts` now checks the new shop name on My Dukaan (the phone header no longer repeats it), and `publishing.spec.ts` opens the calendar day chooser only when its panel is closed (one run had clicked an already open panel shut).
+- After every run: 0 test shops, 0 temporary subscriptions, 0 temporary admin grants, no Vault test key (checked with SQL); the test users' names are back to "E2E Owner A/B".
 
 ### Phone re-check (Marathi, 360 px, same 42 screens as Stage A)
-Running after the end-to-end tests.
+| Measure (42 screens) | Stage A | Stage B |
+|---|---|---|
+| Touch targets under 44 px | 132 | **3** (the carousel slide dots, on purpose) — plus the skip link, which is hidden until focused (then 48 px tall), and 5 hidden file inputs that are not tab stops |
+| English text on Marathi owner screens (signed in) | 24 | **3** — one is sample text the test's mock AI wrote ("Visit us today"); two are the permission codes, now folded away under a Marathi sentence |
+| English text on Home, Pricing, About, Contact | 18 | **0** |
+| English on policy pages | Whole pages | The binding English text stays (as decided) under a Marathi summary |
+| axe-core WCAG 2.2 AA problems | 1 (calendar contrast) | **0** |
+| Sideways scroll | 0 | 0 |
+| Old Marathi jargon (कंटेंट, ड्राफ्ट, स्टोरीबोर्ड, व्हॉइसओव्हर, कॅरोसेल, ऑटोपायलट, मीडिया, विश्लेषण) | on many screens (e.g. the "कंटेंट" page title, "ड्राफ्ट" badges; this check is new in Stage B) | **0** on all 42 screens |
+
+The audit's "wrapped button" count went up (69 → 103) only because buttons are now 44 px tall with an icon next to the words: the screenshots show one line of text. Remaining for later stages: Create, the reel scenes and the carousel editor are still long (Stage D/E).
 
 ### Owner to-dos
 - Read [PHASE_10_STAGE_B_MARATHI.md](PHASE_10_STAGE_B_MARATHI.md) and mark any word that reads wrong.
+- Allow the 3 paid billing tests to run: they need a throwaway test key stored in Supabase Vault as `mock_webhook_secret` for the run and deleted right after (tests/e2e/README.md).
 - Choose the next stage (C: sign-in with mobile OTP + Lite profile + Lite/Pro modes is the plan's order).

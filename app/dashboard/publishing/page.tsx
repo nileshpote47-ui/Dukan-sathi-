@@ -50,14 +50,15 @@ export default async function PublishingPage({ searchParams }: PageProps<'/dashb
         }
       />
 
-      <nav aria-label={t('publishing.title')} className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1">
+      {/* Wraps instead of scrolling sideways: all three tabs stay in view on a phone. */}
+      <nav aria-label={t('publishing.title')} className="mb-4 flex flex-wrap gap-2">
         {PUBLISHING_TABS.map((key) => (
           <Link
             key={key}
             href={`/dashboard/publishing?tab=${key}`}
             aria-current={key === tab ? 'page' : undefined}
             className={cn(
-              'inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-semibold',
+              'inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-3.5 text-sm font-semibold',
               key === tab ? 'border-primary bg-primary gradient-primary text-primary-foreground shadow-primary' : 'border-border bg-card hover:bg-muted',
             )}
           >
