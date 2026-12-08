@@ -144,6 +144,8 @@ export function BrandKitEditor({ kit, businessName }: { kit: BrandKit; businessN
         <input
           ref={fileRef}
           type="file"
+          // The visible button opens it; not a second tab stop.
+          tabIndex={-1}
           accept="image/png,image/jpeg,image/webp"
           className="sr-only"
           aria-label={t('brandKit.uploadLogo')}

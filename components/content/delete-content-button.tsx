@@ -5,8 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { deleteContent } from '@/app/dashboard/content/actions'
 import { Button, type ButtonSize } from '@/components/ui/button'
-import { Dialog } from '@/components/ui/dialog'
-import { FormError } from '@/components/ui/states'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { useToast } from '@/components/ui/toast'
 import type { MessageKey } from '@/lib/i18n'
 import { useI18n } from '@/lib/i18n/provider'
@@ -59,23 +58,18 @@ export function DeleteContentButton({
         <Trash2 aria-hidden className="size-4" />
         {t('content.delete')}
       </Button>
-      <Dialog
+      <ConfirmDialog
         open={open}
         onClose={() => setOpen(false)}
+        onConfirm={confirm}
         title={t('content.deleteTitle')}
         description={t('content.deleteBody', { title })}
+        confirmLabel={t('content.deleteConfirm')}
+        cancelLabel={t('common.cancel')}
         closeLabel={t('common.close')}
-      >
-        <FormError message={error ? t(error) : null} />
-        <div className="mt-2 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-          <Button variant="secondary" onClick={() => setOpen(false)} disabled={pending}>
-            {t('common.cancel')}
-          </Button>
-          <Button variant="danger" onClick={confirm} loading={pending}>
-            {t('content.deleteConfirm')}
-          </Button>
-        </div>
-      </Dialog>
+        pending={pending}
+        error={error ? t(error) : null}
+      />
     </>
   )
 }

@@ -307,7 +307,8 @@ export function CarouselEditor({ contentId, templates, initial, pictures: initia
                   onClick={() => goTo(i)}
                   aria-label={t('carousel.goTo', { n: i + 1 })}
                   aria-current={i === index ? 'true' : undefined}
-                  className="flex size-6 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-ring"
+                  // 32 × 44 px: tall enough for a thumb, narrow enough that 10 slides fit on one row of a phone.
+                  className="flex h-11 w-8 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-ring"
                 >
                   <span className={cn('size-2 rounded-full', i === index ? 'bg-primary' : isEmpty(slide) ? 'bg-destructive' : 'bg-border')} />
                 </button>
@@ -331,6 +332,8 @@ export function CarouselEditor({ contentId, templates, initial, pictures: initia
               <input
                 ref={photosRef}
                 type="file"
+                // The visible button opens it; not a second tab stop.
+                tabIndex={-1}
                 accept="image/jpeg,image/png,image/webp"
                 multiple
                 className="sr-only"

@@ -1,5 +1,5 @@
 import { PUBLISHING_LIMITS } from '@/lib/config/publishing'
-import { istDateKey, istInputToIso } from '@/lib/utils/datetime'
+import { clockOptions, istDateKey, istInputToIso } from '@/lib/utils/datetime'
 
 /*
  * Weekly posting slots (dashboard redesign, owner's request 2026-12-06): times the owner chose, such as
@@ -86,9 +86,9 @@ export function nextFreeSlot(slots: PostingSlot[], busy: readonly string[], now:
   )
 }
 
-/** "19:00" → "7:00 pm" in the owner's language. */
+/** "19:00" → "7:00 pm" / "संध्याकाळ ७:००" / "शाम 7:00" in the owner's language. */
 export const formatSlotTime = (time: string, locale: string) =>
-  new Intl.DateTimeFormat(locale, { timeZone: 'UTC', timeStyle: 'short' }).format(new Date(`1970-01-01T${time}:00Z`))
+  new Intl.DateTimeFormat(locale, { timeZone: 'UTC', ...clockOptions(locale) }).format(new Date(`1970-01-01T${time}:00Z`))
 
 /** Monday "YYYY-MM-DD" of the week containing dayKey. */
 export const mondayOf = (dayKey: string) => addDays(dayKey, 1 - isoWeekday(dayKey))

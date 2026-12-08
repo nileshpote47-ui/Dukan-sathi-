@@ -8,7 +8,8 @@ import { requireOnboardedBusiness } from '@/lib/auth/dal'
 import { BASIC_LAYOUT_SLUG, isPosterLayoutSlug } from '@/lib/config/poster-templates'
 import { getContentItem, getTemplates } from '@/lib/data/content'
 import { getMediaAsset, listPictures } from '@/lib/data/media'
-import { getTranslator } from '@/lib/i18n'
+import { getMessages, getTranslator } from '@/lib/i18n'
+import { localizeTemplates } from '@/lib/content/template-text'
 import { stockOptions } from '@/lib/media/stock-options'
 import { posterDefaults, posterFromMetadata } from '@/lib/media/poster-defaults'
 import { generatedCopySchema, hasGeneratedCopy } from '@/services/ai/output'
@@ -47,7 +48,7 @@ export default async function PosterPage({ params, searchParams }: PageProps<'/d
 
   const options: PosterTemplateOption[] = [
     { slug: BASIC_LAYOUT_SLUG, name: t('poster.basicTemplate'), description: '' },
-    ...templates.filter((tpl) => isPosterLayoutSlug(tpl.slug)).map((tpl) => ({ slug: tpl.slug, name: tpl.name, description: tpl.description })),
+    ...localizeTemplates(getMessages(profile?.preferred_language), templates.filter((tpl) => isPosterLayoutSlug(tpl.slug))).map((tpl) => ({ slug: tpl.slug, name: tpl.name, description: tpl.description })),
   ]
 
   return (

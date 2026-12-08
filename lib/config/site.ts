@@ -18,10 +18,10 @@ export const siteConfig = {
   supportPhone: process.env.SUPPORT_PHONE?.trim() ?? '',
   legalName: operatorName(process.env.BUSINESS_LEGAL_NAME),
   businessAddress: process.env.BUSINESS_ADDRESS?.trim() ?? '',
-  /** Date the Privacy Policy was last changed. */
-  legalUpdated: '22 November 2026',
+  /** Date (YYYY-MM-DD, shown in the reader's language) the Privacy Policy was last changed. */
+  legalUpdated: '2026-11-22',
   /** Date the Terms, Refund, Delivery, Contact and About pages were last changed. */
-  policiesUpdated: '3 December 2026',
+  policiesUpdated: '2026-12-03',
 } as const
 
 /**

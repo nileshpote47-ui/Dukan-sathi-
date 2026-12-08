@@ -5,7 +5,7 @@ import { useState, useTransition } from 'react'
 import { cancelJobAction, retryJobAction } from '@/app/dashboard/publishing/actions'
 import { ActionError } from '@/components/billing/action-error'
 import { Button } from '@/components/ui/button'
-import { Dialog } from '@/components/ui/dialog'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { useToast } from '@/components/ui/toast'
 import type { MessageKey } from '@/lib/i18n'
 import { useI18n } from '@/lib/i18n/provider'
@@ -54,17 +54,19 @@ export function JobActions({ jobId, canCancel, canRetry }: { jobId: string; canC
         )}
       </div>
       {!confirming && <ActionError messageKey={error} />}
-      <Dialog open={confirming} onClose={() => setConfirming(false)} title={t('publishing.cancelTitle')} description={t('publishing.cancelBody')} closeLabel={t('common.close')}>
+      <ConfirmDialog
+        open={confirming}
+        onClose={() => setConfirming(false)}
+        onConfirm={cancel}
+        title={t('publishing.cancelTitle')}
+        description={t('publishing.cancelBody')}
+        confirmLabel={t('publishing.cancelConfirm')}
+        cancelLabel={t('common.back')}
+        closeLabel={t('common.close')}
+        pending={pending}
+      >
         <ActionError messageKey={error} />
-        <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button variant="secondary" onClick={() => setConfirming(false)} disabled={pending}>
-            {t('common.back')}
-          </Button>
-          <Button variant="danger" onClick={cancel} loading={pending}>
-            {t('publishing.cancelConfirm')}
-          </Button>
-        </div>
-      </Dialog>
+      </ConfirmDialog>
     </div>
   )
 }

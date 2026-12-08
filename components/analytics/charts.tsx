@@ -97,7 +97,7 @@ export function DailyBars({
             <span>{fmtDay(buckets[buckets.length - 1].end, locale)}</span>
           </div>
           <details className="text-sm">
-            <summary className="cursor-pointer py-1 text-muted-foreground">{t('analytics.showTable')}</summary>
+            <summary className="flex min-h-11 cursor-pointer items-center text-muted-foreground">{t('analytics.showTable')}</summary>
             <table className="mt-2 w-full text-left text-sm">
               <caption className="sr-only">{title}</caption>
               <thead>

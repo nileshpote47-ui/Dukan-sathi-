@@ -1,11 +1,10 @@
 import type { Metadata, Viewport } from 'next'
 import type { ReactNode } from 'react'
 import { BRAND_COLORS, publicSiteUrl, siteConfig } from '@/lib/config/site'
+// Three font files cover the whole app (~100 KB each in Devanagari): Mukta 400 and 600, Baloo 2 700 for headings.
+// "medium" (500) falls back to 400 and "bold" (700) to 600 — they look almost the same and save ~200 KB on slow phones.
 import '@fontsource/mukta/400.css'
-import '@fontsource/mukta/500.css'
 import '@fontsource/mukta/600.css'
-import '@fontsource/mukta/700.css'
-import '@fontsource/baloo-2/600.css'
 import '@fontsource/baloo-2/700.css'
 import './globals.css'
 

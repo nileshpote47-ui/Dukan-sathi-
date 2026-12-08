@@ -1,13 +1,16 @@
 import type { Metadata } from 'next'
 import { ContactLine, LegalPage } from '@/components/layout/legal-page'
+import { getTranslator } from '@/lib/i18n'
+import { getPublicPageLanguage } from '@/lib/i18n/public-language'
 import { siteConfig } from '@/lib/config/site'
 
 export const metadata: Metadata = { title: 'Cancellation & Refund Policy', alternates: { canonical: '/refund-policy' } }
 
 /* Cancellation and refunds (plain language). Matches the Terms: cancelling stops the next renewal; the paid month stays active. */
-export default function RefundPolicyPage() {
+export default async function RefundPolicyPage() {
+  const { locale, signedIn } = await getPublicPageLanguage()
   return (
-    <LegalPage title="Cancellation & Refund Policy" updated={siteConfig.policiesUpdated}>
+    <LegalPage locale={locale} signedIn={signedIn} title={getTranslator(locale)('legal.link.refund')} updated={siteConfig.policiesUpdated} summary={['legal.refund.s1', 'legal.refund.s2', 'legal.refund.s3', 'legal.refund.s4']}>
       <p>
         Dukaan Sathi has a free plan and paid monthly plans. Paid plans are subscriptions paid in Indian rupees through
         Razorpay. Prices are shown on the <a href="/pricing">pricing page</a>.

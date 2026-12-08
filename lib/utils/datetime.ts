@@ -61,8 +61,19 @@ export function defaultScheduleOn(dayKey: string, now: Date = new Date()): strin
   return isoToIstInput(new Date(Math.max(soonest, tenToday)).toISOString())
 }
 
+/**
+ * Clock options in the owner's words: Marathi and Hindi say the part of the day ("संध्याकाळ ७:००", "शाम 7:00")
+ * instead of "PM", which many owners do not read; English keeps "7:00 pm".
+ */
+export function clockOptions(locale: string): Intl.DateTimeFormatOptions {
+  return /^(mr|hi)\b/.test(locale) ? { hour: 'numeric', minute: '2-digit', dayPeriod: 'short' } : { timeStyle: 'short' }
+}
+
 export function formatDateTime(iso: string, locale = 'en-IN'): string {
-  return new Intl.DateTimeFormat(locale, { timeZone: TZ, dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso))
+  const clock = clockOptions(locale)
+  const options: Intl.DateTimeFormatOptions =
+    'timeStyle' in clock ? { dateStyle: 'medium', timeStyle: 'short' } : { day: 'numeric', month: 'short', year: 'numeric', ...clock }
+  return new Intl.DateTimeFormat(locale, { timeZone: TZ, ...options }).format(new Date(iso))
 }
 
 export function formatDate(iso: string, locale = 'en-IN'): string {
@@ -70,7 +81,7 @@ export function formatDate(iso: string, locale = 'en-IN'): string {
 }
 
 export function formatTime(iso: string, locale = 'en-IN'): string {
-  return new Intl.DateTimeFormat(locale, { timeZone: TZ, timeStyle: 'short' }).format(new Date(iso))
+  return new Intl.DateTimeFormat(locale, { timeZone: TZ, ...clockOptions(locale) }).format(new Date(iso))
 }
 
 /** Intl locale for an app language code. */

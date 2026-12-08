@@ -1,32 +1,34 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { ContactDetails, LegalPage } from '@/components/layout/legal-page'
 import { siteConfig } from '@/lib/config/site'
+import { getTranslator } from '@/lib/i18n'
+import { getPublicPageLanguage } from '@/lib/i18n/public-language'
 
 export const metadata: Metadata = { title: 'Contact us', alternates: { canonical: '/contact' } }
 
-/* Contact page. The operator's name, phone and address come from server settings (siteConfig); unset ones are left out. */
-export default function ContactPage() {
+/* Contact page in the reader's language. The operator's name, phone and address come from server settings (siteConfig); unset ones are left out. */
+export default async function ContactPage() {
+  const { locale, signedIn } = await getPublicPageLanguage()
+  const t = getTranslator(locale)
   return (
-    <LegalPage title="Contact us" updated={siteConfig.policiesUpdated}>
-      <p>Questions about your account, your plan or a payment? Write to us and we will help you.</p>
-      <ContactDetails />
+    <LegalPage locale={locale} signedIn={signedIn} title={t('legal.link.contact')} updated={siteConfig.policiesUpdated}>
+      <p>{t('contact.intro')}</p>
+      <ContactDetails t={t} />
 
-      <h2>For payment questions</h2>
-      <p>
-        Please send the email address of your Dukaan Sathi account and the Razorpay payment ID (it starts with{' '}
-        <code>pay_</code> and is in the payment message from Razorpay). It helps us find your payment quickly.
-      </p>
+      <h2>{t('contact.paymentTitle')}</h2>
+      <p>{t('contact.paymentBody')}</p>
 
-      <h2>Other pages</h2>
+      <h2>{t('contact.otherTitle')}</h2>
       <ul>
         <li>
-          <a href="/refund-policy">Cancellation &amp; Refund Policy</a>
+          <Link href="/refund-policy">{t('legal.link.refund')}</Link>
         </li>
         <li>
-          <a href="/shipping-policy">Shipping &amp; Delivery Policy</a>
+          <Link href="/shipping-policy">{t('legal.link.shipping')}</Link>
         </li>
         <li>
-          <a href="/privacy">Privacy Policy</a> (including how to delete your account)
+          <Link href="/privacy">{t('legal.link.privacy')}</Link> {t('contact.privacyNote')}
         </li>
       </ul>
     </LegalPage>

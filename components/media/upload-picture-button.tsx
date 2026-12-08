@@ -38,6 +38,8 @@ export function UploadPictureButton() {
       <input
         ref={inputRef}
         type="file"
+        // The visible button opens it; not a second tab stop.
+        tabIndex={-1}
         accept="image/jpeg,image/png,image/webp"
         multiple
         className="sr-only"

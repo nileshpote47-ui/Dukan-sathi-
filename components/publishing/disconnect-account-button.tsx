@@ -5,7 +5,7 @@ import { useState, useTransition } from 'react'
 import { disconnectAccountAction } from '@/app/dashboard/accounts/actions'
 import { ActionError } from '@/components/billing/action-error'
 import { Button } from '@/components/ui/button'
-import { Dialog } from '@/components/ui/dialog'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { useToast } from '@/components/ui/toast'
 import type { MessageKey } from '@/lib/i18n'
 import { useI18n } from '@/lib/i18n/provider'
@@ -32,24 +32,20 @@ export function DisconnectAccountButton({ accountId, name, meta }: { accountId: 
       <Button variant="secondary" className="text-destructive" onClick={() => { setError(null); setOpen(true) }}>
         {t('publishing.accounts.disconnect')}
       </Button>
-      <Dialog
+      <ConfirmDialog
         open={open}
         onClose={() => setOpen(false)}
+        onConfirm={confirm}
         title={t('publishing.accounts.disconnectTitle', { name })}
         description={t('publishing.accounts.disconnectBody')}
+        confirmLabel={t('publishing.accounts.disconnect')}
+        cancelLabel={t('common.cancel')}
         closeLabel={t('common.close')}
+        pending={pending}
       >
         {meta && <p className="text-sm text-muted-foreground">{t('publishing.accounts.disconnectMetaNote')}</p>}
         <ActionError messageKey={error} />
-        <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button variant="secondary" onClick={() => setOpen(false)} disabled={pending}>
-            {t('common.cancel')}
-          </Button>
-          <Button variant="danger" onClick={confirm} loading={pending}>
-            {t('publishing.accounts.disconnect')}
-          </Button>
-        </div>
-      </Dialog>
+      </ConfirmDialog>
     </>
   )
 }

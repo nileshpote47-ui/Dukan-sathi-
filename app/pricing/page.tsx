@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { LegalFooter } from '@/components/layout/legal-footer'
 import { PlanCard } from '@/components/billing/plan-card'
 import { Logo } from '@/components/layout/logo'
+import { SkipLink } from '@/components/layout/skip-link'
 import { buttonVariants } from '@/components/ui/button'
 import { getBusiness, getCurrentUser, getProfile } from '@/lib/auth/dal'
 import { getBillingOverview, getPlans } from '@/lib/data/billing'
@@ -23,6 +24,7 @@ export default async function PricingPage() {
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-5xl flex-col px-4 py-6">
+      <SkipLink label={t('common.skipToContent')} />
       <header className="flex flex-wrap items-center justify-between gap-3">
         <Logo href={user ? '/dashboard' : '/'} />
         <div className="flex items-center gap-2">
@@ -32,7 +34,7 @@ export default async function PricingPage() {
           </Link>
         </div>
       </header>
-      <main className="py-10">
+      <main id="main" tabIndex={-1} className="py-10 outline-none">
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{t('billing.pricingTitle')}</h1>
         <p className="mt-2 text-muted-foreground">{t('billing.pricingSubtitle')}</p>
         <div className="mt-8 grid gap-4 md:grid-cols-2">

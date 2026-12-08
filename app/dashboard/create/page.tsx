@@ -10,7 +10,8 @@ import { DEFAULT_LANGUAGE, isLanguageCode, type LanguageCode } from '@/lib/confi
 import { getBillingOverview } from '@/lib/data/billing'
 import { getTemplates } from '@/lib/data/content'
 import { listDrafts } from '@/lib/data/drafts'
-import { getTranslator } from '@/lib/i18n'
+import { getMessages, getTranslator } from '@/lib/i18n'
+import { localizeTemplates } from '@/lib/content/template-text'
 import { presentIdeas } from '@/lib/ideas/present'
 import { ideasForToday } from '@/lib/ideas/today'
 import { istDateKey } from '@/lib/utils/datetime'
@@ -118,7 +119,7 @@ export default async function CreatePage({ searchParams }: PageProps<'/dashboard
         <div className="border-t border-border p-4">
           <CreateFlow
             initialType={initialType}
-            templates={templates}
+            templates={localizeTemplates(getMessages(profile?.preferred_language), templates)}
             category={business.business_category}
             defaults={{ language, callToAction: business.preferred_cta ?? '', tone: business.tone ?? '' }}
             aiAvailable={aiReady}

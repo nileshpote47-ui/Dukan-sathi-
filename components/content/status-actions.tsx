@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useId, useState, useTransition } from 'react'
 import { setContentStatus } from '@/app/dashboard/content/actions'
 import { Button } from '@/components/ui/button'
-import { Dialog } from '@/components/ui/dialog'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Input } from '@/components/ui/input'
 import { FormError } from '@/components/ui/states'
 import { useToast } from '@/components/ui/toast'
@@ -113,22 +113,18 @@ export function StatusActions({ id, status, scheduledFor }: { id: string; status
 
       <FormError message={error ? t(error) : null} />
 
-      <Dialog
+      <ConfirmDialog
         open={confirmArchive}
         onClose={() => setConfirmArchive(false)}
+        onConfirm={() => change('ARCHIVED')}
         title={t('content.archiveTitle')}
         description={t('content.archiveBody')}
+        confirmLabel={t('content.archiveConfirm')}
+        cancelLabel={t('common.cancel')}
         closeLabel={t('common.close')}
-      >
-        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-          <Button variant="secondary" onClick={() => setConfirmArchive(false)} disabled={pending}>
-            {t('common.cancel')}
-          </Button>
-          <Button onClick={() => change('ARCHIVED')} loading={pending}>
-            {t('content.archiveConfirm')}
-          </Button>
-        </div>
-      </Dialog>
+        pending={pending}
+        tone="primary"
+      />
     </div>
   )
 }

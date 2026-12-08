@@ -1,14 +1,17 @@
 import type { Metadata } from 'next'
 import { ContactLine, LegalPage } from '@/components/layout/legal-page'
+import { getTranslator } from '@/lib/i18n'
+import { getPublicPageLanguage } from '@/lib/i18n/public-language'
 import { publicSiteUrl, siteConfig } from '@/lib/config/site'
 
 export const metadata: Metadata = { title: 'Shipping & Delivery Policy', alternates: { canonical: '/shipping-policy' } }
 
 /* Delivery of an online service: nothing is shipped; a paid plan starts in the account when the payment is confirmed. */
-export default function ShippingPolicyPage() {
+export default async function ShippingPolicyPage() {
+  const { locale, signedIn } = await getPublicPageLanguage()
   const site = publicSiteUrl().replace(/^https?:\/\//, '')
   return (
-    <LegalPage title="Shipping & Delivery Policy" updated={siteConfig.policiesUpdated}>
+    <LegalPage locale={locale} signedIn={signedIn} title={getTranslator(locale)('legal.link.shipping')} updated={siteConfig.policiesUpdated} summary={['legal.shipping.s1', 'legal.shipping.s2', 'legal.shipping.s3']}>
       <h2>No physical shipping</h2>
       <p>
         Dukaan Sathi is an online service. We do not sell or ship any physical goods, so there is no shipping address and

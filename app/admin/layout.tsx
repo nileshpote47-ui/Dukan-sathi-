@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { Logo } from '@/components/layout/logo'
+import { SkipLink } from '@/components/layout/skip-link'
 import { Providers } from '@/components/providers'
 import { requireAdmin } from '@/lib/auth/admin'
 import { getProfile } from '@/lib/auth/dal'
@@ -34,6 +35,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   return (
     <Providers locale={locale} messages={getMessages(locale)}>
       <div className="min-h-dvh">
+        <SkipLink label={t('common.skipToContent')} />
         <header className="border-b border-border bg-card">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
             <div className="flex items-center gap-3">
@@ -56,7 +58,9 @@ export default async function AdminLayout({ children }: { children: ReactNode })
             ))}
           </nav>
         </header>
-        <main className="mx-auto w-full max-w-6xl px-4 py-6">{children}</main>
+        <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl px-4 py-6 outline-none">
+          {children}
+        </main>
       </div>
     </Providers>
   )

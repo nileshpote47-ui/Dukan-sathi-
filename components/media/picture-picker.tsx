@@ -142,6 +142,8 @@ export function PicturePicker({ contentId, pictures, selectedId, onSelect, onAdd
         <input
           ref={fileRef}
           type="file"
+          // The visible button opens it; not a second tab stop.
+          tabIndex={-1}
           accept="image/jpeg,image/png,image/webp"
           multiple
           className="sr-only"

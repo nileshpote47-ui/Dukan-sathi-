@@ -168,7 +168,7 @@ export function MobileNav() {
             href={item.href}
             aria-current={active ? 'page' : undefined}
             className={cn(
-              'group flex min-h-16 flex-1 flex-col items-center justify-center gap-1 px-0.5 text-[11px] leading-tight focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+              'group flex min-h-16 flex-1 flex-col items-center justify-center gap-1 px-0.5 text-[13px] leading-tight focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
               active ? 'font-semibold text-primary' : 'font-medium text-muted-foreground',
             )}
           >

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { AttentionBell, MobileNav, Sidebar, type ShellInfo } from '@/components/layout/dashboard-nav'
 import { Logo } from '@/components/layout/logo'
+import { SkipLink } from '@/components/layout/skip-link'
 import { Providers } from '@/components/providers'
 import { requireOnboardedBusiness } from '@/lib/auth/dal'
 import { getMessages, getTranslator, type MessageKey } from '@/lib/i18n'
@@ -26,6 +27,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
   return (
     <Providers locale={locale} messages={getMessages(locale)}>
       <div lang={isLanguageCode(locale) ? locale : DEFAULT_LANGUAGE} className="min-h-dvh md:grid md:grid-cols-[17rem_1fr]">
+        <SkipLink label={t('common.skipToContent')} />
         <aside className="hidden border-r border-border bg-card p-4 md:sticky md:top-0 md:flex md:h-dvh md:flex-col md:gap-6">
           <div className="flex items-center justify-between gap-2">
             <Logo href="/dashboard" />
@@ -38,10 +40,12 @@ export default async function DashboardLayout({ children }: { children: ReactNod
           {/* Phone header in the logo's green: matches the installed app's status bar (theme colour). */}
           <header className="sticky top-0 z-30 flex items-center justify-between gap-3 bg-brand px-4 py-2 text-brand-foreground shadow-[0_6px_20px_-12px_rgb(2_63_46/0.7)] md:hidden">
             <Logo href="/dashboard" onDark />
-            <span className="min-w-0 flex-1 truncate text-right text-sm text-brand-foreground/80">{business.business_name}</span>
-            <AttentionBell attention={shell.attention} className="size-10 border-white/20 bg-white/10 text-brand-foreground hover:bg-white/20" />
+            {/* The shop's name is on Home and My Dukaan; here it was always cut off ("Shree Ganes…"). */}
+            <AttentionBell attention={shell.attention} className="border-white/20 bg-white/10 text-brand-foreground hover:bg-white/20" />
           </header>
-          <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-6 pb-28 md:px-8 md:pt-10 md:pb-12">{children}</main>
+          <main id="main" tabIndex={-1} className="mx-auto w-full max-w-5xl flex-1 px-4 pt-6 pb-28 outline-none md:px-8 md:pt-10 md:pb-12">
+            {children}
+          </main>
         </div>
       </div>
       <MobileNav />

@@ -54,7 +54,7 @@ export function SlotsEditor({ slots, locale }: { slots: PostingSlot[]; locale: s
       ) : (
         <ul className="flex flex-wrap gap-2" aria-label={t('slots.title')}>
           {slots.map((slot) => (
-            <li key={slot.id} className="inline-flex min-h-11 items-center gap-1 rounded-full border border-primary/40 bg-primary-soft py-1 pr-1 pl-3 text-sm font-medium">
+            <li key={slot.id} className="inline-flex min-h-11 items-center gap-1 rounded-full border border-primary/40 bg-primary-soft pr-0.5 pl-3 text-sm font-medium">
               <Clock aria-hidden className="size-4 text-primary" />
               <span>
                 {day(slot.weekday)} {formatSlotTime(slot.time, locale)}
@@ -64,7 +64,7 @@ export function SlotsEditor({ slots, locale }: { slots: PostingSlot[]; locale: s
                 disabled={pending}
                 onClick={() => run(() => removePostingSlotAction({ id: slot.id }))}
                 aria-label={t('slots.remove', { slot: `${day(slot.weekday)} ${formatSlotTime(slot.time, locale)}` })}
-                className="inline-flex size-9 items-center justify-center rounded-full hover:bg-card focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
+                className="inline-flex size-11 items-center justify-center rounded-full hover:bg-card focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
               >
                 <X aria-hidden className="size-4" />
               </button>

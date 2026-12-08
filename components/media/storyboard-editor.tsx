@@ -414,7 +414,7 @@ export function StoryboardEditor({
                       </fieldset>
 
                       <details className="rounded-xl border p-3" open={Boolean(scene.asset_id)}>
-                        <summary className="min-h-8 cursor-pointer text-sm font-medium">{scene.asset_id ? t('reel.pictureAssigned') : t('reel.assignPicture')}</summary>
+                        <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">{scene.asset_id ? t('reel.pictureAssigned') : t('reel.assignPicture')}</summary>
                         <div className="mt-3">
                           {editable ? (
                             <PicturePicker

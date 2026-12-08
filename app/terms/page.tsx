@@ -1,13 +1,16 @@
 import type { Metadata } from 'next'
 import { ContactLine, LegalPage } from '@/components/layout/legal-page'
+import { getTranslator } from '@/lib/i18n'
+import { getPublicPageLanguage } from '@/lib/i18n/public-language'
 import { siteConfig } from '@/lib/config/site'
 
 export const metadata: Metadata = { title: 'Terms of Service', alternates: { canonical: '/terms' } }
 
 /* Terms of Service (plain language). Plans, prices and limits are shown on the pricing page (database). */
-export default function TermsPage() {
+export default async function TermsPage() {
+  const { locale, signedIn } = await getPublicPageLanguage()
   return (
-    <LegalPage title="Terms of Service" updated={siteConfig.policiesUpdated}>
+    <LegalPage locale={locale} signedIn={signedIn} title={getTranslator(locale)('legal.title.terms')} updated={siteConfig.policiesUpdated} summary={['legal.terms.s1', 'legal.terms.s2', 'legal.terms.s3', 'legal.terms.s4', 'legal.terms.s5']}>
       <p>
         These terms apply when you use Dukaan Sathi. By creating an account you agree to them. Please read them; they are
         written to be simple.

@@ -311,7 +311,7 @@ export function PublishSheet(props: PublishSheetProps) {
                     aria-controls={`${tabsId}-${channel}-panel`}
                     onClick={() => setTab(channel)}
                     className={cn(
-                      'min-h-10 flex-1 rounded-xl px-2 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-ring',
+                      'min-h-11 flex-1 rounded-xl px-2 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-ring',
                       activeTab === channel ? 'bg-card shadow-card' : 'text-muted-foreground',
                     )}
                   >

@@ -53,7 +53,7 @@ export function ToastProvider({ children, closeLabel }: { children: ReactNode; c
             <button
               type="button"
               onClick={() => dismiss(toast.id)}
-              className="inline-flex size-9 items-center justify-center rounded-lg hover:bg-black/5"
+              className="inline-flex size-11 items-center justify-center rounded-lg hover:bg-black/5"
               aria-label={closeLabel}
             >
               <X aria-hidden className="size-4" />

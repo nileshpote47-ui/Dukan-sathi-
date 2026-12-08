@@ -125,9 +125,12 @@ export default async function BillingPage({ searchParams }: PageProps<'/dashboar
                     <p className="font-medium">
                       {plan?.name ?? '—'} · {formatPrice(payment.amount_paise, payment.currency)}
                     </p>
-                    <p className="text-xs text-muted-foreground">
-                      {formatDate(payment.paid_at ?? payment.created_at, locale)} · {payment.provider_payment_id}
-                    </p>
+                    <p className="text-sm text-muted-foreground">{formatDate(payment.paid_at ?? payment.created_at, locale)}</p>
+                    {/* The payment number only matters when writing to support; folded away so the list stays plain. */}
+                    <details className="text-sm text-muted-foreground">
+                      <summary className="flex min-h-11 cursor-pointer items-center">{t('billing.paymentDetails')}</summary>
+                      <p className="break-all">{t('billing.paymentId', { id: payment.provider_payment_id })}</p>
+                    </details>
                     {payment.failure_reason && <p className="text-xs text-destructive">{payment.failure_reason}</p>}
                   </div>
                   <span className={cn('rounded-full px-2 py-0.5 text-xs font-semibold', PAYMENT_STYLE[payment.status] ?? 'bg-muted')}>

@@ -29,7 +29,7 @@ export function LanguageSwitch({ current, label, className }: { current: Languag
           aria-pressed={l.code === current}
           onClick={() => choose(l.code)}
           className={cn(
-            'rounded-full px-2.5 py-1 text-sm transition focus-visible:outline-2 focus-visible:outline-ring',
+            'inline-flex min-h-11 items-center rounded-full px-3 text-sm transition focus-visible:outline-2 focus-visible:outline-ring',
             l.code === current ? 'bg-primary gradient-primary font-medium text-primary-foreground shadow-primary' : 'text-muted-foreground hover:text-foreground',
           )}
         >

@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
 import { ContactLine, LegalPage } from '@/components/layout/legal-page'
+import { getTranslator } from '@/lib/i18n'
+import { getPublicPageLanguage } from '@/lib/i18n/public-language'
 
 export const metadata: Metadata = { title: 'Privacy Policy', alternates: { canonical: '/privacy' } }
 
@@ -7,9 +9,10 @@ export const metadata: Metadata = { title: 'Privacy Policy', alternates: { canon
  * Privacy Policy. Describes only what the app really does (keep it in sync with the code and the providers
  * listed in docs/DEPLOYMENT.md). Required for Google OAuth verification and Meta App Review.
  */
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  const { locale, signedIn } = await getPublicPageLanguage()
   return (
-    <LegalPage title="Privacy Policy">
+    <LegalPage locale={locale} signedIn={signedIn} title={getTranslator(locale)('legal.link.privacy')} summary={['legal.privacy.s1', 'legal.privacy.s2', 'legal.privacy.s3', 'legal.privacy.s4', 'legal.privacy.s5']}>
       <p>
         Dukaan Sathi is a marketing assistant for small shops in India. This policy explains what information the app
         collects, why, who processes it, and how you can see, change or delete it.

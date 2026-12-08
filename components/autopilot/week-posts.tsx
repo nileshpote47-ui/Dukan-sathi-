@@ -200,7 +200,7 @@ export function AutopilotWeek({ posts, canApprove, businessName }: { posts: Week
                       {t('autopilot.approve')}
                     </Button>
                   )}
-                  <Link href={post.reel ? `/dashboard/content/${post.contentId}/storyboard` : `/dashboard/content/${post.contentId}/edit`} className="inline-flex min-h-9 items-center gap-1 rounded-full border border-border px-3 text-sm font-medium hover:border-primary">
+                  <Link href={post.reel ? `/dashboard/content/${post.contentId}/storyboard` : `/dashboard/content/${post.contentId}/edit`} className="inline-flex min-h-11 items-center gap-1 rounded-full border border-border px-3 text-sm font-medium hover:border-primary">
                     <Pencil aria-hidden className="size-4" />
                     {t('autopilot.edit')}
                   </Link>

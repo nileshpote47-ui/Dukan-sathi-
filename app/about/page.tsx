@@ -1,39 +1,40 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { LegalPage } from '@/components/layout/legal-page'
 import { LANGUAGES } from '@/lib/config/languages'
 import { siteConfig } from '@/lib/config/site'
+import { getTranslator } from '@/lib/i18n'
+import { getPublicPageLanguage } from '@/lib/i18n/public-language'
 
 export const metadata: Metadata = { title: 'About us', alternates: { canonical: '/about' } }
 
-/* About Dukaan Sathi: what it does and who runs it (operator name from server settings, when set). */
-export default function AboutPage() {
-  const languages = LANGUAGES.map((language) => language.label).join(', ')
+/* About Dukaan Sathi: what it does and who runs it (operator name from server settings, when set), in the reader's language. */
+export default async function AboutPage() {
+  const { locale, signedIn } = await getPublicPageLanguage()
+  const t = getTranslator(locale)
+  const languages = LANGUAGES.map((language) => (locale === 'en' ? language.label : language.nativeLabel)).join(', ')
   return (
-    <LegalPage title="About us" updated={siteConfig.policiesUpdated}>
-      <p>
-        {siteConfig.name} is a marketing assistant for small local shops in rural and semi-urban India: kirana stores,
-        agri shops, medical stores, salons, mobile shops and more. Most shop owners have no time or training for digital
-        marketing. Dukaan Sathi helps them reach customers from their phone.
-      </p>
+    <LegalPage locale={locale} signedIn={signedIn} title={t('legal.link.about')} updated={siteConfig.policiesUpdated}>
+      <p>{t('about.intro', { name: siteConfig.name })}</p>
 
-      <h2>What you can do with Dukaan Sathi</h2>
+      <h2>{t('about.whatTitle')}</h2>
       <ul>
-        <li>Write posts, offers, festival greetings and WhatsApp messages with the help of AI, in {languages}.</li>
-        <li>Make posters and short reel videos with your own text, photos and voice.</li>
-        <li>Publish or schedule them to the Facebook, Instagram and other accounts you connect, and see a calendar of what is planned.</li>
+        <li>{t('about.what1', { languages })}</li>
+        <li>{t('about.what2')}</li>
+        <li>{t('about.what3')}</li>
       </ul>
-      <p>Nothing is published without your action or your approval.</p>
+      <p>{t('about.approval')}</p>
 
-      <h2>Plans</h2>
+      <h2>{t('about.plansTitle')}</h2>
+      <p>{t('about.plansBody')}</p>
       <p>
-        You can start with the free plan. Paid monthly plans add more posts, pictures, reel videos and accounts; see the{' '}
-        <a href="/pricing">pricing page</a>.
+        <Link href="/pricing">{t('about.plansLink')}</Link>
       </p>
 
-      <h2>Who we are</h2>
+      <h2>{t('about.whoTitle')}</h2>
+      <p>{siteConfig.legalName ? t('about.whoNamed', { legalName: siteConfig.legalName }) : t('about.who')}</p>
       <p>
-        {siteConfig.legalName ? `Dukaan Sathi is built and run in India by ${siteConfig.legalName}.` : 'Dukaan Sathi is built and run in India.'} Questions or
-        ideas? See the <a href="/contact">Contact us</a> page.
+        <Link href="/contact">{t('about.contactLink')}</Link>
       </p>
     </LegalPage>
   )

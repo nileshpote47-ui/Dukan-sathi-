@@ -19,7 +19,7 @@ import { ERROR_MESSAGES, isPublishingErrorCode } from '@/lib/config/publishing'
 import { getBusinessAnalytics, getPlanUsage } from '@/lib/data/analytics'
 import { getTranslator, type MessageKey } from '@/lib/i18n'
 import { cn } from '@/lib/utils/cn'
-import { formatDateTime, intlLocale } from '@/lib/utils/datetime'
+import { formatDate, formatDateTime, intlLocale } from '@/lib/utils/datetime'
 
 export const metadata: Metadata = { title: 'Analytics' }
 
@@ -56,7 +56,8 @@ export default async function AnalyticsPage({ searchParams }: PageProps<'/dashbo
           </p>
         )}
         <p className="mt-2 text-sm text-muted-foreground">
-          {t('analytics.range.showing', { from: range.fromDay, to: range.toDay, days: range.days })}
+          {/* "९ नोव्हें, २०२६ ते ८ डिसें, २०२६", not "2026-11-09". */}
+          {t('analytics.range.showing', { from: formatDate(`${range.fromDay}T12:00:00+05:30`, locale), to: formatDate(`${range.toDay}T12:00:00+05:30`, locale), days: range.days })}
         </p>
       </div>
 

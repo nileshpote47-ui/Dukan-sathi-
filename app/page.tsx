@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { LegalFooter } from '@/components/layout/legal-footer'
 import { LanguageSwitch } from '@/components/layout/language-switch'
 import { Logo } from '@/components/layout/logo'
+import { SkipLink } from '@/components/layout/skip-link'
 import { buttonVariants } from '@/components/ui/button'
 import { getTranslator, type MessageKey } from '@/lib/i18n'
 import { getVisitorLanguage } from '@/lib/i18n/visitor'
@@ -18,6 +19,7 @@ export default async function HomePage() {
   const t = getTranslator(locale)
   return (
     <div className="mx-auto flex min-h-dvh max-w-3xl flex-col px-4 py-6">
+      <SkipLink label={t('common.skipToContent')} />
       <header className="flex flex-wrap items-center justify-between gap-3">
         <Logo />
         <div className="flex items-center gap-2">
@@ -28,7 +30,7 @@ export default async function HomePage() {
         </div>
       </header>
 
-      <main className="flex flex-1 flex-col justify-center py-12">
+      <main id="main" tabIndex={-1} className="flex flex-1 flex-col justify-center py-12 outline-none">
         <p className="self-start rounded-full bg-primary-soft px-3 py-1 text-sm font-semibold text-primary">{t('app.tagline')}</p>
         <h1 className="mt-4 text-4xl font-bold tracking-tight sm:text-5xl">{t('landing.headline')}</h1>
         <p className="mt-4 text-lg text-muted-foreground">{t('landing.subhead')}</p>

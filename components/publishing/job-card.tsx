@@ -80,7 +80,7 @@ export function JobCard({
           {job.error_message && (
             // Raw platform text helps support, but the owner sees the friendly message first.
             <details className="mt-1 text-xs opacity-80">
-              <summary className="cursor-pointer select-none">{t('publishing.technicalSummary')}</summary>
+              <summary className="flex min-h-11 cursor-pointer items-center select-none">{t('publishing.technicalSummary')}</summary>
               <p className="mt-1 break-words">{job.error_message}</p>
             </details>
           )}

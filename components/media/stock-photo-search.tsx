@@ -133,7 +133,7 @@ export function StockPhotoSearch({
                 setQuery(s.q)
                 search(s.q)
               }}
-              className="min-h-9 rounded-full border border-border bg-card px-3 text-sm font-medium hover:border-primary focus-visible:outline-2 focus-visible:outline-ring"
+              className="min-h-11 rounded-full border border-border bg-card px-3.5 text-sm font-medium hover:border-primary focus-visible:outline-2 focus-visible:outline-ring"
             >
               {s.label}
             </button>

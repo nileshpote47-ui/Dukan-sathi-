@@ -182,14 +182,14 @@ export default async function CalendarPage({ searchParams }: PageProps<'/dashboa
                 const past = dayKey < today
                 const date = new Date(`${dayKey}T00:00:00Z`)
                 return (
-                  <li key={dayKey} className={cn('flex gap-3 py-3', past && 'opacity-60')}>
+                  <li key={dayKey} className="flex gap-3 py-3">
                     <Link
                       href={weekHref(weekStart, dayKey)}
                       aria-label={dayLabel(dayKey) + (isToday ? `, ${t('calendar.today')}` : '')}
                       aria-current={dayKey === selectedDay ? 'date' : undefined}
                       className={cn(
                         'flex w-14 shrink-0 flex-col items-center justify-center self-start rounded-2xl py-2 transition focus-visible:outline-2 focus-visible:outline-ring',
-                        dayKey === selectedDay ? 'bg-primary gradient-primary text-primary-foreground shadow-primary' : isToday ? 'bg-primary-soft text-primary ring-2 ring-primary ring-inset' : 'hover:bg-muted',
+                        dayKey === selectedDay ? 'bg-primary gradient-primary text-primary-foreground shadow-primary' : isToday ? 'bg-primary-soft text-primary ring-2 ring-primary ring-inset' : cn('hover:bg-muted', past && 'text-muted-foreground'),
                       )}
                     >
                       <span className="text-xs font-medium">{new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' }).format(date)}</span>

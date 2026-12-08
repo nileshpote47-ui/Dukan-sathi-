@@ -164,7 +164,7 @@ export function DraftCard({ draft, highlight, aiReady, remaining }: { draft: Dra
                         type="button"
                         onClick={() => undo(entry)}
                         disabled={working}
-                        className="-ml-1 inline-flex min-h-9 items-center gap-1 rounded-lg px-1 text-sm font-semibold text-primary hover:underline disabled:opacity-50"
+                        className="-ml-1 inline-flex min-h-11 items-center gap-1 rounded-lg px-1 text-sm font-semibold text-primary hover:underline disabled:opacity-50"
                       >
                         <Undo2 aria-hidden className="size-4" />
                         {t('chat.undo')}
@@ -188,7 +188,7 @@ export function DraftCard({ draft, highlight, aiReady, remaining }: { draft: Dra
                 type="button"
                 disabled={!canSend}
                 onClick={() => send(t(key))}
-                className="min-h-9 rounded-full border border-border bg-card px-3 text-sm font-medium transition hover:border-primary focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
+                className="min-h-11 rounded-full border border-border bg-card px-3.5 text-sm font-medium transition hover:border-primary focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
               >
                 {t(key)}
               </button>

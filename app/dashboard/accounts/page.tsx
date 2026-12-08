@@ -150,13 +150,13 @@ export default async function AccountsPage({ searchParams }: PageProps<'/dashboa
                 </Link>
               )}
 
+              {/* In plain words first; the platform's permission names stay below for support and app reviews. */}
               <details className="text-sm text-muted-foreground">
-                <summary className="cursor-pointer py-2 font-medium">{t('publishing.accounts.permissions')}</summary>
-                <ul className="list-inside list-disc break-all">
-                  {CONNECTOR_SCOPES[connector].map((scope) => (
-                    <li key={scope}>{scope.replace('https://www.googleapis.com/auth/', '')}</li>
-                  ))}
-                </ul>
+                <summary className="flex min-h-11 cursor-pointer items-center font-medium">{t('publishing.accounts.permissions')}</summary>
+                <p className="text-base text-foreground">{t(`publishing.accounts.access.${connector}` as MessageKey)}</p>
+                <p className="mt-2 text-xs break-all">
+                  {t('publishing.accounts.technicalNames')} {CONNECTOR_SCOPES[connector].map((scope) => scope.replace('https://www.googleapis.com/auth/', '')).join(', ')}
+                </p>
               </details>
             </Card>
           )

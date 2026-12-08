@@ -144,7 +144,7 @@ export function AIContentPanel({
                   onClick={() => setInstructions(s.instruction)}
                   aria-pressed={instructions === s.instruction}
                   className={cn(
-                    'min-h-9 rounded-full border px-3 text-sm focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50',
+                    'min-h-11 rounded-full border px-3.5 text-sm focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50',
                     instructions === s.instruction ? 'border-primary bg-primary-soft text-primary' : 'border-border hover:bg-muted',
                   )}
                 >

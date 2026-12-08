@@ -36,7 +36,7 @@ export function FormField({ label, error, hint, optional, children, className, f
 
   return (
     <div className={className}>
-      <label htmlFor={id} className="mb-1.5 block text-sm font-medium">
+      <label htmlFor={id} className="mb-1.5 block text-sm font-semibold">
         {label}
         {optional && <span className="font-normal text-muted-foreground"> ({t('common.optional')})</span>}
       </label>

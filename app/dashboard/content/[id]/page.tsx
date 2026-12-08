@@ -20,7 +20,8 @@ import { getNextFreeSlot } from '@/lib/data/posting-slots'
 import { getPublishOptions } from '@/lib/data/publish-options'
 import { listJobsForContent } from '@/lib/data/publishing'
 import { storyboardSchema } from '@/lib/validation/media'
-import { getTranslator } from '@/lib/i18n'
+import { getMessages, getTranslator } from '@/lib/i18n'
+import { templateName } from '@/lib/content/template-text'
 import { cn } from '@/lib/utils/cn'
 import { formatDateTime, intlLocale } from '@/lib/utils/datetime'
 import type { ContentType } from '@/lib/config/content'
@@ -138,7 +139,7 @@ export default async function ContentDetailPage({ params, searchParams }: PagePr
         <Card>
           <ContentPreview
             values={item}
-            templateName={item.template?.name}
+            templateName={item.template ? templateName(getMessages(profile?.preferred_language), item.template) : undefined}
             t={t}
             extraRows={[
               [t('contentField.tone'), item.tone ? t(`tone.${item.tone}` as MessageKey) : t('contentField.toneDefault')],

@@ -12,7 +12,8 @@ import { BASIC_LAYOUT_SLUG, isPosterLayoutSlug } from '@/lib/config/poster-templ
 import { getBillingOverview } from '@/lib/data/billing'
 import { getContentItem, getTemplates } from '@/lib/data/content'
 import { getAssetUrls, listPictures } from '@/lib/data/media'
-import { getTranslator } from '@/lib/i18n'
+import { getMessages, getTranslator } from '@/lib/i18n'
+import { localizeTemplates } from '@/lib/content/template-text'
 import { carouselDefaults, carouselFromSaved } from '@/lib/media/carousel'
 import { stockOptions } from '@/lib/media/stock-options'
 import { generatedCopySchema, hasGeneratedCopy } from '@/services/ai/output'
@@ -72,7 +73,7 @@ export default async function CarouselPage({ params }: PageProps<'/dashboard/con
 
   const templateOptions: PosterTemplateOption[] = [
     { slug: BASIC_LAYOUT_SLUG, name: t('poster.basicTemplate'), description: '' },
-    ...templates.filter((tpl) => isPosterLayoutSlug(tpl.slug)).map((tpl) => ({ slug: tpl.slug, name: tpl.name, description: tpl.description })),
+    ...localizeTemplates(getMessages(profile?.preferred_language), templates.filter((tpl) => isPosterLayoutSlug(tpl.slug))).map((tpl) => ({ slug: tpl.slug, name: tpl.name, description: tpl.description })),
   ]
   const exports = billing.usage.find((row) => row.feature_key === 'media_export')
 

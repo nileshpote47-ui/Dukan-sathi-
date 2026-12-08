@@ -50,7 +50,7 @@ export function ContentForm({
   secondaryAction?: React.ReactNode
   onSubmit: (values: ContentFormInput) => Promise<ActionResult<unknown> | void>
 }) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const [pending, startTransition] = useTransition()
   const [formError, setFormError] = useState<MessageKey | null>(null)
   const form = useForm({
@@ -71,8 +71,9 @@ export function ContentForm({
   const selectTemplate = (id: string) => {
     form.setValue('template_id', id, { shouldDirty: true })
     const tpl = templates.find((x) => x.id === id)
-    // Pre-fill the call to action from the template, but never overwrite the owner's text.
-    if (tpl?.default_cta && !form.getValues('call_to_action')?.trim()) {
+    // Pre-fill the call to action from the template (translated into the owner's app language), but never overwrite
+    // the owner's text, and only when the post is in that same language.
+    if (tpl?.default_cta && form.getValues('language') === locale && !form.getValues('call_to_action')?.trim()) {
       form.setValue('call_to_action', tpl.default_cta, { shouldDirty: true })
     }
   }

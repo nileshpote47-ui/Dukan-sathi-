@@ -164,7 +164,7 @@ export function Composer({
               maxLength={QUICK_CREATE_BRIEF_MAX}
               rows={3}
               placeholder={t('composer.placeholder')}
-              className="min-h-20 w-full resize-none bg-transparent text-lg leading-relaxed placeholder:text-muted-foreground/80 focus:outline-none"
+              className="min-h-20 w-full resize-none rounded-lg bg-transparent text-lg leading-relaxed placeholder:text-muted-foreground/80 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
             />
           </div>
           <VoiceButton
@@ -183,7 +183,7 @@ export function Composer({
                 setBrief(t(`composer.example.${example.key}` as MessageKey))
                 setType(example.type)
               }}
-              className="min-h-9 rounded-full border border-border bg-muted px-3 text-sm font-medium transition hover:border-primary focus-visible:outline-2 focus-visible:outline-ring"
+              className="min-h-11 rounded-full border border-border bg-muted px-3.5 text-sm font-medium transition hover:border-primary focus-visible:outline-2 focus-visible:outline-ring"
             >
               {t(`composer.chip.${example.key}` as MessageKey)}
             </button>
@@ -203,7 +203,7 @@ export function Composer({
                   aria-pressed={on}
                   onClick={() => setType(value)}
                   className={cn(
-                    'inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-ring',
+                    'inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-ring',
                     on ? 'border-primary bg-primary gradient-primary text-primary-foreground shadow-primary' : 'border-border bg-card hover:border-primary',
                   )}
                 >
