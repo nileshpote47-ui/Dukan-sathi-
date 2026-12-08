@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { UsageList } from '@/components/billing/usage-list'
 import { LogoutButton } from '@/components/layout/dashboard-nav'
+import { LiteMyDukaan } from '@/components/lite/lite-my-dukaan'
 import { BrandKitEditor } from '@/components/my-dukaan/brand-kit-editor'
 import { AccountStatusBadge, ChannelLabel } from '@/components/publishing/badges'
 import { buttonVariants } from '@/components/ui/button'
@@ -14,6 +15,7 @@ import { getBillingOverview } from '@/lib/data/billing'
 import { getBrandKit } from '@/lib/data/brand-kit'
 import { listSocialAccounts } from '@/lib/data/publishing'
 import { getTranslator, type MessageKey } from '@/lib/i18n'
+import { getModeState } from '@/lib/modes/mode'
 import { formatLocation, profileCompletion } from '@/lib/utils/business'
 
 export const metadata: Metadata = { title: 'My Dukaan' }
@@ -23,7 +25,9 @@ export const metadata: Metadata = { title: 'My Dukaan' }
  * and phone, connected accounts, plan and billing, and every other section of the app.
  */
 export default async function MyDukaanPage() {
-  const { business: b, profile } = await requireOnboardedBusiness()
+  const [{ business: b, profile }, mode] = await Promise.all([requireOnboardedBusiness(), getModeState()])
+  // Lite (Phase 10, Stage C): the shop as customers see it, with "बदला" on each part.
+  if (mode.mode === 'LITE') return <LiteMyDukaan business={b} profile={profile} />
   const [kit, accounts, billing] = await Promise.all([getBrandKit(), listSocialAccounts(), getBillingOverview()])
   const t = getTranslator(profile?.preferred_language)
   const completion = profileCompletion(b)

@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { AI_VIDEO_PARTS } from '@/lib/config/ai-video'
 import type { ContentType } from '@/lib/config/content'
-import { AIError, type AIContentResponse, type OutputField, type VideoPartsResponse } from './types'
+import { AIError, type AIContentResponse, type DescriptionResponse, type OutputField, type VideoPartsResponse } from './types'
 
 /*
  * Output structure per content type. Providers are asked for the type-specific keys
@@ -323,4 +323,34 @@ export function copyToPlainText(type: ContentType, copy: AIContentResponse): str
     .map((field) => (field === 'hashtags' ? copy.hashtags?.join(' ') : copy[field]))
     .filter(Boolean)
     .join('\n\n')
+}
+
+/** Most a polished shop description may be (the business description column allows 1000). */
+export const DESCRIPTION_MAX = 600
+
+export function descriptionJsonSchema() {
+  return {
+    type: 'object',
+    properties: { description: { type: 'string', description: "The owner's description, tidied, in the requested language" } },
+    required: ['description'],
+  }
+}
+
+/** Validates the polished description: plain text, not empty, within the limit. */
+export function normalizeDescription(raw: unknown): DescriptionResponse {
+  let data: unknown = raw
+  if (typeof raw === 'string') {
+    const text = raw.trim().replace(/^```(?:json)?\s*/i, '').replace(/```$/, '').trim()
+    if (!text) throw new AIError('empty_response', 'Provider returned empty text')
+    try {
+      data = JSON.parse(text)
+    } catch (cause) {
+      throw new AIError('invalid_response', 'Provider returned text that is not JSON', { cause })
+    }
+  }
+  const value = data && typeof data === 'object' && !Array.isArray(data) ? (data as Record<string, unknown>).description : undefined
+  // Within DESCRIPTION_MAX including the "…" when it has to be cut (the owner checks it before saving).
+  const description = typeof value === 'string' ? oneLine(value, DESCRIPTION_MAX - 1) : ''
+  if (!description) throw new AIError('invalid_response', 'Description is empty')
+  return { description }
 }

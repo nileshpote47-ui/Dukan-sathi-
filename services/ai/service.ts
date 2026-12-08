@@ -1,6 +1,14 @@
 import 'server-only'
 import { getAIProvider } from './provider'
-import { AIError, type AIContentRequest, type AIGenerationResult, type VideoPartsRequest, type VideoPartsResponse } from './types'
+import {
+  AIError,
+  type AIContentRequest,
+  type AIGenerationResult,
+  type DescriptionRequest,
+  type DescriptionResponse,
+  type VideoPartsRequest,
+  type VideoPartsResponse,
+} from './types'
 import { log } from '@/lib/observability/log'
 
 /** Rough upper bound for the prompt (input fields are already length-limited by validation). */
@@ -61,6 +69,39 @@ export async function writeVideoParts(request: VideoPartsRequest): Promise<Video
       provider: provider.id,
       model: provider.model,
       type: 'VIDEO_PARTS',
+      code: aiError.code,
+      reason: aiError.message,
+      detail: aiError.cause instanceof Error ? aiError.cause.message.slice(0, 300) : undefined,
+      ms: Date.now() - started,
+    })
+    throw aiError
+  }
+}
+
+/** Upper bound for a description request: the owner's words are at most 1000 characters. */
+const MAX_DESCRIPTION_REQUEST_CHARS = 2_000
+
+/**
+ * "लिहायला मदत करा" (Phase 10, Stage C; master prompt 7B): tidies the owner's own shop description. Same rules:
+ * the configured provider, a size limit, exactly one call (no automatic retries), metadata-only logs.
+ * Callers meter it (one ai_text_generation credit) and run it only on the owner's explicit tap.
+ */
+export async function polishBusinessDescription(request: DescriptionRequest): Promise<DescriptionResponse & { provider: string; model: string }> {
+  if (!request.text.trim() || JSON.stringify(request).length > MAX_DESCRIPTION_REQUEST_CHARS) {
+    throw new AIError('invalid_request', 'Description request is empty or too large')
+  }
+  const provider = getAIProvider()
+  const started = Date.now()
+  try {
+    const result = await provider.polishDescription(request)
+    log.info('[ai] ok', { provider: provider.id, model: provider.model, type: 'DESCRIPTION', ms: Date.now() - started })
+    return { ...result, provider: provider.id, model: provider.model }
+  } catch (error) {
+    const aiError = error instanceof AIError ? error : new AIError('unknown', 'Unexpected AI error', { cause: error })
+    log.error('[ai] failed', {
+      provider: provider.id,
+      model: provider.model,
+      type: 'DESCRIPTION',
       code: aiError.code,
       reason: aiError.message,
       detail: aiError.cause instanceof Error ? aiError.cause.message.slice(0, 300) : undefined,

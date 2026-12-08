@@ -1,7 +1,16 @@
 import type { ContentType } from '@/lib/config/content'
 import type { LanguageCode } from '@/lib/config/languages'
-import { normalizeAIOutput, normalizeVideoParts, OUTPUT_SPEC } from '../output'
-import { AIError, type AIContentRequest, type AIContentResponse, type AIProvider, type VideoPartsRequest, type VideoPartsResponse } from '../types'
+import { normalizeAIOutput, normalizeDescription, normalizeVideoParts, OUTPUT_SPEC } from '../output'
+import {
+  AIError,
+  type AIContentRequest,
+  type AIContentResponse,
+  type AIProvider,
+  type DescriptionRequest,
+  type DescriptionResponse,
+  type VideoPartsRequest,
+  type VideoPartsResponse,
+} from '../types'
 
 /**
  * Deterministic provider for automated tests (AI_PROVIDER=mock). No network, no cost.
@@ -68,6 +77,15 @@ export class MockProvider implements AIProvider {
       })),
     }
     return normalizeVideoParts(JSON.stringify(raw), parts.length)
+  }
+
+  /** Tidies the owner's words only: spaces, first letter, a full stop. Adds nothing (like the real rule). */
+  async polishDescription({ text }: DescriptionRequest): Promise<DescriptionResponse> {
+    if (this.delayMs > 0) await new Promise((resolve) => setTimeout(resolve, this.delayMs))
+    if (text.includes('[mock:fail]')) throw new AIError('unavailable', 'Mock provider simulated an outage')
+    const tidy = text.replace(/\s+/g, ' ').trim()
+    const sentence = tidy.charAt(0).toUpperCase() + tidy.slice(1)
+    return normalizeDescription(JSON.stringify({ description: /[.!?।]$/.test(sentence) ? sentence : `${sentence}.` }))
   }
 
   /** Raw output with the provider-facing keys for the content type. */

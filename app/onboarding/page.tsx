@@ -8,6 +8,7 @@ import { getBusiness, getProfile, requireUser } from '@/lib/auth/dal'
 import { DEFAULT_LANGUAGE, isLanguageCode } from '@/lib/config/languages'
 import { getMessages, getTranslator } from '@/lib/i18n'
 import { getVisitorLanguage } from '@/lib/i18n/visitor'
+import { liteModeEnabled } from '@/lib/modes/mode'
 import { ONBOARDING_STEPS } from '@/lib/validation/business'
 import type { Tables } from '@/types/database'
 import { OnboardingWizard } from './onboarding-wizard'
@@ -23,6 +24,8 @@ function resumeStep(business: Tables<'businesses'> | null): number {
 }
 
 export default async function OnboardingPage() {
+  // With Lite on (Phase 10), new shops answer one question per screen instead (/profile).
+  if (liteModeEnabled()) redirect('/profile')
   await requireUser()
   const [business, profile] = await Promise.all([getBusiness(), getProfile()])
   if (business?.onboarding_completed_at) redirect('/dashboard')

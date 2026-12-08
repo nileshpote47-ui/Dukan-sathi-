@@ -1,6 +1,7 @@
 import 'server-only'
 import { cache } from 'react'
 import { requireUser } from '@/lib/auth/dal'
+import { getAssetUrls } from '@/lib/data/media'
 import type { OfferingKind } from '@/lib/config/offerings'
 import { log } from '@/lib/observability/log'
 import { createClient } from '@/lib/supabase/server'
@@ -41,3 +42,10 @@ export const countOfferings = cache(async (): Promise<number> => {
   }
   return count ?? 0
 })
+
+/** The list with short-lived signed links to each photo (journey, preview and My Dukaan). */
+export async function listOfferingsWithPhotos(): Promise<(Offering & { photoUrl: string | null })[]> {
+  const offerings = await listOfferings()
+  const urls = await getAssetUrls(offerings.map((o) => o.photoAssetId).filter((id): id is string => Boolean(id)))
+  return offerings.map((o) => ({ ...o, photoUrl: o.photoAssetId ? (urls[o.photoAssetId] ?? null) : null }))
+}

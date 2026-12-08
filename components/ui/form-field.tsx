@@ -10,6 +10,8 @@ interface FormFieldProps {
   error?: string
   hint?: string
   optional?: boolean
+  /** Marks an answer that cannot be skipped ("आवश्यक"); used by the Lite profile journey. */
+  required?: boolean
   /** A single Input / Select / Textarea; it gets id and aria attributes wired up. */
   children: ReactElement<Record<string, unknown>>
   className?: string
@@ -18,7 +20,7 @@ interface FormFieldProps {
 }
 
 /** Label + control + hint + accessible error message. */
-export function FormField({ label, error, hint, optional, children, className, footer }: FormFieldProps) {
+export function FormField({ label, error, hint, optional, required, children, className, footer }: FormFieldProps) {
   const { t } = useI18n()
   const id = useId()
   const hintId = hint ? `${id}-hint` : undefined
@@ -39,6 +41,7 @@ export function FormField({ label, error, hint, optional, children, className, f
       <label htmlFor={id} className="mb-1.5 block text-sm font-semibold">
         {label}
         {optional && <span className="font-normal text-muted-foreground"> ({t('common.optional')})</span>}
+        {required && <span className="ml-1.5 rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent-foreground">{t('profile.required')}</span>}
       </label>
       {control}
       {hint && (

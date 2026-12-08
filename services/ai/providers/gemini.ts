@@ -1,8 +1,17 @@
 import { ApiError, FinishReason, GoogleGenAI, ThinkingLevel } from '@google/genai'
 import { AI_TIMEOUT_MS } from '@/lib/config/ai'
-import { normalizeAIOutput, normalizeVideoParts, outputJsonSchema, videoPartsJsonSchema } from '../output'
-import { buildPrompt, buildVideoPartsPrompt, type BuiltPrompt } from '../prompts'
-import { AIError, type AIContentRequest, type AIContentResponse, type AIProvider, type VideoPartsRequest, type VideoPartsResponse } from '../types'
+import { descriptionJsonSchema, normalizeAIOutput, normalizeDescription, normalizeVideoParts, outputJsonSchema, videoPartsJsonSchema } from '../output'
+import { buildDescriptionPrompt, buildPrompt, buildVideoPartsPrompt, type BuiltPrompt } from '../prompts'
+import {
+  AIError,
+  type AIContentRequest,
+  type AIContentResponse,
+  type AIProvider,
+  type DescriptionRequest,
+  type DescriptionResponse,
+  type VideoPartsRequest,
+  type VideoPartsResponse,
+} from '../types'
 import { log } from '@/lib/observability/log'
 
 /**
@@ -62,6 +71,12 @@ export class GeminiProvider implements AIProvider {
     // Up to 8 parts of 40-90 English words plus a short note each.
     const text = await this.json(buildVideoPartsPrompt(request), videoPartsJsonSchema(request.parts.length), { temperature: 0.7, maxOutputTokens: 3072 })
     return normalizeVideoParts(text, request.parts.length)
+  }
+
+  async polishDescription(request: DescriptionRequest): Promise<DescriptionResponse> {
+    // A tidy-up, not new writing: low temperature keeps it close to the owner's words.
+    const text = await this.json(buildDescriptionPrompt(request), descriptionJsonSchema(), { temperature: 0.3, maxOutputTokens: 512 })
+    return normalizeDescription(text)
   }
 
   /** One structured-JSON call; returns the reply text or throws AIError. */

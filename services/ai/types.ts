@@ -97,6 +97,21 @@ export interface VideoPartsResponse {
   parts: { summary: string; prompt: string }[]
 }
 
+/**
+ * "लिहायला मदत करा" (Phase 10, Stage C; master prompt 7B): tidy the owner's OWN description of the shop.
+ * Only their words and the shop's basic details go in; nothing new may come out.
+ */
+export interface DescriptionRequest {
+  business: { name: string; category: string; location?: string }
+  /** The owner's own words (typed or spoken). */
+  text: string
+  language: LanguageCode
+}
+
+export interface DescriptionResponse {
+  description: string
+}
+
 export interface AIProvider {
   readonly id: string
   readonly model: string
@@ -104,6 +119,8 @@ export interface AIProvider {
   generateContent(request: AIContentRequest): Promise<AIContentResponse>
   /** Writes the reel's AI video parts (validated, exactly one per part) or throws AIError. */
   writeVideoParts(request: VideoPartsRequest): Promise<VideoPartsResponse>
+  /** Polishes the owner's shop description (validated) or throws AIError. */
+  polishDescription(request: DescriptionRequest): Promise<DescriptionResponse>
 }
 
 export interface AIGenerationResult {

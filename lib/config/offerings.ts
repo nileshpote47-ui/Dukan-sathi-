@@ -16,3 +16,9 @@ export const OFFERING_PRICE_MAX = 40
 export function isOfferingKind(value: unknown): value is OfferingKind {
   return typeof value === 'string' && (OFFERING_KINDS as readonly string[]).includes(value)
 }
+
+/** Shops that mostly sell a service start the products step on "सेवा"; the owner can change it per item. */
+const SERVICE_CATEGORIES: readonly string[] = ['salon', 'repair_services', 'coaching_education']
+
+export const defaultOfferingKind = (category: string | null | undefined): OfferingKind =>
+  category && SERVICE_CATEGORIES.includes(category) ? 'SERVICE' : 'PRODUCT'

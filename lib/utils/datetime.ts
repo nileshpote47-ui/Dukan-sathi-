@@ -150,3 +150,9 @@ export function monthGrid(ym: YearMonth): CalendarDay[][] {
   for (let i = 0; i < days.length; i += 7) weeks.push(days.slice(i, i + 7))
   return weeks
 }
+
+/** A shop time saved as "HH:MM" (opening hours), in the owner's words: "सकाळी ९:००", "9:00 am". */
+export function formatClock(hhmm: string, locale = 'en-IN'): string {
+  const [h, m] = hhmm.split(':').map(Number)
+  return new Intl.DateTimeFormat(locale, { timeZone: 'UTC', ...clockOptions(locale) }).format(new Date(Date.UTC(2000, 0, 1, h, m)))
+}
