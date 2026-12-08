@@ -4,6 +4,9 @@ import { describe, expect, it } from 'vitest'
 import { BUSINESS_CATEGORIES } from '@/lib/config/categories'
 import { CONTENT_STATUSES, CONTENT_TYPES } from '@/lib/config/content'
 import { LANGUAGE_CODES } from '@/lib/config/languages'
+import { APP_MODES } from '@/lib/config/modes'
+import { OFFERING_KINDS, OFFERINGS_MAX } from '@/lib/config/offerings'
+import { WEEKDAYS } from '@/lib/config/opening-hours'
 import { CONTACT_METHODS, PROMOTIONAL_STYLES, TONES } from '@/lib/config/marketing'
 import { BUCKET_MAX_BYTES, MEDIA_ASSET_TYPES, MEDIA_MIME_TYPES, MEDIA_SOURCE_TYPES, MEDIA_STATUSES, MEDIA_BUCKET, MEDIA_MAX_BYTES, VIDEO_MAX_BYTES, VIDEO_MIME_TYPE } from '@/lib/config/media'
 import { POSTER_LAYOUTS } from '@/lib/config/poster-templates'
@@ -167,6 +170,15 @@ describe('config matches the database', () => {
     const block = migration.slice(migration.indexOf('create table public.publishing_metrics ('))
     const found = /\bstatus text\b[^,]*?check \(status in \(([^)]*)\)/.exec(block)
     expect([...found![1].matchAll(/'([^']+)'/g)].map((m) => m[1])).toEqual([...METRIC_STATUSES])
+  })
+
+  it('Lite/Pro modes, products and services, weekly opening hours (Phase 10)', () => {
+    expect(checkValues('preferred_mode')).toEqual([...APP_MODES])
+    expect(checkValues('kind', 'lite_modes_profile')).toEqual([...OFFERING_KINDS])
+    const migration = read(migrationFiles.filter((f) => f.endsWith('_lite_modes_profile.sql')))
+    expect(migration).toContain(`>= ${OFFERINGS_MAX} then`)
+    const days = /foreach v_day in array array\[([^\]]*)\]/.exec(migration)
+    expect([...days![1].matchAll(/'([^']+)'/g)].map((m) => m[1])).toEqual([...WEEKDAYS])
   })
 
   it('every category has an English label', () => {

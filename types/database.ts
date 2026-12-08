@@ -320,6 +320,60 @@ export type Database = {
           },
         ]
       }
+      business_offerings: {
+        Row: {
+          business_id: string
+          created_at: string
+          id: string
+          kind: string
+          name: string
+          owner_id: string
+          photo_asset_id: string | null
+          price_text: string | null
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          business_id: string
+          created_at?: string
+          id?: string
+          kind: string
+          name: string
+          owner_id?: string
+          photo_asset_id?: string | null
+          price_text?: string | null
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          name?: string
+          owner_id?: string
+          photo_asset_id?: string | null
+          price_text?: string | null
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "business_offerings_business_owner_fkey"
+            columns: ["business_id", "owner_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id", "owner_id"]
+          },
+          {
+            foreignKeyName: "business_offerings_photo_asset_id_fkey"
+            columns: ["photo_asset_id"]
+            isOneToOne: false
+            referencedRelation: "media_assets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       business_subscriptions: {
         Row: {
           business_id: string
@@ -495,6 +549,7 @@ export type Database = {
           logo_url: string | null
           onboarding_completed_at: string | null
           opening_hours: string | null
+          opening_hours_weekly: Json | null
           owner_id: string
           phone: string | null
           pincode: string | null
@@ -531,6 +586,7 @@ export type Database = {
           logo_url?: string | null
           onboarding_completed_at?: string | null
           opening_hours?: string | null
+          opening_hours_weekly?: Json | null
           owner_id?: string
           phone?: string | null
           pincode?: string | null
@@ -567,6 +623,7 @@ export type Database = {
           logo_url?: string | null
           onboarding_completed_at?: string | null
           opening_hours?: string | null
+          opening_hours_weekly?: Json | null
           owner_id?: string
           phone?: string | null
           pincode?: string | null
@@ -1233,6 +1290,8 @@ export type Database = {
           id: string
           phone: string | null
           preferred_language: string
+          preferred_mode: string | null
+          pro_switch_granted_at: string | null
           product_update_emails: boolean
           updated_at: string
           user_id: string
@@ -1243,6 +1302,8 @@ export type Database = {
           id?: string
           phone?: string | null
           preferred_language?: string
+          preferred_mode?: string | null
+          pro_switch_granted_at?: string | null
           product_update_emails?: boolean
           updated_at?: string
           user_id: string
@@ -1253,6 +1314,8 @@ export type Database = {
           id?: string
           phone?: string | null
           preferred_language?: string
+          preferred_mode?: string | null
+          pro_switch_granted_at?: string | null
           product_update_emails?: boolean
           updated_at?: string
           user_id?: string
