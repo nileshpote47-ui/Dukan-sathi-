@@ -11,6 +11,7 @@ import { FEATURE_KEYS, PAYMENT_STATUSES } from '@/lib/config/billing'
 import { NAV_GROUPS } from '@/lib/config/navigation'
 import { FESTIVAL_SLUGS } from '@/lib/config/festivals'
 import { RANGE_PRESETS } from '@/lib/analytics/range'
+import { SETUP_STATUSES } from '@/lib/config/setup'
 
 /**
  * Pages build these keys from config values (`t(\`media.filter.${type}\` as MessageKey)`),
@@ -43,6 +44,8 @@ const families: [string, readonly string[]][] = [
   ['nav.group', NAV_GROUPS.filter((g) => g !== 'main')],
   ['festival', FESTIVAL_SLUGS],
   ['analytics.range', RANGE_PRESETS],
+  ['setup.status', SETUP_STATUSES],
+  ['publishing.accounts.access', CONNECTORS],
 ]
 
 describe('config-driven translation keys', () => {
@@ -52,20 +55,22 @@ describe('config-driven translation keys', () => {
   })
 })
 
-describe('Marathi and Hindi cover the owner-facing app', () => {
-  // English on purpose: admin pages, test-only payment texts and brand/channel names.
-  const englishOnPurpose = (key: string) =>
-    key === 'app.name' ||
-    key.startsWith('admin.') ||
-    key.startsWith('billing.mock') ||
-    key.startsWith('publishing.channel.') ||
-    ['publishing.accounts.meta', 'publishing.accounts.whatsapp', 'publishing.accounts.youtube', 'publishing.accounts.google_business_profile'].includes(key)
+describe('Marathi and Hindi are complete', () => {
+  // Phase 10, Stage B: every key, admin and test-payment texts included (the owner reads Marathi). Brand names
+  // (Instagram, YouTube…) are listed with the same spelling so nothing falls back by accident.
+  it.each([
+    ['mr', mr],
+    ['hi', hi],
+  ] as const)('%s has every key', (_code, dict) => {
+    expect(Object.keys(en).filter((key) => !(key in dict))).toEqual([])
+  })
 
   it.each([
     ['mr', mr],
     ['hi', hi],
-  ] as const)('%s has every owner-facing key', (_code, dict) => {
-    const missing = Object.keys(en).filter((key) => !englishOnPurpose(key) && !(key in dict))
-    expect(missing).toEqual([])
+  ] as const)('%s keeps every {placeholder} of the English text', (_code, dict) => {
+    const names = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort()
+    const wrong = Object.entries(en).filter(([key, text]) => key in dict && names(dict[key as keyof typeof dict]!).join() !== names(text).join())
+    expect(wrong.map(([key]) => key)).toEqual([])
   })
 })

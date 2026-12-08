@@ -13,8 +13,10 @@ describe('i18n', () => {
     expect(t('nav.dashboard')).toBe('डॅशबोर्ड')
     expect(t('greeting.morning', { name: 'Ganesh Kirana' })).toBe('सुप्रभात, Ganesh Kirana')
     expect(t('auth.loginTitle')).toBe('लॉग इन')
-    // Admin pages are English-first: no Marathi string, so English is used.
-    expect(t('admin.badge')).toBe(en['admin.badge'])
+    // Phase 10, Stage B: Marathi has every key now, the staff pages included (the English fallback stays for a
+    // language that is still partial; see "unknown languages use English").
+    expect(t('admin.badge')).toBe(mr['admin.badge'])
+    expect(t('admin.badge')).not.toBe(en['admin.badge'])
   })
 
   it('unknown languages use English', () => {

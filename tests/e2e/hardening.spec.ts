@@ -79,6 +79,22 @@ test('policy pages the payment provider checks are public and linked from the fo
   await expect(page.getByText('Email', { exact: true })).toBeVisible()
 })
 
+test('public pages follow the visitor language; policy pages keep the English legal text', async ({ page, context, baseURL }) => {
+  // Phase 10, Stage B: About and Contact are translated; policy pages add a Marathi summary above the binding English text.
+  await context.addCookies([{ name: 'ds_lang', value: 'mr', url: baseURL ?? 'http://localhost:3000' }])
+  await page.goto('/about')
+  await expect(page.getByRole('heading', { level: 1, name: 'आमच्याबद्दल' })).toBeVisible()
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('link', { name: 'मुख्य मजकुरावर जा' })).toBeFocused()
+
+  await page.goto('/privacy')
+  await expect(page.getByRole('heading', { level: 1, name: 'गोपनीयता धोरण' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'थोडक्यात (मराठीत)' })).toBeVisible()
+  await expect(page.getByText('खाली इंग्रजीत दिलेला पूर्ण मजकूरच अधिकृत')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'What we collect' })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'धोरणे' }).getByRole('link', { name: 'आमच्याबद्दल' })).toHaveAttribute('href', '/about')
+})
+
 test('forged or unsigned webhooks and scheduler calls are refused', async ({ request }) => {
   const runner = await request.post('/api/publishing/run', { headers: { authorization: 'Bearer guessed' } })
   expect(runner.status()).toBe(401)
