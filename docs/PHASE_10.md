@@ -389,7 +389,7 @@ What owners see in production after this stage is deployed, with both switches o
 | Lite contact step | Pre-filled from the sign-in mobile number |
 
 ### Words
-New Marathi (and Hindi) strings for the owner to approve: 31 for modes, tabs and Help (C2), 71 for the profile journey (C4), 38 for sign-in and Settings (C3), plus the updated contact, privacy and admin lines. Spelling choice: "ई-मेलने" only on the sign-in chooser (as written in the plan), "ईमेल" everywhere else.
+141 new Marathi (and Hindi) strings and 4 changed ones (contact, privacy, delivery and staff search now say "email or mobile number"), listed for the owner to approve in [PHASE_10_STAGE_C_MARATHI.md](PHASE_10_STAGE_C_MARATHI.md). Spelling choice: "ई-मेलने" only on the sign-in chooser (as written in the plan), "ईमेल" everywhere else.
 
 ### Tests
 | Check | Result |
@@ -413,5 +413,5 @@ New Marathi (and Hindi) strings for the owner to approve: 31 for modes, tabs and
 - **Mobile sign-in (before `PHONE_LOGIN=on`):** choose an SMS provider in Supabase Auth (MSG91, Twilio, …), complete TRAI DLT (sender ID and an OTP template whose last line is `@dukaansathi.co.in #{{.Code}}` so Android fills the code by itself), turn on Phone in Supabase Auth, and add one Supabase test number with a fixed code for the tests (`E2E_TEST_PHONE`, `E2E_TEST_OTP`).
 - **CAPTCHA (decision needed):** recommended Cloudflare Turnstile. Once it is on in Supabase, every Supabase sign-in form needs it, so it must be built into all of them before it is switched on.
 - **Before `LITE_MODE=on`:** run `grant_pro_switch_to_active_owners()` again as a migration (owners with posts or a paid plan keep Pro).
-- Approve the new Marathi strings (list in the Stage C report).
+- Read [PHASE_10_STAGE_C_MARATHI.md](PHASE_10_STAGE_C_MARATHI.md) and mark any word that reads wrong.
 - The 3 paid billing tests still wait for the temporary Vault test key (Stage B to-do).
