@@ -14,14 +14,14 @@ Never mark a future phase complete. Never repeat a completed phase.
 | 7 | Analytics, Admin & Business Intelligence | **COMPLETED** |
 | 8 | Production Hardening & Launch | **COMPLETED** |
 | 9 | UX Refresh & AI Studio (requested after launch) | **IN PROGRESS** — Stages 1, 2, 3a, 3b, reel video (MP4), Autopilot reels, carousels and the dashboard redesign completed |
-| 10 | DukaanSathi Lite & Pro — simple UI/UX (requested 2026-12-08) | **IN PROGRESS** — Stage A (UI/UX audit) completed; Stage B (simple design system) built and checked; 3 paid billing tests wait for the owner |
+| 10 | DukaanSathi Lite & Pro — simple UI/UX (requested 2026-12-08) | **IN PROGRESS** — Stage A (UI/UX audit) completed; Stages B (simple design system) and C (mobile/email sign-in, Lite/Pro modes, Lite profile) built and checked; Lite and mobile sign-in stay off in production until the owner says so |
 
 **Product status: PRODUCTION_READY** (code, infrastructure, security, operations). **Roadmap: ALL_PLANNED_PHASES_COMPLETED.** Taking paying customers needs the owner-side launch steps in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#launch-checklist) (Supabase Pro, SMTP + email confirmation, Razorpay live, Meta App Review).
 
 ---
 
 ## PHASE 10 — DUKAANSATHI LITE & PRO (SIMPLE UI/UX)
-**Status: IN PROGRESS.** Stage A (UI/UX audit, no code changes) **COMPLETED** (2026-12-08). Stage B (simple design system) built and checked 2026-12-08; the 3 paid billing tests wait for the owner's go-ahead (temporary test key in Vault). Plan and owner decisions: [docs/PHASE_10_MASTER_PROMPT.md](docs/PHASE_10_MASTER_PROMPT.md). Audit: [docs/PHASE_10.md](docs/PHASE_10.md).
+**Status: IN PROGRESS.** Stage A (UI/UX audit, no code changes) **COMPLETED** (2026-12-08). Stage B (simple design system) built and checked 2026-12-08; the 3 paid billing tests wait for the owner's go-ahead (temporary test key in Vault). Stage C (sign-in with mobile OTP or email, Lite/Pro modes, Lite profile) built and checked 2026-12-08, behind the `LITE_MODE` and `PHONE_LOGIN` server switches (both off in production). Plan and owner decisions: [docs/PHASE_10_MASTER_PROMPT.md](docs/PHASE_10_MASTER_PROMPT.md). Audit: [docs/PHASE_10.md](docs/PHASE_10.md).
 
 ### Stage A — findings (summary)
 - 42 screens checked in Marathi on a 360 px phone (public, sign-in, onboarding, every signed-in screen); axe-core WCAG 2.2 AA, keyboard pass, phone-speed measurements on local and production.
@@ -39,8 +39,16 @@ Never mark a future phase complete. Never repeat a completed phase.
 - Tests: lint, typecheck, build ✅; unit 424/424 ✅; end-to-end 59 passed + Premium/admin suites 25/25 ✅; the 3 paid billing tests need a temporary test key in Supabase Vault, which waits for the owner. Phone re-check (42 Marathi screens): touch targets under 44 px 132 → 3 (slide dots, on purpose), English on owner screens 24 → 3, axe problems 1 → 0. Test data removed after every run (verified with SQL).
 - Front-end only: no migration, no new provider.
 
+### Stage C — sign-in, Lite/Pro modes, Lite profile (built and checked 2026-12-08)
+- Owner's decisions: products/services as their own list; opening hours by day + time (old text field kept); Lite has three tabs (माझा सेटअप · माझं दुकान · मदत); a server switch keeps Lite off in production until Stage D.
+- C1 database: `profiles.preferred_mode`, server-only `pro_switch_granted_at` + `grant_pro_switch_to_active_owners()`, `businesses.opening_hours_weekly`, `business_offerings` (owner-only RLS, max 50). pgTAP 37.
+- C2 modes (`LITE_MODE`): mode worked out on the server (`lib/modes/`); Lite \| Pro switch only when available (granted, paid plan, or setup complete in Stage D); Pro pages in Lite show "हे Pro मध्ये आहे"; Lite tabs, Lite home (one next step, today's post), Help with real contacts (guides and "ask" marked लवकरच).
+- C4 profile journey (`/profile/<step>`): name, category, mobile, address, language (required), then photo, description (voice typing; "लिहायला मदत करा" tidies only the owner's words, 1 AI text credit), products/services, weekly hours, preview; My Dukaan in Lite changes one answer and comes back.
+- C3 mobile sign-in (`PHONE_LOGIN`): "मोबाईल नंबरने" first, "ई-मेलने" second; 6-digit SMS code that fills itself where the phone allows; send-again after 60 s; code limits per number and per network address counted first (keyed hashes, server-secret gated `auth_rate_hit()`, fails closed); one account per person (Settings adds the missing mobile or email to the same account); every email-only place now handles mobile-only owners. pgTAP 16.
+- Details, limits and owner to-dos: [docs/PHASE_10.md](docs/PHASE_10.md#stage-c--sign-in-litepro-modes-lite-profile). Tests: lint, typecheck, build ✅; unit 462/462 ✅; pgTAP 37 + 16 ✅; end-to-end with both switches off 58 passed (the 3 failures: a test-locator fix and a timing re-run, both passing now, and the paid billing test that still waits for the Vault test key); Lite suite 4/4, mobile sign-in suite 5 passed + 1 skipped with the switch on, admin 4/4. Test data removed after every run (verified with SQL).
+
 ### Next
-After the owner reviews Stage B (Marathi words, billing test go-ahead), the owner chooses the next stage (the plan's order: Stage C — sign-in with mobile OTP, Lite profile, Lite/Pro modes). Nothing beyond Stage B has been started.
+The owner reviews Stage C (new Marathi words, SMS provider + TRAI DLT, CAPTCHA decision) and chooses the next stage (the plan's order: Stage D — setup journey, AI guide, one-page website, Review QR). Nothing beyond Stage C has been started.
 
 ---
 

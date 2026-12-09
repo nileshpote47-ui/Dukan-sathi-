@@ -79,3 +79,21 @@ encoder, so voiced videos carry Opus sound and the Instagram rule is exercised).
 `VOICE_PROVIDER=mock` and `PUBLISHING_PROVIDER=mock`. Without `E2E_PLAN` it runs on the Free plan (make, remake,
 security, Facebook Reel); with `E2E_PLAN=premium` (temporary subscription as above) it also posts a Facebook Reel
 and a YouTube Short at once and checks that Instagram refuses Opus sound.
+
+## Lite, Pro and mobile sign-in (Phase 10, Stage C)
+
+Two server switches change what the app shows, so some suites need a matching server:
+
+| Suite | Server | Runner |
+|---|---|---|
+| Every suite above, incl. `foundation.spec.ts` (old onboarding) | `LITE_MODE` unset (as in production) | — |
+| `lite.spec.ts` (profile one question per screen, three tabs, Pro gate, offerings RLS) | `LITE_MODE=on`, `AI_PROVIDER=mock`, `MEDIA_PROVIDER=mock` | `E2E_LITE=1` (skipped without it) |
+| `phone-sign-in.spec.ts` | either; with `PHONE_LOGIN=on` and the server secret (`PUBLISHING_SERVER_SECRET`) it also checks the mobile steps | `E2E_PHONE_LOGIN=1` when the server has `PHONE_LOGIN=on` |
+
+The helpers sign in through `/login?with=email`, so every suite works whether or not mobile sign-in is on.
+
+The full mobile sign-in test also needs a **Supabase test number** (Authentication → Sign In / Providers → Phone →
+"Test phone numbers and OTPs") with its fixed code: set `E2E_TEST_PHONE` (e.g. `+919900000001`) and `E2E_TEST_OTP`.
+Supabase never sends an SMS to a test number. **Never use a real mobile number in tests**: each code sent is a real,
+paid SMS, and the per-number limits (`lib/config/rate-limits.ts`) would block it after three codes.
+Our own code limits count test numbers too, so run the mobile test at most three times in 15 minutes per test number.

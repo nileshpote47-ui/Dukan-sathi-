@@ -6,7 +6,7 @@ Requested by the owner on 2026-12-08. One app with two modes: every new owner st
 |---|---|---|
 | A | UI/UX audit (no code changes) | **COMPLETED** (2026-12-08) |
 | B | Simple design system | **BUILT AND CHECKED** — 3 billing payment tests wait for the owner (temporary test key in Vault, see below) |
-| C | Sign-in (mobile OTP + email), Lite profile, Lite/Pro modes | Not started |
+| C | Sign-in (mobile OTP + email), Lite profile, Lite/Pro modes | **BUILT AND CHECKED** (2026-12-08) — behind two server switches, both off in production (see below) |
 | D | Setup journey, AI guide, one-page website, Review QR | Not started |
 | E | Lite payment (₹1,049), free Starter month, domains and renewals | Not started |
 | F | Simplify Pro | Not started |
@@ -168,6 +168,8 @@ Requested by the owner on 2026-12-08. One app with two modes: every new owner st
   - Dropping Mukta 500 saves about 125 KB.
 
 ### Everything that assumes an email (needed for mobile sign-in, Stage C)
+All of these were handled in Stage C (see "Stage C — email assumptions, resolved" below).
+
 | Place | What it does today | Change for phone-only owners |
 |---|---|---|
 | `components/forms/auth-form.tsx`, `app/(auth)/actions.ts`, `lib/validation/auth.ts` | Sign-up and login are email + password only | Add "मोबाइल नंबर" first, email second (section 5 of the plan) |
@@ -311,3 +313,105 @@ The audit's "wrapped button" count went up (69 → 103) only because buttons are
 - Read [PHASE_10_STAGE_B_MARATHI.md](PHASE_10_STAGE_B_MARATHI.md) and mark any word that reads wrong.
 - Allow the 3 paid billing tests to run: they need a throwaway test key stored in Supabase Vault as `mock_webhook_secret` for the run and deleted right after (tests/e2e/README.md).
 - Choose the next stage (C: sign-in with mobile OTP + Lite profile + Lite/Pro modes is the plan's order).
+
+---
+
+## Stage C — sign-in, Lite/Pro modes, Lite profile
+Built and checked 2026-12-08 (sections 5, 6 and 7 A–B of the plan). Everything new for owners sits behind two **server switches that stay off in production** until the owner says so:
+
+| Switch | On | Unset (production today) |
+|---|---|---|
+| `LITE_MODE` | New owners start in Lite: one question per screen, three tabs, Pro after the setup | Today's app for everyone (Pro, no switch, old onboarding) |
+| `PHONE_LOGIN` | "मोबाईल नंबरने" sign-in with an SMS code (also needs `PUBLISHING_SERVER_SECRET`, used to count code limits) | The mobile choice shows "लवकरच येत आहे"; email sign-in works as before |
+
+What owners see in production after this stage is deployed, with both switches off: the new sign-in chooser (mobile marked "लवकरच येत आहे", email as today), and Settings → Account listing the email and "मोबाईल नंबर: जोडलेला नाही" with a "लवकरच" mark. Nothing else changes until a switch is turned on.
+
+### Owner's decisions for this stage
+1. Products and services: their own list (`business_offerings`), not a text box.
+2. Opening hours: day + time per weekday (`businesses.opening_hours_weekly`); the old free-text field stays.
+3. Lite has three bottom tabs: माझा सेटअप · माझं दुकान · मदत.
+4. A server switch keeps Lite off in production until Stage D.
+
+### C1 — database (migrations `20261208200300_lite_modes_profile`, `20261208201046_offerings_fk_index`)
+- `profiles.preferred_mode` (the owner's last choice; only a preference) and `profiles.pro_switch_granted_at` (written only by the database: column privileges keep it out of the browser's reach).
+- `grant_pro_switch_to_active_owners()`: owners who already have posts or a paid plan keep Pro and the switch. **Run it again, as a migration, just before `LITE_MODE` goes on in production** (owners who joined between now and then are covered that way).
+- `businesses.opening_hours_weekly`: per weekday open/closed with opening and closing times, checked by `is_valid_weekly_hours()`.
+- `business_offerings`: name, product or service, optional price in the owner's own words, optional own photo; at most 50 per shop; RLS per operation, owner only; foreign-key index.
+- Lists in `lib/config/modes.ts`, `offerings.ts`, `opening-hours.ts`, mirrored by the database checks (`config-sync.test.ts`).
+
+### C2 — Lite and Pro
+- The mode is worked out on the server (`lib/modes/`, pure rule unit-tested): `LITE_MODE` off → Pro for everyone. On: without the switch the owner is in Lite. The switch is offered once the setup is complete (Stage D; never true before it), straight away to owners granted at Lite start, and to owners on a paid plan now. With the switch, the owner's last choice wins (Pro by default).
+- Lite | Pro switch in the header only when it is available (never a dead control); the choice is saved on the profile and nothing is lost either way.
+- A Pro page opened in Lite says "हे Pro मध्ये आहे" with the right next step, never a broken page.
+- Lite tabs: माझा सेटअप (one next step and today's post: copy or send on WhatsApp), माझं दुकान, मदत. Help has real contact options (phone and email from the site settings); step-by-step guides and "मला समजलं नाही, विचारा" are marked "लवकरच" (Stage D).
+
+### C4 — the Lite shop profile, one question per screen (`/profile/<step>`)
+| Step | Required | Notes |
+|---|---|---|
+| Shop name | ✅ | |
+| Category | ✅ | Big picture tiles; the shop is created here |
+| Mobile / WhatsApp | ✅ | Pre-filled with the sign-in mobile number when there is one |
+| Address | ✅ | |
+| Language | ✅ | After this step the shop counts as set up |
+| Shop photo | — | Camera or gallery; "नंतर करतो" skips |
+| About the shop | — | Voice typing; "लिहायला मदत करा" tidies only the owner's own words (1 AI text credit, never new facts, saved only when they tap Next) |
+| Products and services | — | Up to 50, each with optional price and photo |
+| Opening hours | — | Day + time, quick "same every day" |
+| Preview | | The shop as customers will see it, with a change link per answer |
+
+- "पायरी x / y", one question as the page's h1, a big bottom button; each answer is saved on "पुढे", so Back never loses it.
+- My Dukaan in Lite shows the same summary; each "बदला" opens that one question and comes back to My Dukaan.
+- The old `/onboarding` sends owners to the journey while Lite is on.
+
+### C3 — sign in with a mobile number or an email
+- Log in and Sign up show two big choices: "मोबाईल नंबरने" (first) and "ई-मेलने". Mobile: number → 6-digit SMS code → in, no password; the same steps create a new owner's account. Indian mobile numbers only (`normalizeIndianMobile()`).
+- The code box fills itself where the phone allows (one-time-code autocomplete and WebOTP on Android), goes ahead at 6 digits; "पुन्हा कोड पाठवा" opens after 60 seconds; "नंबर बदला" goes back.
+- **SMS-pumping protection.** Every code sent or checked is counted before Supabase is asked (`maySendCode()` / `mayCheckCode()`, `lib/auth/phone-login.ts`). Counts are kept per mobile number and per network address, stored only as keyed hashes (`auth_rate_counters`, written only through the server-secret-gated `auth_rate_hit()`, old rows removed after 2 days). If the count cannot be made, no code is sent (fails closed). This matters because Supabase's own per-address limit sees our server's address, not the owner's.
+
+| Limit (`lib/config/rate-limits.ts`) | Count |
+|---|---|
+| Codes sent to one number | 3 per 15 minutes and 8 per day |
+| Codes sent from one network address | 10 per hour |
+| Codes checked for one number | 10 per 15 minutes |
+
+- **One person, one account.** Settings → Account shows the account's mobile number and email; the missing one can be added to the same account (mobile: SMS code; email: email + new password, confirmed by email). A second account is never created for the same person.
+
+### Stage C — email assumptions, resolved
+| Place | Now |
+|---|---|
+| Sign-up / log in | Mobile first, email second |
+| Forgot password | Says mobile owners need no password and links to mobile sign-in |
+| `lib/auth/dal.ts` | Returns `phone` as well as `email` |
+| Settings → Account | Mobile number and email, each with "add" when missing |
+| "नवीन सुविधांबद्दल ईमेल करा" | Hidden when the account has no email |
+| Admin users list / detail | Shows and searches mobile numbers |
+| Contact page, Privacy summary | "your account email or mobile number" |
+| Lite contact step | Pre-filled from the sign-in mobile number |
+
+### Words
+New Marathi (and Hindi) strings for the owner to approve: 31 for modes, tabs and Help (C2), 71 for the profile journey (C4), 38 for sign-in and Settings (C3), plus the updated contact, privacy and admin lines. Spelling choice: "ई-मेलने" only on the sign-in chooser (as written in the plan), "ईमेल" everywhere else.
+
+### Tests
+| Check | Result |
+|---|---|
+| `npm run lint`, `npm run typecheck`, `npm run build` | ✅ |
+| `npm test` (unit) | ✅ 462 / 462 (30 files), incl. the mode rule, Lite tabs, profile steps and progress, Indian mobile numbers, code limits, sign-in errors |
+| pgTAP (remote runner) | ✅ `lite_profile` 37 / 37 · `phone_sign_in` 16 / 16. Extra SQL check: row level security on every `public` table, `search_path` set on every security-definer function |
+| Supabase security advisors | Only the known classes: server-secret-gated functions (incl. the new `auth_rate_hit`), server-only tables without policies (incl. `auth_rate_counters`), leaked-password protection (owner to-do since Phase 8) |
+| Full end-to-end suite, both switches off (as production) | 58 passed · 23 skipped · 3 failed · 5 did not run, then fixed / re-run: see below |
+| Lite suite (`LITE_MODE=on`, `E2E_LITE=1`) | ✅ 4 / 4: the whole profile one question per screen, three tabs and the Pro gate, change one answer from My Dukaan, another owner cannot read or add products |
+| Mobile sign-in suite | ✅ switch off: 4 passed + 2 skipped (need the switch) · switch on: 5 passed + 1 skipped (needs a Supabase test number, which the owner adds) |
+| `foundation.spec.ts` with mobile sign-in on | ✅ 8 / 8 (the helpers sign in through `?with=email`) |
+| Analytics + admin with a temporary admin grant (`E2E_ADMIN=1`) | ✅ 4 / 4, including the admin users list that now shows mobile numbers |
+
+- The 3 failures in the full run: (1) the new Settings test looked for "Coming soon" on the whole page and also found the one in the side menu — the check now looks only in the page body (fixed, passes); (2) one AI test waited longer than 5 s for the page after "Save as draft" while the full suite was running; it passes on re-run (AI suite 6 / 6), nothing changed; (3) the paid billing test, which still needs the temporary Vault test key (same as Stage B); its 2 following billing tests did not run. The other 3 "did not run" were the AI tests after (2); they pass in the re-run.
+- The 23 skipped: Lite suite (needs `LITE_MODE=on`), Premium suites (need `E2E_PLAN=premium`), the admin test (ran separately) and the mobile steps (need the switch). Stage C does not touch Premium features; with `LITE_MODE` off the dashboard is the same Pro app.
+- Signed-in screens and sign-in pages were checked in Marathi at 360 px with both switches on and off (screenshots in the report to the owner).
+- After every run: 0 test shops, 0 temporary subscriptions, 0 temporary admin grants, no Vault test key, test users back to "E2E Owner A/B" (checked with SQL). The 3 code-count rows from the mobile tests hold only keyed hashes and are removed by the database after 2 days. No SMS was sent: Phone sign-in is not turned on in Supabase yet.
+
+### Owner to-dos
+- **Mobile sign-in (before `PHONE_LOGIN=on`):** choose an SMS provider in Supabase Auth (MSG91, Twilio, …), complete TRAI DLT (sender ID and an OTP template whose last line is `@dukaansathi.co.in #{{.Code}}` so Android fills the code by itself), turn on Phone in Supabase Auth, and add one Supabase test number with a fixed code for the tests (`E2E_TEST_PHONE`, `E2E_TEST_OTP`).
+- **CAPTCHA (decision needed):** recommended Cloudflare Turnstile. Once it is on in Supabase, every Supabase sign-in form needs it, so it must be built into all of them before it is switched on.
+- **Before `LITE_MODE=on`:** run `grant_pro_switch_to_active_owners()` again as a migration (owners with posts or a paid plan keep Pro).
+- Approve the new Marathi strings (list in the Stage C report).
+- The 3 paid billing tests still wait for the temporary Vault test key (Stage B to-do).
