@@ -5,8 +5,8 @@ Requested by the owner on 2026-12-08. One app with two modes: every new owner st
 | Stage | Scope | Status |
 |---|---|---|
 | A | UI/UX audit (no code changes) | **COMPLETED** (2026-12-08) |
-| B | Simple design system | **BUILT AND CHECKED** — 3 billing payment tests wait for the owner (temporary test key in Vault, see below) |
-| C | Sign-in (mobile OTP + email), Lite profile, Lite/Pro modes | **BUILT AND CHECKED** (2026-12-08) — behind two server switches, both off in production (see below) |
+| B | Simple design system | **BUILT AND CHECKED**, deployed 2026-12-09 — 3 billing payment tests wait for the owner (temporary test key in Vault, see below) |
+| C | Sign-in (mobile OTP + email), Lite profile, Lite/Pro modes | **BUILT AND CHECKED** (2026-12-08), deployed 2026-12-09 — behind two server switches, both off in production (see below) |
 | D | Setup journey, AI guide, one-page website, Review QR | Not started |
 | E | Lite payment (₹1,049), free Starter month, domains and renewals | Not started |
 | F | Simplify Pro | Not started |
@@ -278,7 +278,7 @@ Empty, error and loading states already existed (`components/ui/states.tsx`, `sk
 | P2-15 | The truncated shop name next to the logo is gone from the phone header. |
 | P2-16 | Create's writing box has its own focus ring. |
 | P2-17 | `docs/DEPLOYMENT.md`: domain `dukaansathi.co.in` marked live. |
-| P2-18 | Landing page: 742 KB → 627 KB on the local build (fonts trimmed). The 2.5 s first-hit TTFB was measured on production; it is re-measured after the next deploy. |
+| P2-18 | Landing page: 742 KB → 627 KB on the local build (fonts trimmed). The 2.5 s first-hit TTFB was measured on production; after the 2026-12-09 deploy it was 0.36–0.49 s (three fresh requests from a cloud machine, not a phone). |
 | Words (late) | The last loanwords on Posts, Calendar and Analytics: "शेड्यूल" → "वेळ ठरलेली / वेळ ठरवा", "प्रकाशित" → "लोकांना दाखवली", "अयशस्वी" → "गेली नाही" (Posts tabs: वेळ ठरलेल्या · दाखवलेल्या · न गेलेल्या); the same in Hindi (समय तय · दिखाई गई · नहीं गई). The Posts tabs wrap instead of scrolling off the screen. |
 | Marathi/Hindi | The 115 missing keys (staff pages, test payments, brand names) are translated: mr and hi now have every English key; `tests/unit/i18n-keys.test.ts` fails on any missing key or placeholder mismatch. |
 
@@ -325,6 +325,8 @@ Built and checked 2026-12-08 (sections 5, 6 and 7 A–B of the plan). Everything
 | `PHONE_LOGIN` | "मोबाईल नंबरने" sign-in with an SMS code (also needs `PUBLISHING_SERVER_SECRET`, used to count code limits) | The mobile choice shows "लवकरच येत आहे"; email sign-in works as before |
 
 What owners see in production after this stage is deployed, with both switches off: the new sign-in chooser (mobile marked "लवकरच येत आहे", email as today), and Settings → Account listing the email and "मोबाईल नंबर: जोडलेला नाही" with a "लवकरच" mark. Nothing else changes until a switch is turned on.
+
+**Deployed** to production on 2026-12-09 with the owner's go-ahead (together with Stage B), both switches off. Checked on https://dukaansathi.co.in: main pages answer 200, the Marathi sign-in page shows "मोबाईल नंबरने — लवकरच येत आहे" and "ई-मेलने", the sign-in and hardening end-to-end tests pass on production (12 passed, 2 skipped because they need the mobile switch), no runtime errors after the deploy, test data removed (checked with SQL).
 
 ### Owner's decisions for this stage
 1. Products and services: their own list (`business_offerings`), not a text box.
