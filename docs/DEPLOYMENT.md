@@ -145,7 +145,7 @@ Until configured, each channel shows "Not set up yet" and cannot be selected.
 | Operations | Structured logs, error monitoring, health check, deployment and rollback documented | ✅ |
 | UX | Mobile and desktop, accessibility, en/mr/hi checked | ✅ |
 | **Manual** | Supabase **Pro** plan (backups, no pausing) | ✅ 2026-12-09 (organization on Pro; database restarted on the larger compute size, app healthy) |
-| **Manual** | Leaked-password protection (Authentication → Sign In / Providers → Email → "Prevent use of leaked passwords"); deploy the plain "leaked password" message first (`errors.leakedPassword`) | ⏳ owner |
+| **Manual** | Leaked-password protection (Authentication → Sign In / Providers → Email → "Prevent use of leaked passwords"); deploy the plain "leaked password" message first (`errors.leakedPassword`) | ✅ done 2026-12-09 (advisor cleared) |
 | **Manual** | Custom SMTP (Resend, steps under Supabase setup → 5), then turn "Confirm email" back on (off today). Until then password-reset mails use Supabase's test sender (2 an hour, often Spam) | ⏳ owner |
 | **Manual** | Razorpay **live** keys, plans and webhook | ✅ 2026-12-04 (first real ₹199 payment verified) |
 | **Manual** | Meta Business Verification + App Review → Live mode | ⏳ owner |

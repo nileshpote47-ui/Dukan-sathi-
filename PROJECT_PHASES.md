@@ -159,7 +159,7 @@ The owner reviews Stage C (new Marathi words, SMS provider + TRAI DLT, CAPTCHA d
 - Raw platform error text on failed posts moved behind a "Technical details" tap
 - Baseline Content-Security-Policy header (`object-src 'none'; base-uri 'self'; frame-ancestors 'none'; upgrade-insecure-requests`)
 - Retried the failed Nov 29 reel on @agrimitraa (owner approved): published
-- Still owner-only: `MEDIA_PROVIDER=gemini` in Vercel, Supabase Pro + leaked-password protection, custom SMTP + confirm email, Razorpay live, Meta App Review
+- Still owner-only: `MEDIA_PROVIDER=gemini` in Vercel, custom SMTP + confirm email, Razorpay live, Meta App Review
 
 ### Owner's shop: complimentary Premium (2026-12-03)
 - Owner's decision: the app owner's own shop keeps Premium free of charge. New subscription provider `complimentary` (migration `20261203032104_complimentary_plan.sql`): no payment provider, nothing to cancel or renew; the billing page says "Complimentary plan" and hides price, renewal and Cancel. Added for the owner's shop by SQL (until 2099); the earlier Razorpay test-mode Premium is no longer the entitling subscription
