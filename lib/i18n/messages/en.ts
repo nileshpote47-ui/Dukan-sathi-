@@ -55,7 +55,7 @@ export const en = {
   'auth.logout': 'Log out',
   'auth.checkEmailTitle': 'Check your email',
   'auth.checkEmailBody':
-    'We sent a confirmation link to {email}. Open it on this phone or computer to finish creating your account.',
+    'We sent a link to {email}. Open it and your account is ready. You can open the link on any phone or computer.',
   'auth.confirmedTitle': 'Email confirmed',
   'auth.errorTitle': 'That link did not work',
   'auth.errorBody': "This link is invalid or has expired. Please log in, or ask for a new link.",
@@ -64,7 +64,7 @@ export const en = {
   'auth.forgotSubtitle': "Enter your account email. We'll send you a link to set a new password.",
   'auth.forgotButton': "Send reset link",
   'auth.forgotSending': "Sending…",
-  'auth.forgotSentBody': "If {email} has a Dukaan Sathi account, we sent it a link to set a new password. Open the link on this phone or computer.",
+  'auth.forgotSentBody': "If {email} has a Dukaan Sathi account, we sent it a link to set a new password. You can open the link on any phone or computer.",
   'auth.backToLogin': "Back to log in",
   'auth.resetTitle': "Set a new password",
   'auth.resetSubtitle': "Choose a new password for your account.",

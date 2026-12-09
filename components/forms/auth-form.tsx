@@ -26,9 +26,12 @@ export function AuthForm({ mode, next, header }: { mode: 'login' | 'signup'; nex
           title={t('auth.checkEmailTitle')}
           body={t('auth.checkEmailBody', { email: state.data.checkEmail })}
           action={
-            <Link href="/login" className="font-medium text-primary underline-offset-4 hover:underline">
-              {t('auth.loginLink')}
-            </Link>
+            <div className="flex flex-col items-center gap-4">
+              <p className="max-w-sm text-sm text-muted-foreground">{t('auth.forgotSpamHint')}</p>
+              <Link href="/login" className="font-medium text-primary underline-offset-4 hover:underline">
+                {t('auth.loginLink')}
+              </Link>
+            </div>
           }
         />
       </Card>
