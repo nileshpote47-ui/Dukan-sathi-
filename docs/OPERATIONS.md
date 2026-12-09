@@ -50,7 +50,7 @@ All logs are redacted (no tokens, secrets or message bodies), so they can be sha
 |---|---|---|
 | `/api/health` 503 | Database down, paused (Free plan) or overloaded | Supabase dashboard → restore/resume; upgrade to Pro |
 | Many `[unhandled]` errors after a deploy | Bad release | Vercel → Instant Rollback to the previous deployment, then investigate |
-| Sign-up emails not arriving | Built-in Supabase email rate limit | Custom SMTP (launch step) |
+| Sign-up or reset emails not arriving | Gmail put them in Spam; "emails per hour" limit (100); Resend daily limit; template link broken | Check Spam; Resend → Emails shows delivered/bounced; Supabase → Auth logs (`user_recovery_requested`, `user_confirmation_requested`); [DEPLOYMENT.md](DEPLOYMENT.md) → Supabase setup 5 |
 | "Not set up yet" on a channel | Provider env vars missing | Set them in Vercel and redeploy |
 | Scheduled posts late | Cron not running / runner URL wrong | `cron.job_run_details`, Vault `publishing_runner_url` |
 | Owner sees "Too many attempts" | Burst limit hit | Wait the window; raise the limit in `lib/config/rate-limits.ts` if legitimate |
