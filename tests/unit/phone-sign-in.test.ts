@@ -106,4 +106,12 @@ describe('friendly messages for mobile sign-in errors', () => {
     expect(authErrorMessage(error('phone_exists'))).toBe('auth.phone.taken')
     expect(authErrorMessage(error('reauthentication_needed'))).toBe('auth.reauthNeeded')
   })
+
+  it('says plainly when a password appears in a known leak (leaked password protection)', () => {
+    const weak = (reasons: string[]) => ({ ...error('weak_password'), name: 'AuthWeakPasswordError', reasons }) as unknown as AuthError
+    expect(authErrorMessage(weak(['pwned']))).toBe('errors.leakedPassword')
+    expect(authErrorMessage(weak(['length', 'pwned']))).toBe('errors.leakedPassword')
+    expect(authErrorMessage(weak(['length']))).toBe('errors.weakPassword')
+    expect(authErrorMessage(error('weak_password'))).toBe('errors.weakPassword')
+  })
 })

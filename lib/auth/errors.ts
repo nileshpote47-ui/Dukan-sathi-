@@ -16,7 +16,8 @@ export function authErrorMessage(error: AuthError | null | undefined): MessageKe
     case 'email_exists':
       return 'errors.userExists'
     case 'weak_password':
-      return 'errors.weakPassword'
+      // Leaked password protection (Supabase Pro): the password is long enough but appears in known leaks.
+      return weakReasons(error).includes('pwned') ? 'errors.leakedPassword' : 'errors.weakPassword'
     case 'over_request_rate_limit':
     case 'over_email_send_rate_limit':
       return 'errors.rateLimited'
@@ -44,4 +45,10 @@ export function authErrorMessage(error: AuthError | null | undefined): MessageKe
   }
   if (error.name === 'AuthRetryableFetchError' || error.status === 0) return 'errors.network'
   return 'errors.generic'
+}
+
+/** AuthWeakPasswordError carries `reasons` ('length' | 'characters' | 'pwned'). */
+function weakReasons(error: AuthError): string[] {
+  const reasons = (error as { reasons?: unknown }).reasons
+  return Array.isArray(reasons) ? reasons.filter((r): r is string => typeof r === 'string') : []
 }

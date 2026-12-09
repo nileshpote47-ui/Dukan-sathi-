@@ -91,6 +91,7 @@ export const en = {
   'errors.emailNotConfirmed': 'Please confirm your email first. Check your inbox for the link we sent.',
   'errors.userExists': 'An account with this email already exists. Please log in.',
   'errors.weakPassword': 'Please choose a stronger password (at least 8 characters).',
+  'errors.leakedPassword': 'This password has appeared in a data leak on the internet, so it is not safe. Please choose a different password.',
   'errors.rateLimited': 'Too many attempts. Please wait a few minutes and try again.',
   'errors.emailNotAllowed':
     'We could not send a confirmation email to this address right now. Please try again later or contact support.',
