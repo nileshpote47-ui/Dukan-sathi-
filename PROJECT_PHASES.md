@@ -58,14 +58,15 @@ Never mark a future phase complete. Never repeat a completed phase.
 - Analytics: three headline numbers first, then tips and likes/comments; activity, posts, publishing, usage and export folded; custom dates folded.
 - My Dukaan: "इतर सर्व" grouped like the menu; Brand Kit colours folded under "रंग बदला". Edit a post: call to action, style, template and notes under "अजून पर्याय" (open by themselves on an error); AI instructions folded. Poster: text fields folded.
 - Not changed: Carousel (already folded in Phase 9); **Inbox tab waits for the owner** (the 2026-12-06 tab decision vs Stage A P1-11).
-- Words: 3 new and 2 changed Marathi strings (same in Hindi) for the owner: [docs/PHASE_10_STAGE_F_MARATHI.md](docs/PHASE_10_STAGE_F_MARATHI.md).
+- Words: 4 new and 2 changed Marathi strings (same in Hindi) for the owner: [docs/PHASE_10_STAGE_F_MARATHI.md](docs/PHASE_10_STAGE_F_MARATHI.md).
 - Front-end only: no migration, no new provider, no new environment variable.
 - Phone re-check (Marathi, 360 px, before → after): Create 3.0 → 1.4 screens (words 225 → 122, primary-looking buttons 6 → 2), Analytics 5.0 → 1.9, Billing 6.5 → 3.6, Edit a post 3.8 → 2.9, Poster 4.2 → 3.4. Hindi and English the same; no sideways scroll, no axe problems. Fixed during the check: the English options row wrapped; label and choice are now stacked.
 - Tests: lint, typecheck, build ✅; unit 463/463 ✅; no database change (pgTAP not needed); full end-to-end 62 passed, then the 1 Stage F test fix re-run ✅ (content 7/7, Create 7/7); the paid billing test still waits for the Vault test key (its 2 following tests did not run). Test data removed after every run (verified with SQL). Details: [docs/PHASE_10.md](docs/PHASE_10.md#stage-f--simplify-pro).
+- UI/UX skill pass (owner's request): checked the 7 screens against the ui-ux-pro-max rules and fixed what it found: keyboard focus no longer hidden under the phone header/tabs (WCAG 2.2 AA), headings in order, pressed states on every button and fold, "बनवा" always answers a tap and says what to write, even heading lines. Dark mode, 130 % font and landscape were already fine. 1 new string. Tests ✅ (unit 463/463, affected e2e 31 passed).
 - **Not deployed**: on the development branch until the owner says so.
 
 ### Next
-The owner reviews Stage F (3 new and 2 changed Marathi words, the Inbox tab decision, go-ahead to deploy) and the open Stage C items (Marathi words, SMS provider + TRAI DLT, CAPTCHA decision), then chooses the next stage (left in the plan: Stage D — setup journey, AI guide, one-page website, Review QR; Stage E — Lite payment and domains). Nothing else has been started.
+The owner reviews Stage F (4 new and 2 changed Marathi words, the Inbox tab decision, go-ahead to deploy) and the open Stage C items (Marathi words, SMS provider + TRAI DLT, CAPTCHA decision), then chooses the next stage (left in the plan: Stage D — setup journey, AI guide, one-page website, Review QR; Stage E — Lite payment and domains). Nothing else has been started.
 
 ---
 

@@ -466,7 +466,23 @@ Section 12 of the plan applied to the Pro screens that Stage A marked ❌ or ⚠
 - The 23 skipped: Lite suite (needs `LITE_MODE=on`), Premium suites (need `E2E_PLAN=premium`), the admin test (needs a temporary admin grant) and the mobile sign-in steps (need the switch). Stage F does not touch them.
 - After every run (checked with SQL): 0 test shops, 0 test posts, 0 test subscriptions, 0 admin grants, no Vault test key.
 
+### UI/UX skill pass (owner's request, 2026-12-10)
+The owner asked for the UI/UX skill (ui-ux-pro-max) on this project. Its CRITICAL and HIGH rules (accessibility, touch, layout, navigation, plus its pre-delivery checklist) were checked on the seven Stage F screens with a sandbox script (Marathi, 360 px, test user A), then fixed and checked again.
+
+| Rule (skill) | Found | Fixed |
+|---|---|---|
+| `focus-not-obscured` (WCAG 2.2 AA 2.4.11) | Moving with Tab, these ended fully under the bottom tabs: drafts "उघडा", "पोस्टर बनवा", "सर्व पाहा"; billing "सर्व पाहा"; My Dukaan colour buttons and "लॉग आउट"; edit "दुसरी आवृत्ती द्या" and a field | `scroll-padding` on phones (`app/globals.css`) keeps focus and `#links` clear of the header and tabs: now 0 fully hidden on all 7 screens. A tall text box can be partly under a bar, which AA allows. |
+| `heading-hierarchy` | Drafts and Edit jumped h1 → h3 | Draft card title is an h2; the AI panel takes `headingLevel` (h2 on the edit page, h3 inside the step-by-step form) |
+| `press-feedback` | Outline, plain and link buttons, fold headings, "सर्व पाहा", example chips and the options row changed only on hover (never on a phone tap) | Each shows a pressed state (`active:`), colour only, no layout shift |
+| `submit-not-pre-disabled`, `error-placement` | "बनवा" was greyed out until 5 letters, with no reason given | "बनवा" always answers a tap: with an empty box it says "आधी एक ओळ लिहा किंवा बोला: ग्राहकांना काय सांगायचं आहे?" right under the box (linked to it, `aria-invalid`), puts the cursor in the box, and the note goes away once there are words (typed, spoken or an example). Still disabled while writing, out of AI posts or AI off. |
+| `heading-line-balance` | Long two-line headings broke unevenly | `text-wrap: balance` on h1/h2 (progressive; normal wrapping where unsupported) |
+| `color-dark-mode` / `color-accessible-pairs` | Checked separately in dark mode with every fold open | No contrast problems (axe) on all 7 screens; nothing to fix |
+| `dynamic-type` (130 % phone font), `orientation-support` (780 × 360) | Checked | No sideways scroll on any of the 7 screens |
+| Already in place | Reduced motion (global rule), safe area under the bottom tabs, content padding above them, 44 px targets, skip link, labels | — |
+
+The skill's search had no match for "progressive disclosure" (searched twice); the Stage F folding follows its built-in Quick Reference rule of that name. One new string (`composer.needWords`, en/mr/hi), listed for approval in [PHASE_10_STAGE_F_MARATHI.md](PHASE_10_STAGE_F_MARATHI.md). Tests after the pass: lint, typecheck, build ✅; unit 463 / 463 ✅; e2e Create, posts, AI, analytics and poster suites 31 passed + 1 skipped (admin) ✅; the composer test now checks the tap with an empty box. Test data removed (checked with SQL).
+
 ### Owner to-dos
-- Read [PHASE_10_STAGE_F_MARATHI.md](PHASE_10_STAGE_F_MARATHI.md) (3 new, 2 changed strings).
+- Read [PHASE_10_STAGE_F_MARATHI.md](PHASE_10_STAGE_F_MARATHI.md) (4 new, 2 changed strings).
 - **Inbox tab (decision needed):** keep it (decision of 2026-12-06) or hide it while Inbox is "लवकरच" (recommended).
 - Stage F is on the development branch; it goes to production only with the owner's go-ahead.

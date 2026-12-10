@@ -4,7 +4,7 @@ Every Marathi string that Stage F added or changed. The owner approves each one.
 
 Stage F mostly reused words that already existed (for example "बदला", "भाषा", "काय बनवायचं" and the Analytics headings). Only the strings below are new or changed.
 
-Totals: **3 new**, **2 changed**.
+Totals: **4 new**, **2 changed**.
 
 ## 1. Changed strings
 
@@ -22,3 +22,4 @@ Hindi: `drafts.empty` → "अभी कोई पोस्ट नहीं। '
 | `common.seeAll` | See all | सर्व पाहा | सभी देखें | Billing: under the plan points, the usage list and the payments |
 | `common.moreOptions` | More options | अजून पर्याय | और विकल्प | Edit a post: call to action, style, template and notes are folded under it. These are the same words already used on the publish sheet. |
 | `brandKit.changeColors` | Change colours | रंग बदला | रंग बदलें | My Dukaan › Brand Kit: opens the colour pickers |
+| `composer.needWords` | First write or say one line: what do you want to tell your customers? | आधी एक ओळ लिहा किंवा बोला: ग्राहकांना काय सांगायचं आहे? | पहले एक लाइन लिखें या बोलें: ग्राहकों को क्या बताना है? | Create: shown under the box when "बनवा" is tapped with nothing written (UI/UX skill pass) |
