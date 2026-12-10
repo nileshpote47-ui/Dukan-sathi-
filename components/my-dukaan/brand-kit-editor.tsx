@@ -1,8 +1,8 @@
 'use client'
 
-import { Check, ImagePlus, Palette, Trash2 } from 'lucide-react'
+import { Check, ChevronDown, ImagePlus, Palette, Trash2 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import { useId, useRef, useState, useTransition } from 'react'
+import { useEffect, useId, useRef, useState, useTransition } from 'react'
 import { chooseLogoAction, saveBrandColorsAction, uploadLogoAction } from '@/app/dashboard/my-dukaan/actions'
 import { Button } from '@/components/ui/button'
 import { useToast } from '@/components/ui/toast'
@@ -77,6 +77,7 @@ export function BrandKitEditor({ kit, businessName }: { kit: BrandKit; businessN
   const router = useRouter()
   const fileRef = useRef<HTMLInputElement>(null)
   const busyRef = useRef(false)
+  const colorsRef = useRef<HTMLDetailsElement>(null)
   const [primary, setPrimary] = useState(kit.primary)
   const [accent, setAccent] = useState(kit.accent)
   const [uploading, setUploading] = useState(false)
@@ -107,6 +108,16 @@ export function BrandKitEditor({ kit, businessName }: { kit: BrandKit; businessN
       if (fileRef.current) fileRef.current.value = ''
     }
   }
+
+  // The colour pickers are folded (Phase 10, Stage F); links to #brand-kit (e.g. from the poster screen) open them.
+  useEffect(() => {
+    const openOnHash = () => {
+      if (window.location.hash === '#brand-kit' && colorsRef.current) colorsRef.current.open = true
+    }
+    openOnHash()
+    window.addEventListener('hashchange', openOnHash)
+    return () => window.removeEventListener('hashchange', openOnHash)
+  }, [])
 
   const saveColors = () =>
     startTransition(async () => report(await saveBrandColorsAction({ brand_primary_color: primary, brand_accent_color: accent })))
@@ -164,12 +175,21 @@ export function BrandKitEditor({ kit, businessName }: { kit: BrandKit; businessN
         <p className="w-full text-xs text-muted-foreground">{t('brandKit.logoHint')}</p>
       </div>
 
-      <Swatches label={t('brandKit.primary')} presets={BRAND_PRIMARY_PRESETS} value={primary} onChange={setPrimary} />
-      <Swatches label={t('brandKit.accent')} presets={BRAND_ACCENT_PRESETS} value={accent} onChange={setAccent} />
+      <details ref={colorsRef} className="group/colors">
+        <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+          <Palette aria-hidden className="size-4" />
+          {t('brandKit.changeColors')}
+          <ChevronDown aria-hidden className="size-4 transition group-open/colors:rotate-180" />
+        </summary>
+        <div className="flex flex-col gap-6 pt-3">
+          <Swatches label={t('brandKit.primary')} presets={BRAND_PRIMARY_PRESETS} value={primary} onChange={setPrimary} />
+          <Swatches label={t('brandKit.accent')} presets={BRAND_ACCENT_PRESETS} value={accent} onChange={setAccent} />
 
-      <Button type="button" onClick={saveColors} loading={pending} disabled={!changed || uploading} className="self-start">
-        {t('brandKit.saveColors')}
-      </Button>
+          <Button type="button" onClick={saveColors} loading={pending} disabled={!changed || uploading} className="self-start">
+            {t('brandKit.saveColors')}
+          </Button>
+        </div>
+      </details>
     </div>
   )
 }

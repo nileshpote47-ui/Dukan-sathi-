@@ -73,7 +73,9 @@ test('full AI journey: generate in Marathi, edit, regenerate, save, verify', asy
   // Edit
   await page.getByLabel('Headline').fill('ताजा बासमती तांदूळ!')
 
-  // Regenerate with a suggestion → new variation; previous can be restored
+  // Regenerate with a suggestion → new variation; previous can be restored (suggestions are folded: Stage F)
+  await expect(page.getByRole('button', { name: 'Make it shorter' })).toBeHidden()
+  await page.locator('summary', { hasText: 'Extra instructions' }).click()
   await page.getByRole('button', { name: 'Make it shorter' }).click()
   await page.getByRole('button', { name: 'Regenerate' }).click()
   await expect(page.getByLabel('Headline')).toHaveValue(/^नवीन आवृत्ती: Weekend rice/)

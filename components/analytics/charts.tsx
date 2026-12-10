@@ -20,17 +20,20 @@ export function StatTile({
   sub,
   change,
   t,
+  compact,
 }: {
   label: string
   value: string
   sub?: ReactNode
   change?: ReturnType<typeof compare>
   t: Translate
+  /** Three in a row on a phone (Analytics headline numbers). */
+  compact?: boolean
 }) {
   return (
-    <div className="flex flex-col gap-1 rounded-2xl border border-border bg-card p-4" role="group" aria-label={label}>
+    <div className={cn('flex flex-col gap-1 rounded-2xl border border-border bg-card', compact ? 'p-3' : 'p-4')} role="group" aria-label={label}>
       <p className="text-sm text-muted-foreground">{label}</p>
-      <p className="text-3xl font-bold tabular-nums">{value}</p>
+      <p className={cn('font-bold tabular-nums', compact ? 'text-2xl' : 'text-3xl')}>{value}</p>
       {change && change.kind !== 'none' && (
         <p className="text-xs text-muted-foreground">
           {change.kind === 'new'

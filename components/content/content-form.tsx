@@ -1,6 +1,7 @@
 'use client'
 
 import { zodResolver } from '@hookform/resolvers/zod'
+import { ChevronDown } from 'lucide-react'
 import { useMemo, useState, useTransition } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { Button } from '@/components/ui/button'
@@ -19,6 +20,9 @@ import type { ActionResult } from '@/lib/validation/result'
 import { TemplateCard } from './template-card'
 
 type Field = keyof ContentFormInput
+
+/** Fields folded under "More options" on the edit page. */
+const EXTRA_FIELDS: Field[] = ['call_to_action', 'tone', 'template_id', 'notes']
 
 /** Templates that fit this content type and business category. */
 export function compatibleTemplates(templates: ContentTemplate[], type: string, category: string) {
@@ -41,6 +45,7 @@ export function ContentForm({
   submitLabel,
   secondaryAction,
   onSubmit,
+  foldExtras,
 }: {
   initialValues: ContentFormInput
   templates: ContentTemplate[]
@@ -49,10 +54,17 @@ export function ContentForm({
   submitLabel: string
   secondaryAction?: React.ReactNode
   onSubmit: (values: ContentFormInput) => Promise<ActionResult<unknown> | void>
+  /** Edit page (Phase 10, Stage F): call to action, tone, template and notes fold under "More options". */
+  foldExtras?: boolean
 }) {
   const { t, locale } = useI18n()
   const [pending, startTransition] = useTransition()
   const [formError, setFormError] = useState<MessageKey | null>(null)
+  const [extrasOpen, setExtrasOpen] = useState(false)
+  // A mistake in a folded field must be seen: open the fold.
+  const revealExtras = (fields: string[]) => {
+    if (fields.some((name) => EXTRA_FIELDS.includes(name as Field))) setExtrasOpen(true)
+  }
   const form = useForm({
     resolver: zodResolver(contentFormSchema),
     defaultValues: initialValues,
@@ -87,11 +99,15 @@ export function ContentForm({
           for (const [name, message] of Object.entries(result.fieldErrors ?? {})) {
             form.setError(name as Field, { message })
           }
+          revealExtras(Object.keys(result.fieldErrors ?? {}))
           setFormError(result.fieldErrors ? 'errors.validation' : result.error)
         }
       })
     },
-    () => setFormError('errors.validation'),
+    (errors) => {
+      revealExtras(Object.keys(errors))
+      setFormError('errors.validation')
+    },
   )
 
   const text = (name: Field, label: MessageKey, opts: { placeholder?: string; hint?: string; optional?: boolean; max: number }) => {
@@ -129,7 +145,6 @@ export function ContentForm({
       <FormField label={t('contentField.description')} error={description.error} optional>
         <Textarea {...description.registration} placeholder={t('contentField.descriptionPlaceholder')} rows={3} maxLength={1000} />
       </FormField>
-      {text('call_to_action', 'contentField.cta', { placeholder: t('contentField.ctaPlaceholder'), optional: true, max: 120 })}
       <FormField label={t('contentField.language')} error={language.error}>
         <Select {...language.registration}>
           {LANGUAGES.map((l) => (
@@ -140,48 +155,105 @@ export function ContentForm({
         </Select>
       </FormField>
 
-      <FormField label={t('contentField.tone')} error={tone.error} optional>
-        <Select {...tone.registration}>
-          <option value="">{t('contentField.toneDefault')}</option>
-          {TONES.map((value) => (
-            <option key={value} value={value}>
-              {t(`tone.${value}` as MessageKey)}
-            </option>
-          ))}
-        </Select>
-      </FormField>
+      {foldExtras ? (
+        <details open={extrasOpen} onToggle={(e) => setExtrasOpen(e.currentTarget.open)} className="group/extras rounded-2xl border border-border">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 rounded-2xl px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+            {t('common.moreOptions')}
+            <ChevronDown aria-hidden className="size-4 transition group-open/extras:rotate-180" />
+          </summary>
+          <div className="flex flex-col gap-4 border-t border-border p-3">
+            {text('call_to_action', 'contentField.cta', { placeholder: t('contentField.ctaPlaceholder'), optional: true, max: 120 })}
+            <FormField label={t('contentField.tone')} error={tone.error} optional>
+              <Select {...tone.registration}>
+                <option value="">{t('contentField.toneDefault')}</option>
+                {TONES.map((value) => (
+                  <option key={value} value={value}>
+                    {t(`tone.${value}` as MessageKey)}
+                  </option>
+                ))}
+              </Select>
+            </FormField>
 
-      {options.length > 0 && (
-        <fieldset>
-          <legend className="text-sm font-medium">
-            {t('contentField.template')} <span className="font-normal text-muted-foreground">({t('common.optional')})</span>
-          </legend>
-          <p className="mb-2 text-sm text-muted-foreground">{t('contentField.templateHint')}</p>
-          <div className="grid gap-2 sm:grid-cols-2">
-            <TemplateCard
-              template={null}
-              name="template_id"
-              checked={!templateId}
-              onSelect={selectTemplate}
-              noneLabel={t('contentField.noTemplate')}
-            />
-            {options.map((tpl) => (
-              <TemplateCard
-                key={tpl.id}
-                template={tpl}
-                name="template_id"
-                checked={templateId === tpl.id}
-                onSelect={selectTemplate}
-                noneLabel={t('contentField.noTemplate')}
-              />
-            ))}
+            {options.length > 0 && (
+              <fieldset>
+                <legend className="text-sm font-medium">
+                  {t('contentField.template')} <span className="font-normal text-muted-foreground">({t('common.optional')})</span>
+                </legend>
+                <p className="mb-2 text-sm text-muted-foreground">{t('contentField.templateHint')}</p>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <TemplateCard
+                    template={null}
+                    name="template_id"
+                    checked={!templateId}
+                    onSelect={selectTemplate}
+                    noneLabel={t('contentField.noTemplate')}
+                  />
+                  {options.map((tpl) => (
+                    <TemplateCard
+                      key={tpl.id}
+                      template={tpl}
+                      name="template_id"
+                      checked={templateId === tpl.id}
+                      onSelect={selectTemplate}
+                      noneLabel={t('contentField.noTemplate')}
+                    />
+                  ))}
+                </div>
+              </fieldset>
+            )}
+
+            <FormField label={t('contentField.notes')} error={notes.error} optional>
+              <Textarea {...notes.registration} rows={2} maxLength={1000} />
+            </FormField>
           </div>
-        </fieldset>
-      )}
+        </details>
+      ) : (
+        <>
+          {text('call_to_action', 'contentField.cta', { placeholder: t('contentField.ctaPlaceholder'), optional: true, max: 120 })}
+          <FormField label={t('contentField.tone')} error={tone.error} optional>
+            <Select {...tone.registration}>
+              <option value="">{t('contentField.toneDefault')}</option>
+              {TONES.map((value) => (
+                <option key={value} value={value}>
+                  {t(`tone.${value}` as MessageKey)}
+                </option>
+              ))}
+            </Select>
+          </FormField>
 
-      <FormField label={t('contentField.notes')} error={notes.error} optional>
-        <Textarea {...notes.registration} rows={2} maxLength={1000} />
-      </FormField>
+          {options.length > 0 && (
+            <fieldset>
+              <legend className="text-sm font-medium">
+                {t('contentField.template')} <span className="font-normal text-muted-foreground">({t('common.optional')})</span>
+              </legend>
+              <p className="mb-2 text-sm text-muted-foreground">{t('contentField.templateHint')}</p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <TemplateCard
+                  template={null}
+                  name="template_id"
+                  checked={!templateId}
+                  onSelect={selectTemplate}
+                  noneLabel={t('contentField.noTemplate')}
+                />
+                {options.map((tpl) => (
+                  <TemplateCard
+                    key={tpl.id}
+                    template={tpl}
+                    name="template_id"
+                    checked={templateId === tpl.id}
+                    onSelect={selectTemplate}
+                    noneLabel={t('contentField.noTemplate')}
+                  />
+                ))}
+              </div>
+            </fieldset>
+          )}
+
+          <FormField label={t('contentField.notes')} error={notes.error} optional>
+            <Textarea {...notes.registration} rows={2} maxLength={1000} />
+          </FormField>
+        </>
+      )}
 
       <FormError message={formError ? t(formError) : null} />
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">

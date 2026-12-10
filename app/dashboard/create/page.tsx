@@ -1,7 +1,6 @@
-import { ArrowRight, ChevronDown, FileText, ListChecks } from 'lucide-react'
+import { ChevronDown, ChevronRight, FileText, ListChecks } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { DraftCard } from '@/components/create/draft-card'
 import { Composer } from '@/components/dashboard/composer'
 import { requireOnboardedBusiness } from '@/lib/auth/dal'
 import { exampleGroupFor } from '@/lib/config/category-examples'
@@ -25,9 +24,10 @@ const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v
 const isQuickType = (v: unknown): v is QuickCreateType => (QUICK_CREATE_TYPES as readonly unknown[]).includes(v)
 
 /**
- * Create (dashboard redesign, 2026-12-06): one sentence in the owner's words becomes a post with AI
- * (the composer, moved here from Home), with today's ideas. The step-by-step form stays below for owners
- * who want to fill in every detail; links with ?type= open it directly.
+ * Create (dashboard redesign, 2026-12-06; simplified in Phase 10, Stage F): one writing box and one "Make it"
+ * button. Type and language are folded under one "Change" row; the drafts have their own screen
+ * (/dashboard/create/drafts), with a link here; today's ideas sit under the box. The step-by-step form stays
+ * folded at the bottom for owners who want to fill in every detail; links with ?type= open it directly.
  */
 export default async function CreatePage({ searchParams }: PageProps<'/dashboard/create'>) {
   // Lite owners see a short "this is in Pro" screen with their next step (Phase 10, Stage C).
@@ -38,14 +38,13 @@ export default async function CreatePage({ searchParams }: PageProps<'/dashboard
     getTemplates(),
     getBillingOverview(),
     searchParams,
-    listDrafts(),
+    listDrafts(1),
   ])
   const t = getTranslator(profile?.preferred_language)
   const rawType = first(params.type)
   const initialType = isContentType(rawType) ? rawType : null
   const brief = (first(params.brief) ?? '').slice(0, QUICK_CREATE_BRIEF_MAX)
   const as = first(params.as)
-  const justMade = first(params.draft)
   const aiReady = isAIConfigured()
 
   // Content language: business marketing preference → owner's app language → English.
@@ -74,40 +73,24 @@ export default async function CreatePage({ searchParams }: PageProps<'/dashboard
         ideas={ideas}
         initialBrief={brief}
         initialType={isQuickType(as) ? as : 'POST'}
-      />
-
-      <section aria-labelledby="drafts-title" className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <h2 id="drafts-title" className="flex items-center gap-2 font-display text-xl font-bold">
-              <FileText aria-hidden className="size-5 text-primary" />
-              {t('drafts.title')}
-            </h2>
-            <p className="text-sm text-muted-foreground">{t('drafts.subtitle')}</p>
-          </div>
-          {drafts.length > 0 && (
-            <Link href="/dashboard/content?status=DRAFT" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary underline-offset-4 hover:underline">
-              {t('drafts.seeAll')}
-              <ArrowRight aria-hidden className="size-4" />
+        afterForm={
+          drafts.length > 0 && (
+            <Link
+              href="/dashboard/create/drafts"
+              className="flex min-h-14 items-center gap-3 rounded-3xl border border-border bg-card px-4 py-3 shadow-card transition hover:border-primary/60 focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary">
+                <FileText aria-hidden className="size-5" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold">{t('drafts.title')}</span>
+                <span className="block truncate text-sm text-muted-foreground">{drafts[0].title}</span>
+              </span>
+              <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
             </Link>
-          )}
-        </div>
-        {drafts.length === 0 ? (
-          <p className="rounded-3xl border border-dashed border-border bg-card/60 p-5 text-center text-sm text-muted-foreground">{t('drafts.empty')}</p>
-        ) : (
-          <div className="grid gap-3 lg:grid-cols-2">
-            {drafts.map((draft) => (
-              <DraftCard
-                key={draft.id}
-                draft={draft}
-                highlight={draft.id === justMade}
-                aiReady={aiReady}
-                remaining={aiUsage ? aiUsage.remaining : null}
-              />
-            ))}
-          </div>
-        )}
-      </section>
+          )
+        }
+      />
 
       <details open={Boolean(initialType)} className="group rounded-3xl border border-border bg-card shadow-card">
         <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 font-semibold [&::-webkit-details-marker]:hidden">

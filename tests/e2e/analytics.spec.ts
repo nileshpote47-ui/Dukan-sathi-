@@ -31,12 +31,21 @@ test.afterAll(async () => {
 
 const tile = (page: Page, label: string) => page.getByRole('group', { name: label })
 
+/** Analytics keeps three numbers on the screen and folds the rest (Phase 10, Stage F): the folds start closed. */
+async function openFolds(page: Page) {
+  const closed = page.locator('main details:not([open]) > summary').filter({ has: page.getByRole('heading', { level: 2 }) })
+  for (let i = 0; i < 10 && (await closed.count()) > 0; i++) await closed.first().click()
+  await expect(closed).toHaveCount(0)
+}
+
 test('a new business sees honest empty states, not invented numbers', async ({ page }) => {
   const errors = trackPageErrors(page)
   await login(page, users.b)
   await page.goto('/dashboard/analytics')
   await expect(page.getByRole('heading', { name: 'Analytics', level: 1 })).toBeVisible()
   await expect(tile(page, 'Content created')).toContainText('0')
+  await expect(tile(page, 'Publishing success')).toBeHidden() // folded under Publishing
+  await openFolds(page)
   await expect(tile(page, 'Publishing success')).toContainText('—')
   await expect(tile(page, 'Publishing success')).toContainText('Nothing published or failed yet')
   await expect(page.getByText('No content was created in these dates.')).toBeVisible()
@@ -62,6 +71,7 @@ test('owner analytics: real content and publishing, date filters, engagement ref
   await page.goto('/dashboard/analytics')
   await expect(tile(page, 'Content created')).toContainText('2')
   await expect(tile(page, 'Published')).toContainText('1')
+  await openFolds(page)
   await expect(tile(page, 'Publishing success')).toContainText('100%')
   await expect(tile(page, 'Connected channels')).toContainText('1')
   await expect(page.getByRole('region', { name: 'By type' })).toContainText('Offer')

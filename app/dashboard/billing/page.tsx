@@ -6,6 +6,7 @@ import { PlanCard } from '@/components/billing/plan-card'
 import { UsageList } from '@/components/billing/usage-list'
 import { PageHeader } from '@/components/layout/page-header'
 import { Card, CardTitle } from '@/components/ui/card'
+import { SeeAll } from '@/components/ui/see-all'
 import { requireOnboardedBusiness } from '@/lib/auth/dal'
 import { isComplimentary, isPaidPlanSlug, planRank } from '@/lib/config/billing'
 import { formatPrice, nextPeriodStartIso } from '@/lib/billing/format'
@@ -17,6 +18,9 @@ import { isBillingConfigured } from '@/services/billing/provider'
 import { proOnly } from '@/components/modes/pro-gate'
 
 export const metadata: Metadata = { title: 'Billing' }
+
+/** Payments shown before "See all" (Phase 10, Stage F: the newest three). */
+const PAYMENTS_SHOWN = 3
 
 const PAYMENT_STYLE: Record<string, string> = {
   CAPTURED: 'bg-success-soft text-success',
@@ -37,6 +41,29 @@ export default async function BillingPage({ searchParams }: PageProps<'/dashboar
   const paymentsOnline = isBillingConfigured()
   const expected = typeof activating === 'string' && isPaidPlanSlug(activating) ? plans.find((p) => p.slug === activating) : undefined
   const resetDate = usage[0]?.period_start ? formatDate(nextPeriodStartIso(usage[0].period_start), locale) : ''
+
+  const paymentRow = (payment: (typeof payments)[number]) => {
+    const plan = plans.find((p) => p.id === payment.plan_id)
+    return (
+      <li key={payment.id} className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm">
+        <div className="min-w-0">
+          <p className="font-medium">
+            {plan?.name ?? '—'} · {formatPrice(payment.amount_paise, payment.currency)}
+          </p>
+          <p className="text-sm text-muted-foreground">{formatDate(payment.paid_at ?? payment.created_at, locale)}</p>
+          {/* The payment number only matters when writing to support; folded away so the list stays plain. */}
+          <details className="text-sm text-muted-foreground">
+            <summary className="flex min-h-11 cursor-pointer items-center">{t('billing.paymentDetails')}</summary>
+            <p className="break-all">{t('billing.paymentId', { id: payment.provider_payment_id })}</p>
+          </details>
+          {payment.failure_reason && <p className="text-xs text-destructive">{payment.failure_reason}</p>}
+        </div>
+        <span className={cn('rounded-full px-2 py-0.5 text-xs font-semibold', PAYMENT_STYLE[payment.status] ?? 'bg-muted')}>
+          {t(`billing.payment.${payment.status}` as MessageKey)}
+        </span>
+      </li>
+    )
+  }
 
   return (
     <>
@@ -84,7 +111,7 @@ export default async function BillingPage({ searchParams }: PageProps<'/dashboar
         <Card>
           <CardTitle className="text-base">{t('billing.usage')}</CardTitle>
           <p className="mt-1 mb-4 text-sm text-muted-foreground">{t('billing.usageHint', { date: resetDate })}</p>
-          <UsageList usage={usage} t={t} />
+          <UsageList usage={usage} t={t} visible={3} />
         </Card>
       </div>
 
@@ -101,6 +128,7 @@ export default async function BillingPage({ searchParams }: PageProps<'/dashboar
                 key={plan.id}
                 plan={plan}
                 t={t}
+                fold
                 current={isCurrent}
                 action={
                   canBuy ? (
@@ -120,30 +148,14 @@ export default async function BillingPage({ searchParams }: PageProps<'/dashboar
         {payments.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t('billing.noPayments')}</p>
         ) : (
-          <ul className="flex flex-col divide-y rounded-2xl border bg-card">
-            {payments.map((payment) => {
-              const plan = plans.find((p) => p.id === payment.plan_id)
-              return (
-                <li key={payment.id} className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm">
-                  <div className="min-w-0">
-                    <p className="font-medium">
-                      {plan?.name ?? '—'} · {formatPrice(payment.amount_paise, payment.currency)}
-                    </p>
-                    <p className="text-sm text-muted-foreground">{formatDate(payment.paid_at ?? payment.created_at, locale)}</p>
-                    {/* The payment number only matters when writing to support; folded away so the list stays plain. */}
-                    <details className="text-sm text-muted-foreground">
-                      <summary className="flex min-h-11 cursor-pointer items-center">{t('billing.paymentDetails')}</summary>
-                      <p className="break-all">{t('billing.paymentId', { id: payment.provider_payment_id })}</p>
-                    </details>
-                    {payment.failure_reason && <p className="text-xs text-destructive">{payment.failure_reason}</p>}
-                  </div>
-                  <span className={cn('rounded-full px-2 py-0.5 text-xs font-semibold', PAYMENT_STYLE[payment.status] ?? 'bg-muted')}>
-                    {t(`billing.payment.${payment.status}` as MessageKey)}
-                  </span>
-                </li>
-              )
-            })}
-          </ul>
+          <>
+            <ul className="flex flex-col divide-y rounded-2xl border bg-card">{payments.slice(0, PAYMENTS_SHOWN).map(paymentRow)}</ul>
+            {payments.length > PAYMENTS_SHOWN && (
+              <SeeAll label={t('common.seeAll')} className="mt-2">
+                <ul className="flex flex-col divide-y rounded-2xl border bg-card">{payments.slice(PAYMENTS_SHOWN).map(paymentRow)}</ul>
+              </SeeAll>
+            )}
+          </>
         )}
       </section>
     </>

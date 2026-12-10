@@ -8,6 +8,7 @@ import { savePoster } from '@/app/dashboard/media/actions'
 import { DirectPosterPanel } from './direct-poster-panel'
 import { Button } from '@/components/ui/button'
 import { Card, CardTitle } from '@/components/ui/card'
+import { FoldSection } from '@/components/ui/fold-section'
 import { FormField } from '@/components/ui/form-field'
 import { Checkbox, Input, Textarea } from '@/components/ui/input'
 import { ActionError } from '@/components/billing/action-error'
@@ -229,9 +230,8 @@ export function PosterEditor({ contentId, templates, initial, brandKit, pictures
           </div>
         </Card>
 
-        <Card>
-          <CardTitle className="text-base">{t('poster.texts')}</CardTitle>
-          <p className="mt-1 mb-3 text-sm text-muted-foreground">{t('poster.textsHint')}</p>
+        {/* The text comes filled in from the post; changing it is folded away (Phase 10, Stage F). */}
+        <FoldSection id="poster-texts" title={t('poster.texts')} hint={t('poster.textsHint')}>
           <div className="flex flex-col gap-3">
             <FormField label={t('poster.field.headline')}>
               <Input value={texts.headline} onChange={(e) => setText('headline', e.target.value)} />
@@ -252,7 +252,7 @@ export function PosterEditor({ contentId, templates, initial, brandKit, pictures
               <Input value={texts.footer} onChange={(e) => setText('footer', e.target.value)} />
             </FormField>
           </div>
-        </Card>
+        </FoldSection>
 
         <Card>
           <CardTitle className="text-base">{t('media.picture.title')}</CardTitle>

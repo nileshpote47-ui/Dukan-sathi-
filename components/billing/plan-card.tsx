@@ -1,6 +1,7 @@
 import { Check } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Card } from '@/components/ui/card'
+import { SeeAll } from '@/components/ui/see-all'
 import { FEATURE_KEYS } from '@/lib/config/billing'
 import type { Plan } from '@/lib/data/billing'
 import { formatPrice } from '@/lib/billing/format'
@@ -23,10 +24,44 @@ function planDescription(plan: Plan, t: Translate): string | null {
   return translated === en[key as MessageKey] ? plan.description : translated
 }
 
-export function PlanCard({ plan, t, current, action }: { plan: Plan; t: Translate; current?: boolean; action?: ReactNode }) {
+/** Shown on a folded card (Billing, Stage F): the points most owners decide on. The rest open under "See all". */
+const KEY_POINTS = new Set(['ai_text_generation', 'social_publishing', 'channels', 'autopilot'])
+
+export function PlanCard({ plan, t, current, action, fold }: { plan: Plan; t: Translate; current?: boolean; action?: ReactNode; fold?: boolean }) {
   const gbpReady = isBusinessProfileApproved()
   // AI pictures are switched on per environment (MEDIA_PROVIDER); never sell them as ready when off.
   const picturesReady = isImageGenerationConfigured()
+  const points: { id: string; text: string; strong?: boolean }[] = [
+    ...FEATURE_KEYS.filter((key) => plan.entitlements[key] > 0).map((key) => ({
+      id: key,
+      text:
+        t(`billing.entitlement.${key}` as MessageKey, { n: plan.entitlements[key] }) +
+        (key === 'image_generation' && !picturesReady ? ` (${t('common.comingSoon')})` : ''),
+    })),
+    {
+      id: 'channels',
+      text: t('billing.channels', {
+        channels: allowedChannels(plan)
+          .map((c) => t(`publishing.channel.${c}` as MessageKey) + (c === 'GOOGLE_BUSINESS_PROFILE' && !gbpReady ? ` (${t('common.comingSoon')})` : ''))
+          .join(', '),
+      }),
+    },
+    ...(plan.max_connected_accounts != null ? [{ id: 'accounts', text: t('billing.connectedAccounts', { n: plan.max_connected_accounts }) }] : []),
+    { id: 'perPost', text: t('billing.accountsPerPost', { n: plan.max_accounts_per_post }) },
+    ...(plan.autopilot_posts_per_week > 0 ? [{ id: 'autopilot', text: t('billing.autopilot', { n: plan.autopilot_posts_per_week }), strong: true }] : []),
+  ]
+  const shown = fold ? points.filter((point) => KEY_POINTS.has(point.id)) : points
+  const rest = fold ? points.filter((point) => !KEY_POINTS.has(point.id)) : []
+  const list = (items: typeof points) => (
+    <ul className="flex flex-col gap-2 text-sm">
+      {items.map((point) => (
+        <li key={point.id} className={cn('flex items-start gap-2', point.strong && 'font-semibold')}>
+          <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />
+          {point.text}
+        </li>
+      ))}
+    </ul>
+  )
   return (
     <Card className={cn('flex flex-col gap-4', current && 'border-primary ring-2 ring-primary')} aria-label={plan.name}>
       <div>
@@ -43,39 +78,14 @@ export function PlanCard({ plan, t, current, action }: { plan: Plan; t: Translat
         </p>
         {plan.price_paise > 0 && !plan.is_price_final && <p className="mt-1 text-xs text-muted-foreground">{t('billing.placeholderPrice')}</p>}
       </div>
-      <ul className="flex flex-col gap-2 text-sm">
-        {FEATURE_KEYS.filter((key) => plan.entitlements[key] > 0).map((key) => (
-          <li key={key} className="flex items-start gap-2">
-            <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />
-            {t(`billing.entitlement.${key}` as MessageKey, { n: plan.entitlements[key] })}
-            {key === 'image_generation' && !picturesReady && ` (${t('common.comingSoon')})`}
-          </li>
-        ))}
-        <li className="flex items-start gap-2">
-          <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />
-          {t('billing.channels', {
-            channels: allowedChannels(plan)
-              .map((c) => t(`publishing.channel.${c}` as MessageKey) + (c === 'GOOGLE_BUSINESS_PROFILE' && !gbpReady ? ` (${t('common.comingSoon')})` : ''))
-              .join(', '),
-          })}
-        </li>
-        {plan.max_connected_accounts != null && (
-          <li className="flex items-start gap-2">
-            <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />
-            {t('billing.connectedAccounts', { n: plan.max_connected_accounts })}
-          </li>
+      <div className="flex flex-col gap-1">
+        {list(shown)}
+        {rest.length > 0 && (
+          <SeeAll label={t('common.seeAll')}>
+            <div className="pt-1">{list(rest)}</div>
+          </SeeAll>
         )}
-        <li className="flex items-start gap-2">
-          <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />
-          {t('billing.accountsPerPost', { n: plan.max_accounts_per_post })}
-        </li>
-        {plan.autopilot_posts_per_week > 0 && (
-          <li className="flex items-start gap-2 font-semibold">
-            <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />
-            {t('billing.autopilot', { n: plan.autopilot_posts_per_week })}
-          </li>
-        )}
-      </ul>
+      </div>
       {action && <div className="mt-auto">{action}</div>}
     </Card>
   )

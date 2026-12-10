@@ -10,7 +10,7 @@ import { buttonVariants } from '@/components/ui/button'
 import { Card, CardTitle } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
 import { requireOnboardedBusiness } from '@/lib/auth/dal'
-import { MORE_SECTIONS } from '@/lib/config/navigation'
+import { MORE_SECTIONS, NAV_GROUPS } from '@/lib/config/navigation'
 import { getBillingOverview } from '@/lib/data/billing'
 import { getBrandKit } from '@/lib/data/brand-kit'
 import { listSocialAccounts } from '@/lib/data/publishing'
@@ -19,6 +19,9 @@ import { getModeState } from '@/lib/modes/mode'
 import { formatLocation, profileCompletion } from '@/lib/utils/business'
 
 export const metadata: Metadata = { title: 'My Dukaan' }
+
+/** Sections with their own card on this page (they open from the card's link). */
+const ON_CARDS = new Set(['/dashboard/accounts', '/dashboard/billing'])
 
 /**
  * My Dukaan (dashboard redesign, 2026-12-06): the shop at a glance. Brand Kit (logo and colours), address
@@ -171,25 +174,35 @@ export default async function MyDukaanPage() {
         </details>
       </Card>
 
-      <section aria-labelledby="more-title">
-        <h2 id="more-title" className="mb-3 font-display text-lg font-bold">
+      {/* Every other section, in the sidebar's groups (Phase 10, Stage F). Accounts and Billing have their cards above. */}
+      <section aria-labelledby="more-title" className="flex flex-col gap-4">
+        <h2 id="more-title" className="font-display text-lg font-bold">
           {t('myDukaan.more')}
         </h2>
-        <ul className="grid grid-cols-3 gap-3 sm:grid-cols-5">
-          {MORE_SECTIONS.map((item) => (
-            <li key={item.href}>
-              <Link
-                href={item.href}
-                className="flex h-full min-h-24 flex-col items-center justify-center gap-2 rounded-2xl border border-border bg-card p-2 text-center text-sm font-medium shadow-card transition hover:-translate-y-0.5 hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-ring"
-              >
-                <span className="flex size-11 items-center justify-center rounded-full bg-primary-soft text-primary">
-                  <item.icon aria-hidden className="size-5" />
-                </span>
-                <span className="leading-tight">{t(item.labelKey)}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        {NAV_GROUPS.map((group) => {
+          const items = MORE_SECTIONS.filter((item) => item.group === group && !ON_CARDS.has(item.href))
+          if (items.length === 0) return null
+          return (
+            <div key={group}>
+              <h3 className="mb-2 text-sm font-semibold text-muted-foreground">{t(`nav.group.${group}` as MessageKey)}</h3>
+              <ul className="grid grid-cols-3 gap-3 sm:grid-cols-5">
+                {items.map((item) => (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      className="flex h-full min-h-24 flex-col items-center justify-center gap-2 rounded-2xl border border-border bg-card p-2 text-center text-sm font-medium shadow-card transition hover:-translate-y-0.5 hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-ring"
+                    >
+                      <span className="flex size-11 items-center justify-center rounded-full bg-primary-soft text-primary">
+                        <item.icon aria-hidden className="size-5" />
+                      </span>
+                      <span className="leading-tight">{t(item.labelKey)}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )
+        })}
       </section>
 
       <LogoutButton className="border border-border bg-card" />

@@ -32,6 +32,7 @@ export function EditContentForm({
         templates={templates}
         category={category}
         showTypeSelect
+        foldExtras
         submitLabel={t('common.save')}
         secondaryAction={
           <Link href={`/dashboard/content/${id}`} className={buttonVariants({ variant: 'secondary' })}>

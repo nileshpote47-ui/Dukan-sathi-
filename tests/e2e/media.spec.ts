@@ -105,6 +105,7 @@ test('poster: from content to template, 4:5, picture, preview, save, open, downl
   await expect(preview).toHaveAttribute('height', '1350')
 
   // Edit text
+  await page.getByRole('heading', { name: 'Text on the poster' }).click() // folded (Stage F)
   await page.getByLabel('Headline').fill('ताजा बासमती तांदूळ — वीकेंड')
 
   // AI picture (mock): explicit click, button locked while running

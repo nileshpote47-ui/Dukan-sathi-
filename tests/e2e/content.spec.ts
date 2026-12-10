@@ -218,7 +218,7 @@ test('templates and marketing preferences feed the create form', async ({ page }
   await login(page, users.a)
   // Template fills the call to action when it is empty.
   await page.goto('/dashboard/create?type=OFFER')
-  await page.getByText('Special Offer').click()
+  await page.getByText('Special Offer', { exact: true }).click() // exact: today's ideas can mention a "special offer" too
   await expect(page.getByLabel(/^What\ should\ customers\ do\?/)).toHaveValue('Grab this offer now')
 
   // Marketing preferences
@@ -290,10 +290,12 @@ test('phone layout: no sideways scrolling on Phase 2 pages', async ({ page }) =>
   await expect(main.getByRole('link', { name: 'Analytics' })).not.toContainText('Coming soon')
 
   // Brand Kit: choose a main colour and save it (kept after a reload); upload a logo (shrunk in the browser, checked on the server).
+  await main.getByText('Change colours').click() // the colour pickers are folded (Stage F)
   await main.getByRole('button', { name: '#1e3a8a' }).click()
   await main.getByRole('button', { name: 'Save colours' }).click()
   await expect(page.getByText('Colours saved.')).toBeVisible()
   await page.reload()
+  await main.getByText('Change colours').click() // folded again after a reload; the preview above shows the colours
   await expect(main.getByRole('button', { name: '#1e3a8a' })).toHaveAttribute('aria-pressed', 'true')
   await main.getByLabel('Upload logo').setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: Buffer.from(mockPng(300, 300, 1)) })
   await expect(page.getByText('Logo saved.')).toBeVisible()

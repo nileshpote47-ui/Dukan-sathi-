@@ -1,3 +1,4 @@
+import { CalendarRange, ChevronDown } from 'lucide-react'
 import Link from 'next/link'
 import { RANGE_PRESETS, type DateRange } from '@/lib/analytics/range'
 import type { MessageKey, Translate } from '@/lib/i18n'
@@ -22,7 +23,14 @@ export function RangePicker({ basePath, range, t, today }: { basePath: string; r
           </Link>
         ))}
       </nav>
-      <form action={basePath} method="get" className="flex flex-wrap items-end gap-2" aria-label={t('analytics.range.CUSTOM')}>
+      {/* Own dates are folded away (Phase 10, Stage F); open when they are in use. */}
+      <details open={range.preset === 'CUSTOM'} className="group/dates">
+        <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-1 text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+          <CalendarRange aria-hidden className="size-4" />
+          {t('analytics.range.CUSTOM')}
+          <ChevronDown aria-hidden className="size-4 transition group-open/dates:rotate-180" />
+        </summary>
+      <form action={basePath} method="get" className="flex flex-wrap items-end gap-2 pt-2" aria-label={t('analytics.range.CUSTOM')}>
         <input type="hidden" name="range" value="CUSTOM" />
         <label className="flex flex-col gap-1 text-sm">
           <span className="text-muted-foreground">{t('analytics.range.from')}</span>
@@ -36,6 +44,7 @@ export function RangePicker({ basePath, range, t, today }: { basePath: string; r
           {t('analytics.range.apply')}
         </button>
       </form>
+      </details>
     </div>
   )
 }

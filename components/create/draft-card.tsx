@@ -138,7 +138,7 @@ export function DraftCard({ draft, highlight, aiReady, remaining }: { draft: Dra
             <ImageIcon aria-hidden className="size-4" />
             {t('media.createPoster')}
           </Link>
-          <Button type="button" variant={chatOpen ? 'ghost' : 'primary'} size="sm" aria-expanded={chatOpen} aria-controls={ids.chat} onClick={() => setChatOpen((v) => !v)}>
+          <Button type="button" variant={chatOpen ? 'ghost' : 'secondary'} size="sm" aria-expanded={chatOpen} aria-controls={ids.chat} onClick={() => setChatOpen((v) => !v)}>
             <MessageSquareText aria-hidden className="size-4" />
             {t('chat.title')}
           </Button>

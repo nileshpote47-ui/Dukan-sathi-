@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { isLimitError } from '@/lib/config/billing'
-import { AlertTriangle, RotateCcw, Sparkles, Undo2 } from 'lucide-react'
+import { AlertTriangle, ChevronDown, RotateCcw, Sparkles, Undo2 } from 'lucide-react'
 import { useId, useRef, useState, useTransition } from 'react'
 import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
@@ -135,34 +135,43 @@ export function AIContentPanel({
 
           <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3">
             <p className="text-sm text-muted-foreground">{t('ai.regenerateHint')}</p>
-            <div className="flex flex-wrap gap-2" role="group" aria-label={t('ai.regenerate')}>
-              {REGENERATE_SUGGESTIONS.map((s) => (
-                <button
-                  key={s.key}
-                  type="button"
+            {/* Suggestions and own words are folded (Phase 10, Stage F); Regenerate works without them. */}
+            <details className="group/tips">
+              <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-1 text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+                {t('ai.instructionsLabel')}
+                <ChevronDown aria-hidden className="size-4 transition group-open/tips:rotate-180" />
+              </summary>
+              <div className="flex flex-col gap-3 pt-1">
+                <div className="flex flex-wrap gap-2" role="group" aria-label={t('ai.regenerate')}>
+                  {REGENERATE_SUGGESTIONS.map((s) => (
+                    <button
+                      key={s.key}
+                      type="button"
+                      disabled={pending}
+                      onClick={() => setInstructions(s.instruction)}
+                      aria-pressed={instructions === s.instruction}
+                      className={cn(
+                        'min-h-11 rounded-full border px-3.5 text-sm focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50',
+                        instructions === s.instruction ? 'border-primary bg-primary-soft text-primary' : 'border-border hover:bg-muted',
+                      )}
+                    >
+                      {t(s.key)}
+                    </button>
+                  ))}
+                </div>
+                <label htmlFor={instructionsId} className="sr-only">
+                  {t('ai.instructionsLabel')}
+                </label>
+                <Input
+                  id={instructionsId}
+                  value={instructions}
+                  onChange={(e) => setInstructions(e.target.value)}
+                  maxLength={AI_INSTRUCTIONS_MAX}
+                  placeholder={t('ai.instructionsPlaceholder')}
                   disabled={pending}
-                  onClick={() => setInstructions(s.instruction)}
-                  aria-pressed={instructions === s.instruction}
-                  className={cn(
-                    'min-h-11 rounded-full border px-3.5 text-sm focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50',
-                    instructions === s.instruction ? 'border-primary bg-primary-soft text-primary' : 'border-border hover:bg-muted',
-                  )}
-                >
-                  {t(s.key)}
-                </button>
-              ))}
-            </div>
-            <label htmlFor={instructionsId} className="sr-only">
-              {t('ai.instructionsLabel')}
-            </label>
-            <Input
-              id={instructionsId}
-              value={instructions}
-              onChange={(e) => setInstructions(e.target.value)}
-              maxLength={AI_INSTRUCTIONS_MAX}
-              placeholder={t('ai.instructionsPlaceholder')}
-              disabled={pending}
-            />
+                />
+              </div>
+            </details>
             <div className="flex flex-wrap items-center gap-2">
               <Button variant="secondary" onClick={() => run({ instructions, previous: value })} loading={pending}>
                 {!pending && <RotateCcw aria-hidden className="size-4" />}

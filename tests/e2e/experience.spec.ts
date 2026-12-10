@@ -28,19 +28,26 @@ test('dashboard composer: example sentence → Marathi offer with AI copy, owner
   await expect(page.getByRole('heading', { name: 'What shall we make today: a reel, a poster or a WhatsApp status?', level: 1 })).toBeVisible()
   await expect(page.getByText(/AI posts left this month/)).toBeVisible()
 
-  for (const choice of ['Reel', 'Poster', 'WhatsApp']) await expect(page.getByRole('button', { name: choice, exact: true })).toBeVisible()
-  const make = page.getByRole('button', { name: 'Make it' })
+  // One writing box and one "Make it" button (Stage F): type and language are folded under one "Change" row.
+  const options = page.getByRole('button', { name: /^Make it as\b/ })
+  await expect(options).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.getByRole('button', { name: 'Reel', exact: true })).toHaveCount(0)
+  const make = page.getByRole('button', { name: 'Make it', exact: true })
   await expect(make).toBeDisabled() // nothing written yet
   await page.getByRole('button', { name: 'Diwali offer' }).click()
   await expect(page.getByLabel('What do you want to post?')).toHaveValue('20% off all dry fruits for Diwali, cashews ₹899/kg')
+  await expect(page.getByRole('button', { name: 'Diwali offer' })).toHaveCount(0) // examples step aside once the box has words
+  await expect(options).toContainText('Offer')
+  await options.click()
+  for (const choice of ['Reel', 'Poster', 'WhatsApp']) await expect(page.getByRole('button', { name: choice, exact: true })).toBeVisible()
   await expect(page.getByRole('group', { name: 'Make it as' }).getByRole('button', { name: 'Offer' })).toHaveAttribute('aria-pressed', 'true')
   await page.getByRole('button', { name: /मराठी/ }).click()
+  await expect(options).toContainText('मराठी')
   await make.click()
 
-  // The new draft opens on Create, at the top of "Your drafts", with its chat ready below it.
-  await page.waitForURL(/\/dashboard\/create\?draft=[0-9a-f-]{36}#draft-[0-9a-f-]{36}$/)
+  // The new draft opens on the drafts screen, at the top, with its chat ready below it.
+  await page.waitForURL(/\/dashboard\/create\/drafts\?draft=[0-9a-f-]{36}#draft-[0-9a-f-]{36}$/)
   await expect(page.getByText('Your post is ready. Check it, edit if needed, then publish.')).toBeVisible()
-  await expect(page.getByLabel('What do you want to post?')).toHaveValue('')
   const card = page.getByRole('region', { name: 'Your drafts' }).getByRole('article').first()
   await expect(card.getByRole('heading', { name: '20% off all dry fruits for Diwali' })).toBeVisible()
   await expect(card.getByText('Just made')).toBeVisible()
@@ -88,7 +95,10 @@ test('ideas for today fill the composer; Home shows the new post ready to send a
 test('Create: draft cards with a chat-style change, undo, and one AI post per change', async ({ page }) => {
   const errors = trackPageErrors(page)
   await login(page, users.a)
+  // Create links to the drafts screen, which has the drafts and the month's AI posts left.
   await page.goto('/dashboard/create')
+  await page.getByRole('link', { name: /Your drafts/ }).click()
+  await expect(page).toHaveURL(/\/dashboard\/create\/drafts$/)
   const drafts = page.getByRole('region', { name: 'Your drafts' })
   await expect(drafts.getByRole('link', { name: 'See all drafts' })).toHaveAttribute('href', '/dashboard/content?status=DRAFT')
   const card = drafts.getByRole('article', { name: '20% off all dry fruits for Diwali' })
@@ -158,6 +168,7 @@ test('Create: voice typing in the owner\'s language adds to what is already writ
   await login(page, users.a)
   await page.goto('/dashboard/create')
   const brief = page.getByLabel('What do you want to post?')
+  await page.getByRole('button', { name: /^Make it as\b/ }).click()
   await page.getByRole('button', { name: /मराठी/ }).click()
   await brief.fill('काजू ₹899/kg')
   const mic = page.getByRole('button', { name: 'Speak' }).first()
