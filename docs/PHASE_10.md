@@ -9,7 +9,7 @@ Requested by the owner on 2026-12-08. One app with two modes: every new owner st
 | C | Sign-in (mobile OTP + email), Lite profile, Lite/Pro modes | **BUILT AND CHECKED** (2026-12-08), deployed 2026-12-09 — behind two server switches, both off in production (see below) |
 | D | Setup journey, AI guide, one-page website, Review QR | Not started |
 | E | Lite payment (₹1,049), free Starter month, domains and renewals | Not started |
-| F | Simplify Pro | Not started |
+| F | Simplify Pro | **BUILT AND CHECKED** (2026-12-10) — on the development branch, not deployed; the Inbox tab waits for the owner's decision |
 
 ---
 
@@ -417,3 +417,56 @@ What owners see in production after this stage is deployed, with both switches o
 - **Before `LITE_MODE=on`:** run `grant_pro_switch_to_active_owners()` again as a migration (owners with posts or a paid plan keep Pro).
 - Read [PHASE_10_STAGE_C_MARATHI.md](PHASE_10_STAGE_C_MARATHI.md) and mark any word that reads wrong.
 - The 3 paid billing tests still wait for the temporary Vault test key (Stage B to-do).
+
+## Stage F — simplify Pro
+Section 12 of the plan applied to the Pro screens that Stage A marked ❌ or ⚠️. **No feature was removed**: options that are used less often are folded away (native `<details>`, so they work without JavaScript and with a screen reader) and open with one tap. Front-end only: no migration, no new provider, no new environment variable.
+
+### New building blocks (`components/ui/`)
+- `SeeAll`: shows the first few rows; "सर्व पाहा" opens the rest in place.
+- `FoldSection`: a card whose heading is the tap target ("Activity over time ⌄"); the body opens under it.
+
+### What changed per screen
+| Screen | Before (Stage A finding) | Now |
+|---|---|---|
+| Create | ❌ heading, idea strip, box, 4 examples, 5 type chips, 3 language cards, drafts list, step-by-step form; 6 primary-looking buttons | The writing box comes first. Example chips show only while the box is empty. Type and language sit behind one row: small "काय बनवायचं", the choice under it ("सोशल पोस्ट · मराठी") and "बदला", which opens the same chips and cards. **One** big "बनवा" button with the AI-uses line under it. The drafts list moved to its own screen (`/dashboard/create/drafts`); Create shows one card "तुमच्या पोस्ट (अजून न दाखवलेल्या)" with the newest draft's title. After "बनवा" the owner lands on that screen with the new draft highlighted. Step-by-step form kept, at the bottom. |
+| Drafts (new screen) | — | Back to Create, drafts as before, but "संदेश लिहून बदला" is no longer a filled button (one per draft used to compete with "बनवा"), "सर्व पाहा" to all draft posts. |
+| Billing | ❌ 6 screens; each plan lists 10–12 limits; full payment history | Usage: first 3 rows, the rest under "सर्व पाहा". Plan cards: 4 key points (AI posts, publishing, channels, Autopilot), the rest under "सर्व पाहा". Payments: last 3, the rest under "सर्व पाहा". The public Pricing page is unchanged (it still lists everything). |
+| Analytics | ❌ nearly 5 screens of numbers; date fields | Three headline numbers first (made, shown to people, time set), then insights and engagement. Activity, Posts, Publishing, Usage and Export are folded cards. The custom from/to dates are folded under "तारखा निवडा" (open by themselves when a custom range is in use). |
+| My Dukaan | ⚠️ about nine sections compete | "इतर सर्व" is grouped under the same headings as the menu (पोस्ट बनवा / ग्राहकांपर्यंत पोहोचा / दुकान आणि प्लॅन); Accounts and Billing are not repeated because they already have their own cards. Brand Kit colours are folded under "रंग बदला" (open by themselves from the `#brand-kit` link). |
+| Edit a post | ⚠️ long form | Call to action, style, template and notes are folded under "अजून पर्याय"; they open by themselves when one of them has an error. AI suggestion chips and the instructions box are folded under "जास्तीच्या सूचना"; "Regenerate" stays visible. The create flow is not folded. |
+| Poster | ⚠️ 4 screens | "पोस्टरवरील मजकूर" (already filled in from the post) is a folded card; the preview, template, picture and Save stay open. |
+| Carousel | ⚠️ 4 screens | Not changed in this stage: its slide strip was already folded (Phase 9) and the rest is the editor itself. |
+| Inbox | ❌ main tab with nothing to do yet | **Not changed — needs the owner's decision.** The owner decided on 2026-12-06 that Pro's tabs are Home, Create, Calendar, Inbox, My Dukaan, while Stage A (P1-11) says to show Inbox only when it works. Recommendation: hide the tab while Inbox is "लवकरच" and list it with a "लवकरच" badge in My Dukaan (or give the slot to Posts). |
+
+### Phone re-check (360 px; same audit as Stage A, run before and after)
+| Screen (Marathi) | Words | Screens long | Primary-looking buttons | Notes |
+|---|---|---|---|---|
+| Create | 225 → **122** | 3.0 → **1.4** | 6 → **2** (the heading's colour bar + "बनवा") | Taps 40 → 22; English on the screen 1 → 0 (the "English" language card is now folded) |
+| Drafts (new) | 98 | 1.7 | 1 (the heading bar) | — |
+| Analytics | 367 → **166** | 5.0 → **1.9** | 2 → 2 | All folds open: 5.4 screens (nothing was removed) |
+| Billing | 504 → **243** | 6.5 → **3.6** | 5 → 5 (heading bar + the plan buttons) | All open: 7.6 screens; the e2e owner's 18 old mock payments show 3 + "सर्व पाहा" |
+| Edit a post | 175 → **106** | 3.8 → **2.9** | 3 → 3 | All open: 4.0 |
+| Poster | 183 → **155** | 4.2 → **3.4** | 3 → 3 | All open: 4.2 |
+| My Dukaan | 118 → 111 | 2.8 → 2.6 | 2 → 2 | Colours open: 3.5 |
+
+- Every other screen is unchanged (same numbers as before).
+- Hindi and English, same changed screens: same lengths (Create 1.4 / 1.5, Analytics 1.9, Billing 3.6, Edit 2.9, Poster 3.4–3.5). No sideways scroll and no axe problems in any of the three languages.
+- Found and fixed during the check: in English the Create options row wrapped onto two lines ("Make it as: Social Post · / मराठी"). The row now shows a small label on top and the choice on one line under it (cut with "…" if ever too long), in every language.
+
+### Tests
+| Check | Result |
+|---|---|
+| `npm run lint`, `npm run typecheck`, `npm run build` | ✅ |
+| `npm test` (unit) | ✅ 463 / 463 (30 files) |
+| pgTAP | Not needed: no database change |
+| Full end-to-end suite (mock providers, both switches off as in production) | 62 passed · 23 skipped · 2 failed · 2 did not run, then fixed / re-run (below) |
+
+- Changed e2e tests follow the new layout (they open the fold before using what is inside it): Create (options row closed at first, examples step aside, new draft lands on the drafts screen), drafts link from Create, voice typing, Analytics (folds open, "Publishing success" hidden until opened), Brand Kit colours, templates (exact match), AI extra instructions, poster texts.
+- The 2 failures: (1) the Brand Kit test looked for a colour after a reload, when the colours are folded again: the test now opens them again (content suite re-run ✅ 7 / 7); (2) the paid billing test, which still needs the temporary Vault test key (deferred by the owner); its 2 following billing tests did not run. After the composer row fix the Create suite was re-run ✅ 7 / 7.
+- The 23 skipped: Lite suite (needs `LITE_MODE=on`), Premium suites (need `E2E_PLAN=premium`), the admin test (needs a temporary admin grant) and the mobile sign-in steps (need the switch). Stage F does not touch them.
+- After every run (checked with SQL): 0 test shops, 0 test posts, 0 test subscriptions, 0 admin grants, no Vault test key.
+
+### Owner to-dos
+- Read [PHASE_10_STAGE_F_MARATHI.md](PHASE_10_STAGE_F_MARATHI.md) (3 new, 2 changed strings).
+- **Inbox tab (decision needed):** keep it (decision of 2026-12-06) or hide it while Inbox is "लवकरच" (recommended).
+- Stage F is on the development branch; it goes to production only with the owner's go-ahead.

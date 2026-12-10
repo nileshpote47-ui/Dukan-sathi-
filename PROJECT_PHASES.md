@@ -14,14 +14,14 @@ Never mark a future phase complete. Never repeat a completed phase.
 | 7 | Analytics, Admin & Business Intelligence | **COMPLETED** |
 | 8 | Production Hardening & Launch | **COMPLETED** |
 | 9 | UX Refresh & AI Studio (requested after launch) | **IN PROGRESS** — Stages 1, 2, 3a, 3b, reel video (MP4), Autopilot reels, carousels and the dashboard redesign completed |
-| 10 | DukaanSathi Lite & Pro — simple UI/UX (requested 2026-12-08) | **IN PROGRESS** — Stage A (UI/UX audit) completed; Stages B (simple design system) and C (mobile/email sign-in, Lite/Pro modes, Lite profile) built and checked; Lite and mobile sign-in stay off in production until the owner says so |
+| 10 | DukaanSathi Lite & Pro — simple UI/UX (requested 2026-12-08) | **IN PROGRESS** — Stage A (UI/UX audit) completed; Stages B (simple design system) and C (mobile/email sign-in, Lite/Pro modes, Lite profile) built, checked and deployed; Stage F (simplify Pro) built and checked, not deployed yet; Lite and mobile sign-in stay off in production until the owner says so |
 
 **Product status: PRODUCTION_READY** (code, infrastructure, security, operations). **Roadmap: ALL_PLANNED_PHASES_COMPLETED.** Taking paying customers needs the owner-side launch steps in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#launch-checklist) (done: Supabase Pro, Razorpay live, custom SMTP + email confirmation; left: Meta App Review, AI pictures switch).
 
 ---
 
 ## PHASE 10 — DUKAANSATHI LITE & PRO (SIMPLE UI/UX)
-**Status: IN PROGRESS.** Stage A (UI/UX audit, no code changes) **COMPLETED** (2026-12-08). Stage B (simple design system) built and checked 2026-12-08; the 3 paid billing tests wait for the owner's go-ahead (temporary test key in Vault). Stage C (sign-in with mobile OTP or email, Lite/Pro modes, Lite profile) built and checked 2026-12-08, behind the `LITE_MODE` and `PHONE_LOGIN` server switches (both off in production). Plan and owner decisions: [docs/PHASE_10_MASTER_PROMPT.md](docs/PHASE_10_MASTER_PROMPT.md). Audit: [docs/PHASE_10.md](docs/PHASE_10.md).
+**Status: IN PROGRESS.** Stage A (UI/UX audit, no code changes) **COMPLETED** (2026-12-08). Stage B (simple design system) built and checked 2026-12-08; the 3 paid billing tests wait for the owner's go-ahead (temporary test key in Vault). Stage C (sign-in with mobile OTP or email, Lite/Pro modes, Lite profile) built and checked 2026-12-08, behind the `LITE_MODE` and `PHONE_LOGIN` server switches (both off in production). Stage F (simplify Pro: fold less-used options, nothing removed) built and checked 2026-12-10; Stages D and E not started. Plan and owner decisions: [docs/PHASE_10_MASTER_PROMPT.md](docs/PHASE_10_MASTER_PROMPT.md). Audit: [docs/PHASE_10.md](docs/PHASE_10.md).
 
 ### Stage A — findings (summary)
 - 42 screens checked in Marathi on a 360 px phone (public, sign-in, onboarding, every signed-in screen); axe-core WCAG 2.2 AA, keyboard pass, phone-speed measurements on local and production.
@@ -50,8 +50,22 @@ Never mark a future phase complete. Never repeat a completed phase.
 - 141 new Marathi strings and 4 changed for the owner to approve: [docs/PHASE_10_STAGE_C_MARATHI.md](docs/PHASE_10_STAGE_C_MARATHI.md).
 - Details, limits and owner to-dos: [docs/PHASE_10.md](docs/PHASE_10.md#stage-c--sign-in-litepro-modes-lite-profile). Tests: lint, typecheck, build ✅; unit 462/462 ✅; pgTAP 37 + 16 ✅; end-to-end with both switches off 58 passed (the 3 failures: a test-locator fix and a timing re-run, both passing now, and the paid billing test that still waits for the Vault test key); Lite suite 4/4, mobile sign-in suite 5 passed + 1 skipped with the switch on, admin 4/4. Test data removed after every run (verified with SQL).
 
+### Stage F — simplify Pro (built and checked 2026-12-10)
+- Owner chose Stage F next (UI/UX first); Stages D and E are not started. Rule: no feature removed, less-used options folded away (native `<details>`).
+- New building blocks: `SeeAll` (first rows, "सर्व पाहा" for the rest) and `FoldSection` (card that opens from its heading).
+- Create: writing box first; examples only while the box is empty; type and language behind one row ("काय बनवायचं" with the choice under it, and "बदला"); one big "बनवा" button; drafts moved to their own screen `/dashboard/create/drafts` (Create shows one card with the newest draft; after "बनवा" the owner lands there with the new draft highlighted).
+- Billing: usage first 3 rows, plan cards 4 key points, last 3 payments; the rest under "सर्व पाहा". Pricing page unchanged.
+- Analytics: three headline numbers first, then tips and likes/comments; activity, posts, publishing, usage and export folded; custom dates folded.
+- My Dukaan: "इतर सर्व" grouped like the menu; Brand Kit colours folded under "रंग बदला". Edit a post: call to action, style, template and notes under "अजून पर्याय" (open by themselves on an error); AI instructions folded. Poster: text fields folded.
+- Not changed: Carousel (already folded in Phase 9); **Inbox tab waits for the owner** (the 2026-12-06 tab decision vs Stage A P1-11).
+- Words: 3 new and 2 changed Marathi strings (same in Hindi) for the owner: [docs/PHASE_10_STAGE_F_MARATHI.md](docs/PHASE_10_STAGE_F_MARATHI.md).
+- Front-end only: no migration, no new provider, no new environment variable.
+- Phone re-check (Marathi, 360 px, before → after): Create 3.0 → 1.4 screens (words 225 → 122, primary-looking buttons 6 → 2), Analytics 5.0 → 1.9, Billing 6.5 → 3.6, Edit a post 3.8 → 2.9, Poster 4.2 → 3.4. Hindi and English the same; no sideways scroll, no axe problems. Fixed during the check: the English options row wrapped; label and choice are now stacked.
+- Tests: lint, typecheck, build ✅; unit 463/463 ✅; no database change (pgTAP not needed); full end-to-end 62 passed, then the 1 Stage F test fix re-run ✅ (content 7/7, Create 7/7); the paid billing test still waits for the Vault test key (its 2 following tests did not run). Test data removed after every run (verified with SQL). Details: [docs/PHASE_10.md](docs/PHASE_10.md#stage-f--simplify-pro).
+- **Not deployed**: on the development branch until the owner says so.
+
 ### Next
-The owner reviews Stage C (new Marathi words, SMS provider + TRAI DLT, CAPTCHA decision) and chooses the next stage (the plan's order: Stage D — setup journey, AI guide, one-page website, Review QR). Nothing beyond Stage C has been started.
+The owner reviews Stage F (3 new and 2 changed Marathi words, the Inbox tab decision, go-ahead to deploy) and the open Stage C items (Marathi words, SMS provider + TRAI DLT, CAPTCHA decision), then chooses the next stage (left in the plan: Stage D — setup journey, AI guide, one-page website, Review QR; Stage E — Lite payment and domains). Nothing else has been started.
 
 ---
 
