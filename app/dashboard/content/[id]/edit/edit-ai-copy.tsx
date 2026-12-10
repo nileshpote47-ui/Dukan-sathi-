@@ -56,6 +56,7 @@ export function EditAICopy({
 
   return (
     <AIContentPanel
+      headingLevel={2}
       type={type}
       value={copy}
       available={aiAvailable}

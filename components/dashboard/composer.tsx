@@ -86,7 +86,13 @@ export function Composer({
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault()
-    if (tooShort || pending) return
+    if (pending) return
+    // "Make it" stays tappable: with nothing written yet, it says what to do and puts the cursor in the box.
+    if (tooShort) {
+      setError({ key: 'composer.needWords' })
+      briefRef.current?.focus()
+      return
+    }
     setError(null)
     startTransition(async () => {
       const result = await quickCreateWithAI({
@@ -170,17 +176,32 @@ export function Composer({
               id={ids.brief}
               ref={briefRef}
               value={brief}
-              onChange={(e) => setBrief(e.target.value)}
+              onChange={(e) => {
+                setBrief(e.target.value)
+                // The "write first" note goes away as soon as there are enough words.
+                if (error?.key === 'composer.needWords' && e.target.value.trim().length >= 5) setError(null)
+              }}
+              aria-invalid={error?.key === 'composer.needWords' || undefined}
+              aria-describedby={error?.key === 'composer.needWords' ? ids.error : undefined}
               maxLength={QUICK_CREATE_BRIEF_MAX}
               rows={3}
               placeholder={t('composer.placeholder')}
               className="min-h-20 w-full resize-none rounded-lg bg-transparent text-lg leading-relaxed placeholder:text-muted-foreground/80 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
             />
+            {error?.key === 'composer.needWords' && (
+              <p id={ids.error} role="alert" className="text-sm font-medium text-destructive">
+                {t(error.key)}
+              </p>
+            )}
           </div>
           <VoiceButton
             language={language}
             onStart={() => (spokenBase.current = brief)}
-            onText={(heard) => setBrief([spokenBase.current.trim(), heard].filter(Boolean).join(' ').slice(0, QUICK_CREATE_BRIEF_MAX))}
+            onText={(heard) => {
+              const next = [spokenBase.current.trim(), heard].filter(Boolean).join(' ').slice(0, QUICK_CREATE_BRIEF_MAX)
+              setBrief(next)
+              if (error?.key === 'composer.needWords' && next.trim().length >= 5) setError(null)
+            }}
           />
         </div>
 
@@ -194,8 +215,9 @@ export function Composer({
                 onClick={() => {
                   setBrief(t(`composer.example.${example.key}` as MessageKey))
                   setType(example.type)
+                  setError(null)
                 }}
-                className="min-h-11 rounded-full border border-border bg-muted px-3.5 text-sm font-medium transition hover:border-primary focus-visible:outline-2 focus-visible:outline-ring"
+                className="min-h-11 rounded-full border border-border bg-muted px-3.5 text-sm font-medium transition hover:border-primary active:border-primary active:bg-primary-soft focus-visible:outline-2 focus-visible:outline-ring"
               >
                 {t(`composer.chip.${example.key}` as MessageKey)}
               </button>
@@ -209,7 +231,7 @@ export function Composer({
             aria-expanded={optionsOpen}
             aria-controls={ids.options}
             onClick={() => setOptionsOpen((open) => !open)}
-            className="flex min-h-12 w-full items-center gap-2 rounded-2xl px-3 py-2 text-left text-sm focus-visible:outline-2 focus-visible:outline-ring"
+            className="flex min-h-12 w-full items-center gap-2 rounded-2xl px-3 py-2 text-left text-sm transition-colors active:bg-muted/70 focus-visible:outline-2 focus-visible:outline-ring"
           >
             <TypeIcon aria-hidden className={cn('size-5 shrink-0', TONE_TEXT[CONTENT_TYPE_TONES[type]])} />
             {/* Small label on top, the choice under it on one line: never an awkward two-line wrap in any language. */}
@@ -279,7 +301,7 @@ export function Composer({
           )}
         </div>
 
-        {error && (
+        {error && error.key !== 'composer.needWords' && (
           <p id={ids.error} role="alert" className="rounded-xl bg-destructive-soft px-3 py-2 text-sm text-destructive">
             {t(error.key)}{' '}
             {error.draftId && (
@@ -293,7 +315,7 @@ export function Composer({
         <div className="flex flex-col gap-2">
           <button
             type="submit"
-            disabled={!aiReady || outOfUses || pending || tooShort}
+            disabled={!aiReady || outOfUses || pending}
             aria-describedby={error ? ids.error : undefined}
             className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-accent gradient-accent px-6 text-lg font-semibold text-accent-ink shadow-accent transition hover:brightness-105 active:translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60"
           >

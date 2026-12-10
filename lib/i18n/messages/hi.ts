@@ -326,6 +326,7 @@ export const hi: Partial<Messages> = {
   'composer.cost': '1 AI पोस्ट इस्तेमाल होगा · इस महीने {remaining} बाकी',
   'composer.making': 'लिख रहे हैं…',
   'composer.make': 'बनाएं',
+  'composer.needWords': 'पहले एक लाइन लिखें या बोलें: ग्राहकों को क्या बताना है?',
   'composer.created': "आपकी पोस्ट तैयार है। एक बार जांचें, ज़रूरत हो तो बदलें, फिर लोगों को दिखाएं।",
   'nav.group.create': "पोस्ट बनाएं",
   'nav.group.reach': 'ग्राहकों तक पहुंचें',

@@ -26,7 +26,7 @@ export function FoldSection({
 }) {
   return (
     <details open={open} className={cn('group/fold rounded-3xl border border-border bg-card shadow-card', className)}>
-      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-3xl px-4 py-2 focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-3xl px-4 py-2 transition-colors active:bg-muted/70 focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
         {icon && <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary">{icon}</span>}
         <span className="min-w-0 flex-1">
           <h2 id={id} className="text-lg font-semibold">

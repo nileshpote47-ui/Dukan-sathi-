@@ -33,10 +33,15 @@ test('dashboard composer: example sentence → Marathi offer with AI copy, owner
   await expect(options).toHaveAttribute('aria-expanded', 'false')
   await expect(page.getByRole('button', { name: 'Reel', exact: true })).toHaveCount(0)
   const make = page.getByRole('button', { name: 'Make it', exact: true })
-  await expect(make).toBeDisabled() // nothing written yet
+  // Nothing written yet: "Make it" still answers a tap, says what to do and puts the cursor in the box.
+  await make.click()
+  await expect(page.getByRole('alert').filter({ hasText: 'First write or say one line: what do you want to tell your customers?' })).toBeVisible()
+  await expect(page.getByLabel('What do you want to post?')).toBeFocused()
+  await expect(page.getByLabel('What do you want to post?')).toHaveAttribute('aria-invalid', 'true')
   await page.getByRole('button', { name: 'Diwali offer' }).click()
   await expect(page.getByLabel('What do you want to post?')).toHaveValue('20% off all dry fruits for Diwali, cashews ₹899/kg')
   await expect(page.getByRole('button', { name: 'Diwali offer' })).toHaveCount(0) // examples step aside once the box has words
+  await expect(page.getByText('First write or say one line')).toHaveCount(0) // the note goes away once there are words
   await expect(options).toContainText('Offer')
   await options.click()
   for (const choice of ['Reel', 'Poster', 'WhatsApp']) await expect(page.getByRole('button', { name: choice, exact: true })).toBeVisible()

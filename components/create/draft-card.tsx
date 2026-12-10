@@ -113,9 +113,9 @@ export function DraftCard({ draft, highlight, aiReady, remaining }: { draft: Dra
           )}
           {language && <span className="ml-auto text-xs font-medium text-muted-foreground">{language.nativeLabel}</span>}
         </div>
-        <h3 id={ids.title} className="mt-2 font-display text-lg leading-snug font-bold break-words">
+        <h2 id={ids.title} className="mt-2 font-display text-lg leading-snug font-bold break-words">
           {draft.title}
-        </h3>
+        </h2>
         <div aria-live="polite" className="mt-2 rounded-2xl bg-muted/60 p-3 text-sm">
           {copy ? (
             <>

@@ -37,6 +37,7 @@ export function AIContentPanel({
   onGenerate,
   available,
   footer,
+  headingLevel = 3,
 }: {
   type: ContentType
   value: AIContentResponse | null
@@ -45,6 +46,8 @@ export function AIContentPanel({
   onGenerate: GenerateFn
   available: boolean
   footer?: React.ReactNode
+  /** h3 inside the step-by-step form (under its h2); h2 where the panel sits right under the page's h1. */
+  headingLevel?: 2 | 3
 }) {
   const { t } = useI18n()
   const instructionsId = useId()
@@ -79,14 +82,15 @@ export function AIContentPanel({
   }
 
   const fields = outputFieldsFor(type)
+  const Heading = headingLevel === 2 ? 'h2' : 'h3'
 
   return (
     <section aria-labelledby="ai-panel-title" className="flex flex-col gap-4 rounded-2xl border border-primary/30 bg-primary-soft/40 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id="ai-panel-title" className="flex items-center gap-2 text-lg font-semibold">
+        <Heading id="ai-panel-title" className="flex items-center gap-2 text-lg font-semibold">
           <Sparkles aria-hidden className="size-5 text-primary" />
           {value ? t('ai.resultTitle') : t('ai.generate')}
-        </h3>
+        </Heading>
         {value && (
           <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-semibold">
             <Sparkles aria-hidden className="size-3.5" />

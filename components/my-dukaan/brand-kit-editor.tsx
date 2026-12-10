@@ -176,7 +176,7 @@ export function BrandKitEditor({ kit, businessName }: { kit: BrandKit; businessN
       </div>
 
       <details ref={colorsRef} className="group/colors">
-        <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+        <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 text-sm font-semibold text-primary underline-offset-4 hover:underline active:opacity-70 focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
           <Palette aria-hidden className="size-4" />
           {t('brandKit.changeColors')}
           <ChevronDown aria-hidden className="size-4 transition group-open/colors:rotate-180" />

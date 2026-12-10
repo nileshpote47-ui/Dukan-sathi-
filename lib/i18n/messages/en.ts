@@ -1195,6 +1195,7 @@ export const en = {
   'composer.cost': 'Uses 1 AI post · {remaining} left this month',
   'composer.making': 'Writing…',
   'composer.make': 'Make it',
+  'composer.needWords': 'First write or say one line: what do you want to tell your customers?',
   'composer.created': 'Your post is ready. Check it, edit if needed, then publish.',
   'nav.group.create': 'Create content',
   'nav.group.reach': 'Reach customers',

@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils/cn'
 export function SeeAll({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
   return (
     <details className={cn('group/see-all', className)}>
-      <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-1 text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-1 text-sm font-semibold text-primary underline-offset-4 hover:underline active:opacity-70 focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
         {label}
         <ChevronDown aria-hidden className="size-4 transition group-open/see-all:rotate-180" />
       </summary>

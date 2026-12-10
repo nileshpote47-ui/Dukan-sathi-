@@ -6,10 +6,10 @@ const variants = {
   primary: 'bg-primary gradient-primary text-primary-foreground shadow-primary hover:brightness-110 active:translate-y-px',
   // Saffron, for the one main action on a screen (e.g. "Make" in the composer).
   accent: 'bg-accent gradient-accent font-semibold text-accent-ink shadow-accent hover:brightness-105 active:translate-y-px',
-  secondary: 'border border-input bg-card text-foreground shadow-[0_1px_2px_rgb(23_32_28/0.05)] hover:border-primary/50 hover:bg-primary-soft/60',
-  ghost: 'text-foreground hover:bg-muted',
-  danger: 'bg-destructive text-white hover:opacity-90',
-  link: 'text-primary underline-offset-4 hover:underline min-h-0 px-0',
+  secondary: 'border border-input bg-card text-foreground shadow-[0_1px_2px_rgb(23_32_28/0.05)] hover:border-primary/50 hover:bg-primary-soft/60 active:bg-primary-soft',
+  ghost: 'text-foreground hover:bg-muted active:bg-muted',
+  danger: 'bg-destructive text-white hover:opacity-90 active:opacity-80',
+  link: 'text-primary underline-offset-4 hover:underline active:opacity-70 min-h-0 px-0',
 } as const
 
 // Every size is at least 44 × 44 px (WCAG 2.2 target size; easy for a thumb). `xl` is the one big action of a step screen.

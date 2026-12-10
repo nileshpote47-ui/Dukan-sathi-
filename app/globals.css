@@ -147,6 +147,19 @@ body {
 h1,
 h2 {
   font-family: var(--font-display);
+  /* Short headings break into even lines where the browser can (progressive; natural wrapping elsewhere). */
+  text-wrap: balance;
+}
+
+/*
+ * On a phone the header sticks to the top and the tabs to the bottom. Keyboard focus, #links and
+ * scrollIntoView keep the focused control clear of both (WCAG 2.2 AA 2.4.11, focus not obscured).
+ */
+@media (width < 48rem) {
+  html {
+    scroll-padding-top: 4.5rem;
+    scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
