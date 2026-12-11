@@ -9,7 +9,7 @@ Requested by the owner on 2026-12-08. One app with two modes: every new owner st
 | C | Sign-in (mobile OTP + email), Lite profile, Lite/Pro modes | **BUILT AND CHECKED** (2026-12-08), deployed 2026-12-09 — behind two server switches, both off in production (see below) |
 | D | Setup journey, AI guide, one-page website, Review QR | Not started |
 | E | Lite payment (₹1,049), free Starter month, domains and renewals | Not started |
-| F | Simplify Pro | **BUILT AND CHECKED** (2026-12-10); words approved and Inbox kept off the bottom tabs while "लवकरच" (owner, 2026-12-11) — on the development branch, not deployed yet |
+| F | Simplify Pro | **BUILT AND CHECKED** (2026-12-10); words approved and Inbox kept off the bottom tabs while "लवकरच" (owner, 2026-12-11) — **deployed 2026-12-11** (commit `a230da8`, checked on dukaansathi.co.in) |
 
 ---
 
@@ -486,4 +486,4 @@ The skill's search had no match for "progressive disclosure" (searched twice); t
 The owner answered "हो" to all three questions:
 - **Words approved:** the 4 new and 2 changed strings in [PHASE_10_STAGE_F_MARATHI.md](PHASE_10_STAGE_F_MARATHI.md), including `composer.needWords`.
 - **Inbox off the bottom tabs while "लवकरच":** see the Inbox row above. Checked: unit 464 / 464 (the menu test now also checks that no unbuilt section is a tab and that every section highlights a visible tab); phone e2e (content 7 / 7, Create 7 / 7) with 4 tabs, Inbox under "Coming soon" in My Dukaan and My Dukaan highlighted on the Inbox page; Marathi 360 px screenshot; axe clean on My Dukaan and Inbox in light and dark mode; no sideways scroll.
-- **Deploy to production:** yes.
+- **Deploy to production:** yes. Deployed 2026-12-11: main fast-forwarded to `a230da8` (no other commits were waiting on main), Vercel production READY, dukaansathi.co.in serves it. Checked on production with the e2e test user and a test shop (removed afterwards, verified with SQL): 4 phone tabs, Inbox under "Coming soon" in My Dukaan with My Dukaan highlighted on its page, "Make it" with an empty box shows the new hint, drafts/billing/analytics/My Dukaan/Create answer 200 with no sideways scroll; `/`, `/pricing`, `/login`, `/api/health` 200; no runtime errors. Lite and mobile sign-in are still off in production.

@@ -14,14 +14,14 @@ Never mark a future phase complete. Never repeat a completed phase.
 | 7 | Analytics, Admin & Business Intelligence | **COMPLETED** |
 | 8 | Production Hardening & Launch | **COMPLETED** |
 | 9 | UX Refresh & AI Studio (requested after launch) | **IN PROGRESS** — Stages 1, 2, 3a, 3b, reel video (MP4), Autopilot reels, carousels and the dashboard redesign completed |
-| 10 | DukaanSathi Lite & Pro — simple UI/UX (requested 2026-12-08) | **IN PROGRESS** — Stage A (UI/UX audit) completed; Stages B (simple design system) and C (mobile/email sign-in, Lite/Pro modes, Lite profile) built, checked and deployed; Stage F (simplify Pro) built and checked, words approved and Inbox kept off the bottom tabs (owner, 2026-12-11), not deployed yet; Lite and mobile sign-in stay off in production until the owner says so |
+| 10 | DukaanSathi Lite & Pro — simple UI/UX (requested 2026-12-08) | **IN PROGRESS** — Stage A (UI/UX audit) completed; Stages B (simple design system) and C (mobile/email sign-in, Lite/Pro modes, Lite profile) built, checked and deployed; Stage F (simplify Pro) built and checked, words approved and Inbox kept off the bottom tabs (owner, 2026-12-11), deployed 2026-12-11; Lite and mobile sign-in stay off in production until the owner says so |
 
 **Product status: PRODUCTION_READY** (code, infrastructure, security, operations). **Roadmap: ALL_PLANNED_PHASES_COMPLETED.** Taking paying customers needs the owner-side launch steps in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#launch-checklist) (done: Supabase Pro, Razorpay live, custom SMTP + email confirmation; left: Meta App Review, AI pictures switch).
 
 ---
 
 ## PHASE 10 — DUKAANSATHI LITE & PRO (SIMPLE UI/UX)
-**Status: IN PROGRESS.** Stage A (UI/UX audit, no code changes) **COMPLETED** (2026-12-08). Stage B (simple design system) built and checked 2026-12-08; the 3 paid billing tests wait for the owner's go-ahead (temporary test key in Vault). Stage C (sign-in with mobile OTP or email, Lite/Pro modes, Lite profile) built and checked 2026-12-08, behind the `LITE_MODE` and `PHONE_LOGIN` server switches (both off in production). Stage F (simplify Pro: fold less-used options, nothing removed) built and checked 2026-12-10, words and Inbox decision approved 2026-12-11; Stages D and E not started. Plan and owner decisions: [docs/PHASE_10_MASTER_PROMPT.md](docs/PHASE_10_MASTER_PROMPT.md). Audit: [docs/PHASE_10.md](docs/PHASE_10.md).
+**Status: IN PROGRESS.** Stage A (UI/UX audit, no code changes) **COMPLETED** (2026-12-08). Stage B (simple design system) built and checked 2026-12-08; the 3 paid billing tests wait for the owner's go-ahead (temporary test key in Vault). Stage C (sign-in with mobile OTP or email, Lite/Pro modes, Lite profile) built and checked 2026-12-08, behind the `LITE_MODE` and `PHONE_LOGIN` server switches (both off in production). Stage F (simplify Pro: fold less-used options, nothing removed) built and checked 2026-12-10, words and Inbox decision approved and deployed 2026-12-11; Stages D and E not started. Plan and owner decisions: [docs/PHASE_10_MASTER_PROMPT.md](docs/PHASE_10_MASTER_PROMPT.md). Audit: [docs/PHASE_10.md](docs/PHASE_10.md).
 
 ### Stage A — findings (summary)
 - 42 screens checked in Marathi on a 360 px phone (public, sign-in, onboarding, every signed-in screen); axe-core WCAG 2.2 AA, keyboard pass, phone-speed measurements on local and production.
@@ -50,7 +50,7 @@ Never mark a future phase complete. Never repeat a completed phase.
 - 141 new Marathi strings and 4 changed for the owner to approve: [docs/PHASE_10_STAGE_C_MARATHI.md](docs/PHASE_10_STAGE_C_MARATHI.md).
 - Details, limits and owner to-dos: [docs/PHASE_10.md](docs/PHASE_10.md#stage-c--sign-in-litepro-modes-lite-profile). Tests: lint, typecheck, build ✅; unit 462/462 ✅; pgTAP 37 + 16 ✅; end-to-end with both switches off 58 passed (the 3 failures: a test-locator fix and a timing re-run, both passing now, and the paid billing test that still waits for the Vault test key); Lite suite 4/4, mobile sign-in suite 5 passed + 1 skipped with the switch on, admin 4/4. Test data removed after every run (verified with SQL).
 
-### Stage F — simplify Pro (built and checked 2026-12-10)
+### Stage F — simplify Pro (built and checked 2026-12-10, deployed 2026-12-11)
 - Owner chose Stage F next (UI/UX first); Stages D and E are not started. Rule: no feature removed, less-used options folded away (native `<details>`).
 - New building blocks: `SeeAll` (first rows, "सर्व पाहा" for the rest) and `FoldSection` (card that opens from its heading).
 - Create: writing box first; examples only while the box is empty; type and language behind one row ("काय बनवायचं" with the choice under it, and "बदला"); one big "बनवा" button; drafts moved to their own screen `/dashboard/create/drafts` (Create shows one card with the newest draft; after "बनवा" the owner lands there with the new draft highlighted).
@@ -65,10 +65,10 @@ Never mark a future phase complete. Never repeat a completed phase.
 - Tests: lint, typecheck, build ✅; unit 463/463 ✅; no database change (pgTAP not needed); full end-to-end 62 passed, then the 1 Stage F test fix re-run ✅ (content 7/7, Create 7/7); the paid billing test still waits for the Vault test key (its 2 following tests did not run). Test data removed after every run (verified with SQL). Details: [docs/PHASE_10.md](docs/PHASE_10.md#stage-f--simplify-pro).
 - UI/UX skill pass (owner's request): checked the 7 screens against the ui-ux-pro-max rules and fixed what it found: keyboard focus no longer hidden under the phone header/tabs (WCAG 2.2 AA), headings in order, pressed states on every button and fold, "बनवा" always answers a tap and says what to write, even heading lines. Dark mode, 130 % font and landscape were already fine. 1 new string. Tests ✅ (unit 463/463, affected e2e 31 passed).
 - Inbox change checked: unit 464/464 ✅, content 7/7 and Create 7/7 e2e ✅, axe clean (light and dark) ✅.
-- **Not deployed yet**: the owner said yes to deploying (2026-12-11).
+- **Deployed 2026-12-11** with the owner's yes (main → `a230da8`): checked on dukaansathi.co.in with the e2e test user (4 tabs, Inbox in My Dukaan, empty-box hint, main pages 200, no sideways scroll, no runtime errors); test data removed (SQL).
 
 ### Next
-Stage F goes to production (owner's yes, 2026-12-11). Then the owner reviews the open Stage C items (Marathi words, SMS provider + TRAI DLT, CAPTCHA decision), then chooses the next stage (left in the plan: Stage D — setup journey, AI guide, one-page website, Review QR; Stage E — Lite payment and domains). Nothing else has been started.
+Stage F is live (2026-12-11). The owner reviews the open Stage C items (Marathi words, SMS provider + TRAI DLT, CAPTCHA decision), then chooses the next stage (left in the plan: Stage D — setup journey, AI guide, one-page website, Review QR; Stage E — Lite payment and domains). Nothing else has been started.
 
 ---
 
