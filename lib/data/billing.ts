@@ -1,6 +1,6 @@
 import 'server-only'
 import { cache } from 'react'
-import { requireUser } from '@/lib/auth/dal'
+import { getBusiness, requireUser } from '@/lib/auth/dal'
 import { FEATURE_KEYS, isFreeMonth, type FeatureKey, type ProductSlug } from '@/lib/config/billing'
 import { displayState, entitlingSubscription } from '@/lib/billing/state'
 import { createClient } from '@/lib/supabase/server'
@@ -61,16 +61,26 @@ export async function getProduct(slug: ProductSlug): Promise<Product | null> {
   return (await getProducts()).find((p) => p.slug === slug) ?? null
 }
 
-/** The signed-in owner's paid one-time orders, newest first (RLS: owner only; written only by the webhook). */
+/**
+ * The paid one-time orders of the owner's current shop, newest first (RLS: owner only; written only by the webhook).
+ * Orders of a deleted shop stay with the owner (business_id null) but never count for a new shop.
+ */
 export const getPaidOrders = cache(async (): Promise<Order[]> => {
-  const user = await requireUser()
+  const [user, business] = await Promise.all([requireUser(), getBusiness()])
+  if (!business) return []
   const supabase = await createClient()
-  const { data, error } = await supabase.from('billing_orders').select('*').eq('owner_id', user.id).order('paid_at', { ascending: false }).limit(50)
+  const { data, error } = await supabase
+    .from('billing_orders')
+    .select('*')
+    .eq('owner_id', user.id)
+    .eq('business_id', business.id)
+    .order('paid_at', { ascending: false })
+    .limit(50)
   if (error) fail('orders', error)
   return data ?? []
 })
 
-/** Has the owner paid for this product (any time)? */
+/** Has the owner's current shop paid for this product (any time)? */
 export async function hasPaidFor(slug: ProductSlug): Promise<boolean> {
   const [orders, product] = await Promise.all([getPaidOrders(), getProduct(slug)])
   return Boolean(product && orders.some((o) => o.product_id === product.id && o.status === 'PAID'))

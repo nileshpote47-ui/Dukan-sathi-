@@ -51,7 +51,9 @@ test('choice screen: price from billing data, own name coming soon, free month r
   const { client } = await apiClientFor(users.a)
   const { data: setup } = await client.from('business_setup').select('setup_path').maybeSingle()
   expect(setup?.setup_path ?? null).toBeNull()
-  const { count } = await client.from('billing_orders').select('id', { count: 'exact', head: true })
+  // Only this shop's orders: the test user keeps orders of earlier runs whose shop was deleted.
+  const { data: business } = await client.from('businesses').select('id').single()
+  const { count } = await client.from('billing_orders').select('id', { count: 'exact', head: true }).eq('business_id', business!.id)
   expect(count).toBe(0)
   expect(errors).toEqual([])
 })
@@ -102,7 +104,7 @@ test('Manual shop is offered Automatic setup; owners cannot write orders, the Au
 test('paid: ₹1,049 → Automatic → website public with a paid year; paid once', async ({ page }) => {
   test.skip(process.env.E2E_PAID_WEBHOOKS !== '1', "Needs E2E_PAID_WEBHOOKS=1 and Vault 'mock_webhook_secret' (see tests/e2e/README.md)")
   // Fresh shop on the Free plan, path not chosen yet.
-  await resetBusiness(users.a, SHOP, 'grocery')
+  const shop = await resetBusiness(users.a, SHOP, 'grocery')
   await login(page, users.a, '/dashboard/setup')
   await page.getByRole('button', { name: 'Pay ₹1,049 and start' }).click()
   await page.getByRole('button', { name: 'Pay ₹1,049 (test)' }).click()
@@ -110,10 +112,11 @@ test('paid: ₹1,049 → Automatic → website public with a paid year; paid onc
   await expect(page.getByText('Automatic setup is on ✓')).toBeVisible({ timeout: 60_000 })
   await expect(page.getByText('Automatic setup — we do it for you').first()).toBeVisible()
 
+  // Only this shop's rows: the test user keeps payments of earlier runs whose shop was deleted.
   const { client } = await apiClientFor(users.a)
-  const { data: orders } = await client.from('billing_orders').select('status, amount_paise')
+  const { data: orders } = await client.from('billing_orders').select('status, amount_paise').eq('business_id', shop.businessId)
   expect(orders).toEqual([{ status: 'PAID', amount_paise: 104900 }])
-  const { data: payments } = await client.from('billing_payments').select('payment_type, status, amount_paise')
+  const { data: payments } = await client.from('billing_payments').select('payment_type, status, amount_paise').eq('business_id', shop.businessId)
   expect(payments).toEqual([{ payment_type: 'ONE_TIME', status: 'CAPTURED', amount_paise: 104900 }])
 
   // A second Lite payment is refused (paid once).
@@ -141,5 +144,6 @@ test('paid: ₹1,049 → Automatic → website public with a paid year; paid onc
 
   // Billing names the one-time payment by its product.
   await page.goto('/dashboard/billing')
-  await expect(page.getByText('Automatic setup · ₹1,049')).toBeVisible()
+  // Newest first; the test user's history may also list a payment of an earlier run.
+  await expect(page.getByText('Automatic setup · ₹1,049').first()).toBeVisible()
 })
