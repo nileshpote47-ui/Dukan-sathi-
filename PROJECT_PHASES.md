@@ -20,6 +20,11 @@ Never mark a future phase complete. Never repeat a completed phase.
 
 ---
 
+## COMPETITOR FEATURES — STAGE 1 (requested 2026-12-12)
+**Status: BUILT AND CHECKED, waiting for the owner's yes to go live.** WhatsApp Status share, 7-day free trial (Starter/Growth; data in `billing_plans.trial_days`), Google profile score. Details: [docs/COMPETITOR_FEATURES_STAGE_1.md](docs/COMPETITOR_FEATURES_STAGE_1.md). Migration `20261211190000_free_trial.sql` (not applied yet). Stages 2 and 3 not started.
+
+---
+
 ## PHASE 10 — DUKAANSATHI LITE & PRO (SIMPLE UI/UX)
 **Status: IN PROGRESS.** Stage A (UI/UX audit, no code changes) **COMPLETED** (2026-12-08). Stage B (simple design system) built and checked 2026-12-08; the 3 paid billing tests wait for the owner's go-ahead (temporary test key in Vault). Stage C (sign-in with mobile OTP or email, Lite/Pro modes, Lite profile) built and checked 2026-12-08, behind the `LITE_MODE` and `PHONE_LOGIN` server switches (both off in production). Stage F (simplify Pro: fold less-used options, nothing removed) built and checked 2026-12-10, words and Inbox decision approved and deployed 2026-12-11. Stage D (setup journey, written guides, one-page website, Review QR, AI "मला समजलं नाही, विचारा") built and checked 2026-12-11, words approved and **deployed 2026-12-11** (`*.dukaansathi.co.in` added in Vercel). Stage E not started. Plan and owner decisions: [docs/PHASE_10_MASTER_PROMPT.md](docs/PHASE_10_MASTER_PROMPT.md). Audit: [docs/PHASE_10.md](docs/PHASE_10.md).
 
