@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { AskBox } from '@/components/setup/ask-box'
 import { CopyField } from '@/components/setup/copy-field'
+import { GoogleHealthCard } from '@/components/setup/google-health-card'
 import { LinkForm } from '@/components/setup/link-form'
 import { GoogleSubmittedButton, LaterButton } from '@/components/setup/setup-buttons'
 import { statusLabel } from '@/components/setup/setup-journey'
@@ -19,6 +20,8 @@ import { isWebsiteTemplate, siteAddress, siteUrlFor } from '@/lib/config/website
 import { getBillingOverview } from '@/lib/data/billing'
 import { listSocialAccounts } from '@/lib/data/publishing'
 import { getSetupState, type SetupState } from '@/lib/data/setup'
+import { getModeState } from '@/lib/modes/mode'
+import { googleProfileHealth } from '@/lib/setup/google-health'
 import { getTranslator, type MessageKey, type Translate } from '@/lib/i18n'
 import { SETUP_STEP_ICONS } from '@/lib/setup/guides'
 import { preparedFields, type PreparedFields } from '@/lib/setup/prepared'
@@ -136,12 +139,14 @@ async function WebsiteStep({ state, current, t }: { state: SetupState; current: 
   )
 }
 
-function GoogleStep({ state, current, fields, t }: { state: SetupState; current: StepState; fields: PreparedFields; t: Translate }) {
+function GoogleStep({ state, current, fields, t, lite }: { state: SetupState; current: StepState; fields: PreparedFields; t: Translate; lite: boolean }) {
   const done = current.status === 'DONE'
   const submitted = Boolean(state.setup?.google_submitted_at)
+  const health = googleProfileHealth({ business: state.business, reviewUrl: state.setup?.google_review_url ?? null })
   return (
     <>
       {done && <DoneNote text={t('setup.google.done')} />}
+      <GoogleHealthCard health={health} t={t} lite={lite} />
       <CopyList fields={fields} keys={['name', 'category', 'address', 'phone', 'hours', 'description']} t={t} />
       {!done && (
         <Block title={t('setup.google.sentTitle')}>
@@ -240,7 +245,7 @@ export default async function SetupStepPage({ params, searchParams }: PageProps<
   const [{ step: slug }, query] = await Promise.all([params, searchParams])
   const step: SetupStep | null = stepFromSlug(slug)
   if (!step) notFound()
-  const [{ business, profile }, state] = await Promise.all([requireOnboardedBusiness(), getSetupState()])
+  const [{ business, profile }, state, mode] = await Promise.all([requireOnboardedBusiness(), getSetupState(), getModeState()])
   if (!state) notFound()
   // The path is chosen first (one honest choice screen).
   if (!state.summary.path) redirect('/dashboard/setup')
@@ -277,7 +282,7 @@ export default async function SetupStepPage({ params, searchParams }: PageProps<
       </header>
 
       {step === 'WEBSITE' && <WebsiteStep state={state} current={current} t={t} />}
-      {step === 'GOOGLE_PROFILE' && <GoogleStep state={state} current={current} fields={fields} t={t} />}
+      {step === 'GOOGLE_PROFILE' && <GoogleStep state={state} current={current} fields={fields} t={t} lite={mode.mode === 'LITE'} />}
       {(step === 'FACEBOOK' || step === 'INSTAGRAM') && <MetaStep channel={step} current={current} fields={fields} t={t} notice={notice} />}
       {step === 'REVIEW_QR' && <ReviewQrStep state={state} current={current} t={t} />}
 
