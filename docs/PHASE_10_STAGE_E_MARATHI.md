@@ -1,6 +1,6 @@
 # Phase 10, Stage E — Marathi strings for the owner to approve
 
-**Status: waiting for the owner's approval.**
+**Status: approved by the owner on 2026-12-11** ("हो, शब्द मंजूर").
 
 Every Marathi string that Stage E added or changed: paying ₹1,049 for Automatic setup, the free Starter month, the website's paid year (₹199 from year 2) and its reminders, and the team's list. The owner approves each one; anything that reads wrong is changed before the stage goes live. Hindi follows the same meaning (last column). Names of other apps and plans (Razorpay, UPI AutoPay, Starter, Free plan) stay in English on purpose: that is what the owner sees on their phone and on Razorpay.
 

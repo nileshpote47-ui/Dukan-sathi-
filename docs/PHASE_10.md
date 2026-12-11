@@ -631,7 +631,7 @@ The owner answered "हो" to all three questions:
 - **Deploy to production:** yes. Deployed 2026-12-11: main fast-forwarded to `a230da8` (no other commits were waiting on main), Vercel production READY, dukaansathi.co.in serves it. Checked on production with the e2e test user and a test shop (removed afterwards, verified with SQL): 4 phone tabs, Inbox under "Coming soon" in My Dukaan with My Dukaan highlighted on its page, "Make it" with an empty box shows the new hint, drafts/billing/analytics/My Dukaan/Create answer 200 with no sideways scroll; `/`, `/pricing`, `/login`, `/api/health` 200; no runtime errors. Lite and mobile sign-in are still off in production.
 
 ## Stage E — Lite payment, website year, free Starter month, domains
-Built and checked 2026-12-11 (section 8 of the plan). The database part (`20261211152312_lite_payment`) is applied; the app part is on the branch and **not deployed**. The words wait for the owner's approval.
+Built and checked 2026-12-11 (section 8 of the plan). The database part (`20261211152312_lite_payment`) is applied; the app part is on the branch and **not deployed**. Words approved by the owner on 2026-12-11; the paid end-to-end tests ran the same day with the owner's yes.
 
 ### Owner's decisions for this stage (2026-12-11)
 1. **Domain:** only `<name>.dukaansathi.co.in` for now. "स्वतःचं नाव (जसं तुमचंदुकान.com)" shows "लवकरच". The registrar interface (`services/domains/`) and a mock are built; a real registrar comes later. No domain cost comes out of the ₹1,049.
@@ -695,7 +695,7 @@ Built and checked 2026-12-11 (section 8 of the plan). The database part (`202612
 - **Team (admin):** "ऑटोमॅटिक सेटअप" list — paid, phone, each step, finished, free month.
 
 ### Words
-54 new Marathi (and Hindi) strings and 5 changed, none removed: [PHASE_10_STAGE_E_MARATHI.md](PHASE_10_STAGE_E_MARATHI.md). **Waiting for the owner's approval.**
+54 new Marathi (and Hindi) strings and 5 changed, none removed: [PHASE_10_STAGE_E_MARATHI.md](PHASE_10_STAGE_E_MARATHI.md). **Approved by the owner on 2026-12-11.**
 
 ### Tests and checks (2026-12-11)
 - `npm run lint`, `npm run typecheck`, `npm run build` ✅.
@@ -713,10 +713,17 @@ Built and checked 2026-12-11 (section 8 of the plan). The database part (`202612
 - Phone check (360 px Android, Marathi): choice, journey with the "move to Automatic" card, website step (Manual), Billing, Home. No sideways scroll, no cut-off text, no axe problems. Choice 1.7 screens, journey 2.4, website 2.4, Billing 3.6.
 - Test data removed and checked with SQL: test shops, setup rows, websites, orders, free months, subscriptions, accounts, posts and files all 0; no `mock_webhook_secret` in Vault. Old test payments from earlier phases (Nov 19 – Dec 5, mock, no shop) are still listed under test user A.
 
+### Paid tests (2026-12-11, owner's yes)
+- The temporary test key was put in Vault as `mock_webhook_secret` through the Supabase Management API (its value never printed) and **deleted right after the run** (checked: 0 left).
+- Billing suite with the paid tests: 6/6 ✅ (checkout → verified → webhook → Starter active; forged webhooks refused, duplicates ignored, renewal, cancel and expiry; the security test that needs the paid subscription).
+- Stage E: 3/3 ✅ — pay ₹1,049 (mock) → signed `order.paid` → "ऑटोमॅटिक सेटअप सुरू झाला ✓" → the pay button is gone (paid once) → website approved and shown to people with its paid year (~365 days, ₹199 not due) → `/site/<name>` 200 → Billing names the payment "Automatic setup · ₹1,049". Setup journey 2/2 ✅ on the same build.
+- **Found and fixed:** "already paid" counted the owner's paid orders of a shop that had been deleted, so an owner who deleted their shop and made a new one could never pay for the new shop's Automatic setup. Paid orders now count only for the owner's current shop (`getPaidOrders()`, `lib/data/billing.ts`). Two test checks were also limited to the test shop (the test user keeps payments of earlier runs).
+- Test data of this run removed and checked with SQL: test shops, setup, websites, subscriptions, files 0; the run's 3 orders, 7 payments and 9 webhook records (mock, test user) deleted. The 18 older test payments from earlier phases are unchanged.
+
 ### Not built / owner to-dos
 1. **Before deploying:** in the Razorpay dashboard, add `order.paid` to the webhook events. Without it the money is taken but the shop never moves to Automatic (after a minute the page says "तुमचे पैसे जात आहेत, पण नेहमीपेक्षा जास्त वेळ लागत आहे…").
 2. **Razorpay is still in test mode** on production: the pay buttons take only test payments until the live keys are set (as for the plans).
 3. **Own domain:** pick a registrar later; the interface is ready (`services/domains/`).
 4. **Reminders by email/SMS:** today they are in the app (Home, bell). Sending them needs an email sender and a scheduled job — not built.
 5. **Refund policy:** may need a line on the one-time fees (owner decides).
-6. **Paid end-to-end tests** (3 billing + 1 Stage E): need the temporary Vault test key — waiting for the owner's "हो".
+6. ~~**Paid end-to-end tests**~~ — done 2026-12-11 with the owner's yes (see "Paid tests" above).
