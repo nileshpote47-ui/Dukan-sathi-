@@ -23,16 +23,29 @@ interface OAuthState {
   verifier: string
   userId: string
   exp: number
-  /** On plans that allow one account: the single channel the owner chose to connect. */
+  /** On plans that allow one account (or one per channel): the single channel the owner chose to connect. */
   only?: Channel | null
+  /** Where the owner returns: the setup journey step (Phase 10, Stage D) or, by default, the accounts page. */
+  back?: OAuthReturn | null
 }
+
+/** Fixed return targets (never a URL from the request). */
+export const OAUTH_RETURNS = ['setup'] as const
+export type OAuthReturn = (typeof OAUTH_RETURNS)[number]
+export const isOAuthReturn = (value: unknown): value is OAuthReturn => (OAUTH_RETURNS as readonly unknown[]).includes(value)
 
 const sign = (value: string, secret: string) => createHmac('sha256', secret).update(value).digest('base64url')
 
-export function createOAuthState(connector: ConnectorId, userId: string, secret = serverSecret(), only: Channel | null = null) {
+export function createOAuthState(
+  connector: ConnectorId,
+  userId: string,
+  secret = serverSecret(),
+  only: Channel | null = null,
+  back: OAuthReturn | null = null,
+) {
   if (!secret) throw new Error('Publishing is not configured')
   const pkce = newPkce()
-  const payload: OAuthState = { connector, state: randomToken(), verifier: pkce.verifier, userId, exp: Math.floor(Date.now() / 1000) + TTL_SECONDS, only }
+  const payload: OAuthState = { connector, state: randomToken(), verifier: pkce.verifier, userId, exp: Math.floor(Date.now() / 1000) + TTL_SECONDS, only, back }
   const body = Buffer.from(JSON.stringify(payload)).toString('base64url')
   return { cookie: `${body}.${sign(body, secret)}`, state: payload.state, challenge: pkce.challenge, maxAge: TTL_SECONDS }
 }

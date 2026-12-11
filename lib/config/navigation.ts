@@ -103,7 +103,7 @@ export const LITE_NAV: LiteNavItem[] = [
 
 /** The Lite tab to highlight: shop details and settings belong to माझं दुकान. */
 export function liteTabFor(pathname: string): string | null {
-  if (pathname === '/dashboard') return '/dashboard'
+  if (pathname === '/dashboard' || pathname === '/dashboard/setup' || pathname.startsWith('/dashboard/setup/')) return '/dashboard'
   if (pathname.startsWith('/dashboard/help')) return '/dashboard/help'
   if (['/dashboard/my-dukaan', '/dashboard/business', '/dashboard/settings'].some((href) => pathname === href || pathname.startsWith(`${href}/`)))
     return '/dashboard/my-dukaan'

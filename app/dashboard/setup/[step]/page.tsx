@@ -1,0 +1,292 @@
+import { ArrowLeft, CheckCircle2, Download, ExternalLink, Eye, Globe, Info, Link2, Printer } from 'lucide-react'
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import { notFound, redirect } from 'next/navigation'
+import { AskBox } from '@/components/setup/ask-box'
+import { CopyField } from '@/components/setup/copy-field'
+import { LinkForm } from '@/components/setup/link-form'
+import { GoogleSubmittedButton, LaterButton } from '@/components/setup/setup-buttons'
+import { statusLabel } from '@/components/setup/setup-journey'
+import { StepGuide } from '@/components/setup/step-guide'
+import { PublishWebsiteButton } from '@/components/setup/website-actions'
+import { WebsiteBuilder } from '@/components/setup/website-builder'
+import { buttonVariants } from '@/components/ui/button'
+import { StatusBadge } from '@/components/ui/status-badge'
+import { requireOnboardedBusiness } from '@/lib/auth/dal'
+import { allowedChannels, freeSlots } from '@/lib/billing/channels'
+import { stepFromSlug, type SetupStep } from '@/lib/config/setup'
+import { isWebsiteTemplate, siteAddress, siteUrlFor } from '@/lib/config/website'
+import { getBillingOverview } from '@/lib/data/billing'
+import { listSocialAccounts } from '@/lib/data/publishing'
+import { getSetupState, type SetupState } from '@/lib/data/setup'
+import { getTranslator, type MessageKey, type Translate } from '@/lib/i18n'
+import { SETUP_STEP_ICONS } from '@/lib/setup/guides'
+import { preparedFields, type PreparedFields } from '@/lib/setup/prepared'
+import { qrSvg } from '@/lib/setup/qr'
+import type { StepState } from '@/lib/setup/status'
+import { cn } from '@/lib/utils/cn'
+import { intlLocale } from '@/lib/utils/datetime'
+import { suggestSlugs } from '@/lib/website/slug'
+import { isAIConfigured } from '@/services/ai/provider'
+import { getConnector } from '@/services/publishing/registry'
+import { isMetaAppLive, isPublishingReady } from '@/services/publishing/env'
+
+export const metadata: Metadata = { title: 'Setup step' }
+
+const CONNECT_ERRORS = ['denied', 'state', 'no_accounts', 'failed', 'not_configured', 'rate_limited', 'plan_channel', 'plan_accounts', 'choose_one'] as const
+
+/** One box on a step page: a heading and what to do. */
+function Block({ title, children, className }: { title: string; children: React.ReactNode; className?: string }) {
+  return (
+    <section className={cn('flex flex-col gap-3 rounded-3xl border border-border bg-card p-4 shadow-card', className)}>
+      <h2 className="font-display text-lg font-bold">{title}</h2>
+      {children}
+    </section>
+  )
+}
+
+/** The prepared answers to copy (only what the owner saved; empty ones point back to the profile). */
+function CopyList({ fields, keys, t }: { fields: PreparedFields; keys: (keyof PreparedFields)[]; t: Translate }) {
+  const missing = keys.filter((key) => !fields[key])
+  return (
+    <Block title={t('setup.copy.title')}>
+      <p className="text-sm text-muted-foreground">{t('setup.copy.help')}</p>
+      <ul className="flex flex-col gap-2">
+        {keys
+          .filter((key) => fields[key])
+          .map((key) => (
+            <CopyField key={key} label={t(`setup.copy.${key}` as MessageKey)} value={fields[key]} />
+          ))}
+      </ul>
+      {missing.length > 0 && (
+        <p className="flex items-start gap-2 rounded-2xl bg-accent-soft p-3 text-sm">
+          <Info aria-hidden className="mt-0.5 size-4 shrink-0" />
+          <span>
+            {t('setup.copy.missing', { fields: missing.map((key) => t(`setup.copy.${key}` as MessageKey)).join(', ') })}{' '}
+            <Link href="/dashboard/my-dukaan" className="font-semibold text-primary underline underline-offset-4">
+              {t('setup.copy.fillIn')}
+            </Link>
+          </span>
+        </p>
+      )}
+    </Block>
+  )
+}
+
+function DoneNote({ text }: { text: string }) {
+  return (
+    <p role="status" className="flex items-start gap-2 rounded-2xl bg-success-soft p-3 text-base font-medium text-success">
+      <CheckCircle2 aria-hidden className="mt-0.5 size-5 shrink-0" />
+      {text}
+    </p>
+  )
+}
+
+async function WebsiteStep({ state, current, t }: { state: SetupState; current: StepState; t: Translate }) {
+  const site = state.website
+  const automatic = state.summary.path === 'AUTOMATIC'
+  const suggestions = suggestSlugs(state.business.business_name, state.business.village)
+  return (
+    <>
+      {current.status === 'DONE' && site && (
+        <DoneNote text={t('setup.website.live', { address: siteAddress(site.slug) })} />
+      )}
+      <Block title={t('setup.website.stepAddress')}>
+        <WebsiteBuilder
+          initialSlug={site?.slug ?? suggestions[0] ?? ''}
+          savedSlug={site?.slug ?? null}
+          initialTemplate={site && isWebsiteTemplate(site.template) ? site.template : 'classic'}
+          suggestions={suggestions}
+          slugLocked={site?.status === 'PUBLISHED'}
+        />
+      </Block>
+      {site && (
+        <Block title={t('setup.website.stepCheck')}>
+          <p className="text-base text-muted-foreground">{t(site.approved_at ? 'setup.website.approvedNote' : 'setup.website.checkHelp')}</p>
+          <Link href="/dashboard/setup/preview" className={cn(buttonVariants({ size: 'lg', variant: site.approved_at ? 'secondary' : 'primary' }), 'w-full rounded-2xl')}>
+            <Eye aria-hidden className="size-5" />
+            {t('setup.website.openPreview')}
+          </Link>
+        </Block>
+      )}
+      {site?.approved_at && site.status === 'DRAFT' && (
+        <Block title={t('setup.website.stepPublish')}>
+          {automatic ? (
+            <PublishWebsiteButton />
+          ) : (
+            <p className="flex items-start gap-2 rounded-2xl bg-accent-soft p-3 text-base">
+              <Info aria-hidden className="mt-0.5 size-5 shrink-0" />
+              <span>
+                {t('setup.website.manualNote')}{' '}
+                <span className="rounded-full bg-card px-2 py-0.5 text-xs font-semibold text-accent-ink">{t('common.comingSoon')}</span>
+              </span>
+            </p>
+          )}
+        </Block>
+      )}
+      {site?.status === 'PUBLISHED' && (
+        <a href={siteUrlFor(site.slug)} target="_blank" rel="noopener noreferrer" className={cn(buttonVariants({ size: 'lg', variant: 'secondary' }), 'w-full rounded-2xl')}>
+          <Globe aria-hidden className="size-5" />
+          {t('setup.website.open')}
+          <ExternalLink aria-hidden className="size-4" />
+        </a>
+      )}
+      {site?.status === 'CLOSED' && <p className="rounded-2xl bg-destructive-soft p-3 text-base font-medium text-destructive">{t('setup.website.closedNote')}</p>}
+    </>
+  )
+}
+
+function GoogleStep({ state, current, fields, t }: { state: SetupState; current: StepState; fields: PreparedFields; t: Translate }) {
+  const done = current.status === 'DONE'
+  const submitted = Boolean(state.setup?.google_submitted_at)
+  return (
+    <>
+      {done && <DoneNote text={t('setup.google.done')} />}
+      <CopyList fields={fields} keys={['name', 'category', 'address', 'phone', 'hours', 'description']} t={t} />
+      {!done && (
+        <Block title={t('setup.google.sentTitle')}>
+          <p className="text-base text-muted-foreground">{t(submitted ? 'setup.google.checkingNote' : 'setup.google.sentHelp')}</p>
+          <GoogleSubmittedButton submitted={submitted} />
+        </Block>
+      )}
+      <Block title={t('setup.google.linkTitle')}>
+        <LinkForm kind="google" initial={state.business.google_business_url ?? ''} label={t('setup.google.linkLabel')} hint={t('setup.google.linkHint')} saved="setup.link.saved" />
+      </Block>
+    </>
+  )
+}
+
+async function MetaStep({ channel, current, fields, t, notice }: { channel: 'FACEBOOK' | 'INSTAGRAM'; current: StepState; fields: PreparedFields; t: Translate; notice: { connected: number; error: (typeof CONNECT_ERRORS)[number] | undefined } }) {
+  const [accounts, billing] = await Promise.all([listSocialAccounts(), getBillingOverview()])
+  const plan = billing.currentPlan
+  const mine = accounts.filter((a) => a.channel === channel && a.status !== 'DISCONNECTED')
+  const connected = mine.filter((a) => a.status === 'CONNECTED')
+  const configured = isPublishingReady() && getConnector('meta').isConfigured()
+  const allowed = allowedChannels(plan).includes(channel)
+  const reconnect = current.status === 'NEEDS_ATTENTION'
+  const canConnect = allowed && configured && (reconnect || freeSlots(plan, accounts, channel) > 0)
+  const name = channel === 'FACEBOOK' ? 'facebook' : 'instagram'
+  return (
+    <>
+      {notice.connected > 0 && <DoneNote text={t('publishing.accounts.connected', { n: notice.connected })} />}
+      {notice.error && (
+        <p role="alert" className="rounded-2xl bg-destructive-soft p-3 text-sm font-medium text-destructive">
+          {t(`publishing.accounts.error.${notice.error}` as MessageKey)}
+        </p>
+      )}
+      {connected.length > 0 && <DoneNote text={t(`setup.${name}.done` as MessageKey, { name: connected.map((a) => a.external_account_name).filter(Boolean).join(', ') })} />}
+      <CopyList fields={fields} keys={channel === 'FACEBOOK' ? ['name', 'category', 'facebookBio', 'phone', 'address', 'hours'] : ['name', 'instagramBio', 'phone']} t={t} />
+      {current.status !== 'DONE' && (
+        <Block title={t(`setup.${name}.connectTitle` as MessageKey)}>
+          <p className="text-base text-muted-foreground">{t(`setup.${name}.connectHelp` as MessageKey)}</p>
+          {!isMetaAppLive() && (
+            <p className="flex items-start gap-2 rounded-2xl bg-accent-soft p-3 text-sm">
+              <Info aria-hidden className="mt-0.5 size-4 shrink-0" />
+              {t('setup.meta.reviewNote')}
+            </p>
+          )}
+          {canConnect ? (
+            <a href={`/api/social/meta/connect?only=${channel}&back=setup`} className={cn(buttonVariants({ size: 'xl' }), 'w-full rounded-2xl')}>
+              <Link2 aria-hidden className="size-5" />
+              {t(reconnect ? 'publishing.accounts.reconnect' : (`setup.${name}.connect` as MessageKey))}
+            </a>
+          ) : (
+            <p className="rounded-2xl bg-muted p-3 text-sm text-muted-foreground">
+              {t(!configured ? 'publishing.accounts.notSetUp' : !allowed ? 'setup.meta.planNo' : 'publishing.accounts.planLimit', { plan: plan.name, n: plan.max_connected_accounts ?? 0 })}
+            </p>
+          )}
+          <p className="text-xs text-muted-foreground">{t('setup.meta.safety')}</p>
+        </Block>
+      )}
+    </>
+  )
+}
+
+function ReviewQrStep({ state, current, t }: { state: SetupState; current: StepState; t: Translate }) {
+  const link = current.status === 'DONE' ? state.setup?.google_review_url : null
+  return (
+    <>
+      <Block title={t('setup.qr.linkTitle')}>
+        <LinkForm kind="review" initial={state.setup?.google_review_url ?? ''} label={t('setup.qr.linkLabel')} hint={t('setup.qr.linkHint')} saved="setup.qr.saved" />
+      </Block>
+      {link && (
+        <Block title={t('setup.qr.readyTitle')}>
+          <div className="mx-auto w-full max-w-64 rounded-2xl border border-border bg-white p-2">
+            {/* Made on the server from the owner's own saved Google link; contains only squares. */}
+            <div role="img" aria-label={t('setup.qr.alt')} className="[&>svg]:h-auto [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: qrSvg(link, 256) }} />
+          </div>
+          <p className="text-center text-sm text-muted-foreground">{t('setup.qr.readyHelp')}</p>
+          <div className="grid grid-cols-2 gap-2">
+            <a href="/api/setup/review-qr?format=png" download className={cn(buttonVariants({ size: 'lg' }), 'w-full rounded-2xl px-3 whitespace-nowrap')}>
+              <Download aria-hidden className="size-5" />
+              {t('setup.qr.download')}
+            </a>
+            <Link href="/dashboard/setup/qr-print" className={cn(buttonVariants({ size: 'lg', variant: 'secondary' }), 'w-full rounded-2xl px-3 whitespace-nowrap')}>
+              <Printer aria-hidden className="size-5" />
+              {t('setup.qr.print')}
+            </Link>
+          </div>
+        </Block>
+      )}
+    </>
+  )
+}
+
+/**
+ * One setup step (Phase 10, Stage D; master prompt 7D, 9–11): its meaning and true status, what DukaanSathi prepared
+ * or does, the written guide, "मला समजलं नाही, विचारा" and "नंतर करतो". Open in Lite and Pro.
+ */
+export default async function SetupStepPage({ params, searchParams }: PageProps<'/dashboard/setup/[step]'>) {
+  const [{ step: slug }, query] = await Promise.all([params, searchParams])
+  const step: SetupStep | null = stepFromSlug(slug)
+  if (!step) notFound()
+  const [{ business, profile }, state] = await Promise.all([requireOnboardedBusiness(), getSetupState()])
+  if (!state) notFound()
+  // The path is chosen first (one honest choice screen).
+  if (!state.summary.path) redirect('/dashboard/setup')
+  const t = getTranslator(profile?.preferred_language)
+  const locale = intlLocale(profile?.preferred_language)
+  const current = state.summary.steps.find((s) => s.step === step)!
+  const fields = preparedFields(business, t, locale)
+  const Icon = SETUP_STEP_ICONS[step]
+  const notice = { connected: Number(query.connected) || 0, error: CONNECT_ERRORS.find((e) => e === query.error) }
+  const later = current.status === 'LATER'
+
+  return (
+    <div className="flex flex-col gap-4">
+      <Link href="/dashboard/setup" className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-semibold text-primary hover:underline">
+        <ArrowLeft aria-hidden className="size-4" />
+        {t('setup.allSteps')}
+      </Link>
+
+      <header className="flex items-start gap-3">
+        <span aria-hidden className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-primary-soft text-primary">
+          <Icon className="size-7" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h1 className="font-display text-2xl leading-snug font-bold">{t(`setup.step.${step}.title` as MessageKey)}</h1>
+          <p className="mt-0.5 text-base text-muted-foreground">{t(`setup.step.${step}.body` as MessageKey)}</p>
+          <p className="mt-0.5 text-sm text-muted-foreground">{t(`setup.step.${step}.why` as MessageKey)}</p>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <StatusBadge status={current.status} label={statusLabel(current, t)} />
+            {!current.required && <span className="text-sm text-muted-foreground">{t('setup.optional')}</span>}
+          </div>
+        </div>
+      </header>
+
+      {step === 'WEBSITE' && <WebsiteStep state={state} current={current} t={t} />}
+      {step === 'GOOGLE_PROFILE' && <GoogleStep state={state} current={current} fields={fields} t={t} />}
+      {(step === 'FACEBOOK' || step === 'INSTAGRAM') && <MetaStep channel={step} current={current} fields={fields} t={t} notice={notice} />}
+      {step === 'REVIEW_QR' && <ReviewQrStep state={state} current={current} t={t} />}
+
+      <StepGuide step={step} t={t} locale={locale} />
+      <AskBox topic={step} available={isAIConfigured()} />
+
+      {current.status !== 'DONE' && (
+        <div className="flex justify-center">
+          <LaterButton step={step} later={later} />
+        </div>
+      )}
+    </div>
+  )
+}

@@ -3,6 +3,7 @@ import { cache } from 'react'
 import { getProfile, requireUser } from '@/lib/auth/dal'
 import { entitlingSubscription } from '@/lib/billing/state'
 import { FREE_PLAN_SLUG } from '@/lib/config/billing'
+import { getSetupState } from '@/lib/data/setup'
 import { isAppMode, type AppMode } from '@/lib/config/modes'
 import { log } from '@/lib/observability/log'
 import { createClient } from '@/lib/supabase/server'
@@ -12,7 +13,11 @@ export interface ModeState {
   liteEnabled: boolean
   mode: AppMode
   switchAvailable: boolean
-  /** Always false until Stage D builds the setup steps (decision 15 needs real Done statuses). */
+  /**
+   * The owner's rule (decision 15), computed from real state, AND the owner has seen "सगळं तयार!" — so the move
+   * to Pro happens from the celebration screen, never behind their back (master prompt 6). Not computed (false)
+   * when the switch is already offered for another reason.
+   */
   setupComplete: boolean
 }
 
@@ -36,6 +41,16 @@ async function hasPaidPlan(userId: string): Promise<boolean> {
   return Boolean(current && current.billing_plans?.slug !== FREE_PLAN_SLUG)
 }
 
+/** Setup complete and celebrated. An unreadable setup counts as not finished (the owner stays where they are). */
+async function setupFinished(): Promise<boolean> {
+  try {
+    const state = await getSetupState()
+    return Boolean(state?.summary.complete && state.summary.celebrated)
+  } catch {
+    return false
+  }
+}
+
 /** The signed-in owner's mode, computed on the server for this request. */
 export const getModeState = cache(async (): Promise<ModeState> => {
   const liteEnabled = liteModeEnabled()
@@ -45,7 +60,8 @@ export const getModeState = cache(async (): Promise<ModeState> => {
   const profile = await getProfile()
   const switchGranted = Boolean(profile?.pro_switch_granted_at)
   const paidPlan = switchGranted ? false : await hasPaidPlan(user.id)
-  const setupComplete = false
+  // Only needed when nothing else offers the switch (saves the setup reads on every page for those owners).
+  const setupComplete = switchGranted || paidPlan ? false : await setupFinished()
   const preferred = isAppMode(profile?.preferred_mode) ? profile.preferred_mode : null
   return { liteEnabled, setupComplete, ...resolveMode({ liteEnabled, switchGranted, paidPlan, setupComplete, preferred }) }
 })

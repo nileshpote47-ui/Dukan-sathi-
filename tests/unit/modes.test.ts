@@ -32,6 +32,9 @@ describe('Lite tabs', () => {
   it('highlights the right tab', () => {
     expect(liteTabFor('/dashboard')).toBe('/dashboard')
     expect(liteTabFor('/dashboard/help')).toBe('/dashboard/help')
+    expect(liteTabFor('/dashboard/setup')).toBe('/dashboard')
+    expect(liteTabFor('/dashboard/setup/review-qr')).toBe('/dashboard')
+    expect(liteTabFor('/dashboard/setupx')).toBeNull()
     expect(liteTabFor('/dashboard/my-dukaan')).toBe('/dashboard/my-dukaan')
     expect(liteTabFor('/dashboard/business/edit')).toBe('/dashboard/my-dukaan')
     expect(liteTabFor('/dashboard/settings')).toBe('/dashboard/my-dukaan')

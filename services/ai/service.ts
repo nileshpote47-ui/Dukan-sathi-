@@ -6,6 +6,8 @@ import {
   type AIGenerationResult,
   type DescriptionRequest,
   type DescriptionResponse,
+  type SetupQuestionRequest,
+  type SetupQuestionResponse,
   type VideoPartsRequest,
   type VideoPartsResponse,
 } from './types'
@@ -102,6 +104,40 @@ export async function polishBusinessDescription(request: DescriptionRequest): Pr
       provider: provider.id,
       model: provider.model,
       type: 'DESCRIPTION',
+      code: aiError.code,
+      reason: aiError.message,
+      detail: aiError.cause instanceof Error ? aiError.cause.message.slice(0, 300) : undefined,
+      ms: Date.now() - started,
+    })
+    throw aiError
+  }
+}
+
+const MAX_SETUP_QUESTION_REQUEST_CHARS = 6_000
+
+/**
+ * "मला समजलं नाही, विचारा" (Phase 10, Stage D; owner's request 2026-12-08): a short, simple answer about one setup step.
+ * Only from setup screens, on an explicit tap, after the per-shop question limit (setup_question_begin). One call, no
+ * automatic retries; logs only metadata (never the question or the answer).
+ */
+export async function answerSetupQuestion(
+  request: SetupQuestionRequest,
+): Promise<SetupQuestionResponse & { provider: string; model: string }> {
+  if (!request.question.trim() || JSON.stringify(request).length > MAX_SETUP_QUESTION_REQUEST_CHARS) {
+    throw new AIError('invalid_request', 'Setup question is empty or too large')
+  }
+  const provider = getAIProvider()
+  const started = Date.now()
+  try {
+    const result = await provider.answerSetupQuestion(request)
+    log.info('[ai] ok', { provider: provider.id, model: provider.model, type: 'SETUP_ANSWER', ms: Date.now() - started })
+    return { ...result, provider: provider.id, model: provider.model }
+  } catch (error) {
+    const aiError = error instanceof AIError ? error : new AIError('unknown', 'Unexpected AI error', { cause: error })
+    log.error('[ai] failed', {
+      provider: provider.id,
+      model: provider.model,
+      type: 'SETUP_ANSWER',
       code: aiError.code,
       reason: aiError.message,
       detail: aiError.cause instanceof Error ? aiError.cause.message.slice(0, 300) : undefined,

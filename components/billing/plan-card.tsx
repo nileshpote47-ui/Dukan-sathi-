@@ -47,6 +47,7 @@ export function PlanCard({ plan, t, current, action, fold }: { plan: Plan; t: Tr
       }),
     },
     ...(plan.max_connected_accounts != null ? [{ id: 'accounts', text: t('billing.connectedAccounts', { n: plan.max_connected_accounts }) }] : []),
+    ...(plan.max_accounts_per_channel != null ? [{ id: 'perChannel', text: t('billing.accountsPerChannel', { n: plan.max_accounts_per_channel }) }] : []),
     { id: 'perPost', text: t('billing.accountsPerPost', { n: plan.max_accounts_per_post }) },
     ...(plan.autopilot_posts_per_week > 0 ? [{ id: 'autopilot', text: t('billing.autopilot', { n: plan.autopilot_posts_per_week }), strong: true }] : []),
   ]

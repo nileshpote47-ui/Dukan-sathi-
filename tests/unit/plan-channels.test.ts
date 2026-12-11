@@ -2,13 +2,15 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { isBusinessProfileApproved } from '@/services/publishing/env'
-import { acceptNewAccounts, allowedChannels, freeSlots, planAllowsChannel, usableAccountIds } from '@/lib/billing/channels'
+import { acceptNewAccounts, allowedChannels, freeSlots, limitsPerChannel, planAllowsChannel, usableAccountIds } from '@/lib/billing/channels'
 import { CHANNELS, type Channel } from '@/lib/config/publishing'
 import { en } from '@/lib/i18n/messages/en'
 import { hi } from '@/lib/i18n/messages/hi'
 import { mr } from '@/lib/i18n/messages/mr'
 
-const free = { allowed_channels: ['FACEBOOK', 'INSTAGRAM'], max_connected_accounts: 1 }
+const free = { allowed_channels: ['FACEBOOK', 'INSTAGRAM'], max_connected_accounts: 2, max_accounts_per_channel: 1 }
+/** Free before Phase 10 Stage D: one account in total. Still supported as plan data. */
+const oneAccount = { allowed_channels: ['FACEBOOK', 'INSTAGRAM'], max_connected_accounts: 1 }
 const starter = { allowed_channels: ['FACEBOOK', 'INSTAGRAM', 'GOOGLE_BUSINESS_PROFILE'], max_connected_accounts: null }
 const growth = { allowed_channels: [...CHANNELS], max_connected_accounts: null }
 
@@ -33,18 +35,34 @@ describe('plan channels', () => {
     expect(allowedChannels({ allowed_channels: null, max_connected_accounts: null })).toEqual([...CHANNELS])
   })
 
-  it('Free connects ONE account: only the channel the owner picked, and nothing once the slot is used', () => {
-    const metaLogin = [incoming('FACEBOOK', 'page_1'), incoming('INSTAGRAM', 'ig_1')]
+  it('Free connects one Facebook Page AND one Instagram account (one per channel)', () => {
+    const metaLogin = [incoming('FACEBOOK', 'page_1'), incoming('FACEBOOK', 'page_2'), incoming('INSTAGRAM', 'ig_1'), incoming('INSTAGRAM', 'ig_2')]
     expect(acceptNewAccounts(free, metaLogin, [], 'INSTAGRAM')).toEqual([incoming('INSTAGRAM', 'ig_1')])
     expect(acceptNewAccounts(free, metaLogin, [], 'FACEBOOK')).toEqual([incoming('FACEBOOK', 'page_1')])
-    // Without a choice only one is taken.
-    expect(acceptNewAccounts(free, metaLogin, [])).toHaveLength(1)
-    // Slot used by another account → nothing new; reconnecting the same account is always fine.
-    expect(acceptNewAccounts(free, metaLogin, [existing('FACEBOOK', 'page_1')], 'INSTAGRAM')).toEqual([])
+    // Without a choice: the first of each channel.
+    expect(acceptNewAccounts(free, metaLogin, [])).toEqual([incoming('FACEBOOK', 'page_1'), incoming('INSTAGRAM', 'ig_1')])
+    // The Page is connected → Instagram still fits; a second Page does not.
+    expect(acceptNewAccounts(free, metaLogin, [existing('FACEBOOK', 'page_1')], 'INSTAGRAM')).toEqual([incoming('INSTAGRAM', 'ig_1')])
+    expect(acceptNewAccounts(free, [incoming('FACEBOOK', 'page_2')], [existing('FACEBOOK', 'page_1')], 'FACEBOOK')).toEqual([])
+    // Reconnecting the same account is always fine; a disconnected account frees its channel.
     expect(acceptNewAccounts(free, metaLogin, [existing('FACEBOOK', 'page_1', 'EXPIRED')], 'FACEBOOK')).toEqual([incoming('FACEBOOK', 'page_1')])
-    // A disconnected account frees the slot.
-    expect(acceptNewAccounts(free, metaLogin, [existing('FACEBOOK', 'page_1', 'DISCONNECTED')], 'INSTAGRAM')).toEqual([incoming('INSTAGRAM', 'ig_1')])
+    expect(acceptNewAccounts(free, [incoming('FACEBOOK', 'page_2')], [existing('FACEBOOK', 'page_1', 'DISCONNECTED')], 'FACEBOOK')).toEqual([incoming('FACEBOOK', 'page_2')])
     expect(acceptNewAccounts(free, [incoming('WHATSAPP', 'wa_1')], [])).toEqual([])
+    // Slots: per channel and in total.
+    expect(freeSlots(free, [])).toBe(2)
+    expect(freeSlots(free, [existing('FACEBOOK', 'p')], 'FACEBOOK')).toBe(0)
+    expect(freeSlots(free, [existing('FACEBOOK', 'p')], 'INSTAGRAM')).toBe(1)
+    expect(freeSlots(free, [existing('FACEBOOK', 'p'), existing('INSTAGRAM', 'i')])).toBe(0)
+    expect(limitsPerChannel(free)).toBe(true)
+  })
+
+  it('a plan with ONE account in total still takes only the chosen channel', () => {
+    const metaLogin = [incoming('FACEBOOK', 'page_1'), incoming('INSTAGRAM', 'ig_1')]
+    expect(acceptNewAccounts(oneAccount, metaLogin, [], 'INSTAGRAM')).toEqual([incoming('INSTAGRAM', 'ig_1')])
+    expect(acceptNewAccounts(oneAccount, metaLogin, [])).toHaveLength(1)
+    expect(acceptNewAccounts(oneAccount, metaLogin, [existing('FACEBOOK', 'page_1')], 'INSTAGRAM')).toEqual([])
+    expect(freeSlots(oneAccount, [existing('FACEBOOK', 'p')])).toBe(0)
+    expect(freeSlots(oneAccount, [], 'INSTAGRAM')).toBe(1)
   })
 
   it('Starter connects several Facebook, Instagram and Google accounts, but no WhatsApp or YouTube', () => {
@@ -52,18 +70,18 @@ describe('plan channels', () => {
     expect(acceptNewAccounts(starter, login, [existing('GOOGLE_BUSINESS_PROFILE', 'g')])).toEqual(login)
     expect(acceptNewAccounts(starter, [incoming('YOUTUBE', 'y')], [])).toEqual([])
     expect(freeSlots(starter, [existing('FACEBOOK', 'p')])).toBe(Infinity)
-    expect(freeSlots(free, [existing('FACEBOOK', 'p')])).toBe(0)
-    expect(freeSlots(free, [])).toBe(1)
   })
 
-  it('after moving down to Free only the first connected account in an allowed channel can be used', () => {
+  it('after moving down to Free only the first connected account of each allowed channel can be used', () => {
     const accounts = [
       existing('INSTAGRAM', 'i', 'CONNECTED', '2026-11-21T00:00:00Z'),
       existing('FACEBOOK', 'p', 'CONNECTED', '2026-11-20T00:00:00Z'),
+      existing('FACEBOOK', 'p2', 'CONNECTED', '2026-11-22T00:00:00Z'),
       existing('WHATSAPP', 'w', 'CONNECTED', '2026-11-19T00:00:00Z'),
     ]
-    expect([...usableAccountIds(free, accounts)]).toEqual(['FACEBOOK-p'])
-    expect(usableAccountIds(growth, accounts).size).toBe(3)
+    expect([...usableAccountIds(free, accounts)]).toEqual(['FACEBOOK-p', 'INSTAGRAM-i'])
+    expect([...usableAccountIds(oneAccount, accounts)]).toEqual(['FACEBOOK-p'])
+    expect(usableAccountIds(growth, accounts).size).toBe(4)
     expect(usableAccountIds(starter, accounts).has('WHATSAPP-w')).toBe(false)
   })
 })
@@ -77,7 +95,7 @@ describe('plan channel data and texts', () => {
   })
 
   it('messages exist in English, Marathi and Hindi', () => {
-    const keys = Object.keys(en).filter((k) => !k.startsWith('admin.') && /planChannel|planAccounts|plan_channel|plan_accounts|choose_one|planOnly|planLimit|chooseOne|notInPlan|billing\.channels|connectedAccounts/.test(k))
+    const keys = Object.keys(en).filter((k) => !k.startsWith('admin.') && /planChannel|planAccounts|plan_channel|plan_accounts|choose_one|planOnly|planLimit|onePerChannel|notInPlan|billing\.channels|connectedAccounts|accountsPerChannel/.test(k))
     expect(keys.length).toBeGreaterThanOrEqual(10)
     for (const dict of [mr, hi] as Record<string, string>[]) for (const key of keys) expect(dict[key], key).toBeTruthy()
   })

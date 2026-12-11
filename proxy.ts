@@ -1,8 +1,19 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { updateSession } from '@/lib/supabase/proxy'
 import { canonicalRedirect } from '@/lib/utils/canonical-host'
+import { shopSitePath, shopSlugFromHost } from '@/lib/website/host'
 
 export async function proxy(request: NextRequest) {
+  // A shop's website (<slug>.dukaansathi.co.in, Phase 10 Stage D): every path shows that shop's public page.
+  // No session work here: shop addresses never carry the app's sign-in cookies.
+  const shop = shopSlugFromHost(request.headers.get('host'))
+  if (shop) {
+    const url = request.nextUrl.clone()
+    url.pathname = shopSitePath(shop)
+    url.search = ''
+    return NextResponse.rewrite(url)
+  }
+
   // Old Vercel address → the app's own domain (pages only; API routes stay reachable).
   const target = canonicalRedirect({ url: request.nextUrl, method: request.method, siteUrl: process.env.NEXT_PUBLIC_SITE_URL, vercelEnv: process.env.VERCEL_ENV })
   if (target) return NextResponse.redirect(target, 308)

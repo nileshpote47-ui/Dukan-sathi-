@@ -2,6 +2,7 @@ import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
 import { getBusiness, getCurrentUser } from '@/lib/auth/dal'
 import { isConnectorId } from '@/lib/config/publishing'
+import { setupReturnPath } from '@/lib/config/setup'
 import { acceptNewAccounts } from '@/lib/billing/channels'
 import { getBillingOverview } from '@/lib/data/billing'
 import { listSocialAccounts } from '@/lib/data/publishing'
@@ -14,14 +15,17 @@ import { log } from '@/lib/observability/log'
 /*
  * GET /api/social/<connector>/callback — the platform redirects here after the owner approved
  * (or refused). The code is exchanged on the server; tokens are encrypted and stored; the owner
- * returns to the accounts page with a short result code (never provider details).
+ * returns to the accounts page (or the setup journey step it came from) with a short result code (never
+ * provider details).
  */
 
 export async function GET(request: Request, ctx: RouteContext<'/api/social/[connector]/callback'>) {
   const { connector } = await ctx.params
   const params = new URL(request.url).searchParams
+  // Set once the signed state cookie is read; until then the owner goes back to the accounts page.
+  let page = '/dashboard/accounts'
   const done = (query: string) => {
-    const response = NextResponse.redirect(`${siteUrl()}/dashboard/accounts?${query}`)
+    const response = NextResponse.redirect(`${siteUrl()}${page}?${query}`)
     response.cookies.set(OAUTH_COOKIE, '', { path: '/api/social', maxAge: 0 })
     return response
   }
@@ -35,6 +39,7 @@ export async function GET(request: Request, ctx: RouteContext<'/api/social/[conn
   const cookieStore = await cookies()
   const oauth = readOAuthState(cookieStore.get(OAUTH_COOKIE)?.value, { connector, state: params.get('state'), userId: user.id })
   if (!oauth) return done('error=state')
+  if (oauth.back === 'setup') page = setupReturnPath(oauth.only ?? null)
   // The owner pressed "Cancel" / refused permissions on the platform.
   if (params.get('error') || !params.get('code')) return done('error=denied')
 

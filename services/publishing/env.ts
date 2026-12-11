@@ -29,6 +29,14 @@ export function isBusinessProfileApproved(): boolean {
   return isMockPublishing() || env('GBP_API_ACCESS') === 'approved'
 }
 
+/**
+ * The Meta app is Live (after Business Verification and App Review; owner's decision 17). Until META_APP_LIVE=on,
+ * only the app's testers can connect, so the setup steps say so honestly. Connecting itself is not blocked.
+ */
+export function isMetaAppLive(): boolean {
+  return isMockPublishing() || env('META_APP_LIVE') === 'on'
+}
+
 /** Publishing can run at all: server secret + encryption key present. */
 export function isPublishingReady(): boolean {
   return Boolean(serverSecret() && env('SOCIAL_TOKEN_ENCRYPTION_KEY'))

@@ -214,3 +214,19 @@ dialog::backdrop {
     opacity: 1;
   }
 }
+
+/* Printing the Review QR card: only the card is printed (no menus or tabs). */
+@media print {
+  body:has(.print-only) * {
+    visibility: hidden;
+  }
+  body:has(.print-only) .print-only,
+  body:has(.print-only) .print-only * {
+    visibility: visible;
+  }
+  body:has(.print-only) .print-only {
+    position: absolute;
+    inset: 0 0 auto 0;
+    margin: 2rem auto;
+  }
+}

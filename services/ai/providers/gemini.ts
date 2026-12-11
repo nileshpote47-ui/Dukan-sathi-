@@ -1,7 +1,16 @@
 import { ApiError, FinishReason, GoogleGenAI, ThinkingLevel } from '@google/genai'
 import { AI_TIMEOUT_MS } from '@/lib/config/ai'
-import { descriptionJsonSchema, normalizeAIOutput, normalizeDescription, normalizeVideoParts, outputJsonSchema, videoPartsJsonSchema } from '../output'
-import { buildDescriptionPrompt, buildPrompt, buildVideoPartsPrompt, type BuiltPrompt } from '../prompts'
+import {
+  descriptionJsonSchema,
+  normalizeAIOutput,
+  normalizeDescription,
+  normalizeSetupAnswer,
+  normalizeVideoParts,
+  outputJsonSchema,
+  setupAnswerJsonSchema,
+  videoPartsJsonSchema,
+} from '../output'
+import { buildDescriptionPrompt, buildPrompt, buildSetupAnswerPrompt, buildVideoPartsPrompt, type BuiltPrompt } from '../prompts'
 import {
   AIError,
   type AIContentRequest,
@@ -9,6 +18,8 @@ import {
   type AIProvider,
   type DescriptionRequest,
   type DescriptionResponse,
+  type SetupQuestionRequest,
+  type SetupQuestionResponse,
   type VideoPartsRequest,
   type VideoPartsResponse,
 } from '../types'
@@ -77,6 +88,12 @@ export class GeminiProvider implements AIProvider {
     // A tidy-up, not new writing: low temperature keeps it close to the owner's words.
     const text = await this.json(buildDescriptionPrompt(request), descriptionJsonSchema(), { temperature: 0.3, maxOutputTokens: 512 })
     return normalizeDescription(text)
+  }
+
+  async answerSetupQuestion(request: SetupQuestionRequest): Promise<SetupQuestionResponse> {
+    // A short, careful explanation: low temperature, a small answer.
+    const text = await this.json(buildSetupAnswerPrompt(request), setupAnswerJsonSchema(), { temperature: 0.3, maxOutputTokens: 768 })
+    return normalizeSetupAnswer(text)
   }
 
   /** One structured-JSON call; returns the reply text or throws AIError. */

@@ -11,7 +11,7 @@ import { requireOnboardedBusiness } from '@/lib/auth/dal'
 import { CONNECTOR_CHANNELS, CONNECTOR_SCOPES, CONNECTORS, META_GRAPH_VERSION, type ConnectorId } from '@/lib/config/publishing'
 import { listSocialAccounts, listWhatsAppContacts } from '@/lib/data/publishing'
 import { getBillingOverview } from '@/lib/data/billing'
-import { allowedChannels, freeSlots, usableAccountIds } from '@/lib/billing/channels'
+import { allowedChannels, freeSlots, limitsPerChannel, usableAccountIds } from '@/lib/billing/channels'
 import { getTranslator, type MessageKey } from '@/lib/i18n'
 import { formatDate, intlLocale } from '@/lib/utils/datetime'
 import { env, isMockPublishing, isPublishingReady } from '@/services/publishing/env'
@@ -71,7 +71,10 @@ export default async function AccountsPage({ searchParams }: PageProps<'/dashboa
           const list = accounts.filter((a) => (CONNECTOR_CHANNELS[connector] as readonly string[]).includes(a.channel))
           const needsReconnect = list.some((a) => a.status !== 'CONNECTED')
           const allowedHere = planChannels.filter((c) => (CONNECTOR_CHANNELS[connector] as readonly string[]).includes(c))
-          const chooseOne = plan.max_connected_accounts === 1 && allowedHere.length > 1
+          // One account in total, or one per channel (Free: a Page AND an Instagram account): connect one channel at a time.
+          const perChannel = limitsPerChannel(plan)
+          const chooseOne = (plan.max_connected_accounts === 1 || perChannel) && allowedHere.length > 1
+          const openChannels = allowedHere.filter((c) => freeSlots(plan, accounts, c) > 0)
           return (
             <Card key={connector} className="flex flex-col gap-4" aria-label={t(`publishing.accounts.${connector}` as MessageKey)}>
               <div>
@@ -122,11 +125,11 @@ export default async function AccountsPage({ searchParams }: PageProps<'/dashboa
                     {t('publishing.form.seePlans')}
                   </Link>
                 </p>
-              ) : chooseOne && !list.length ? (
+              ) : chooseOne && !needsReconnect && openChannels.length ? (
                 <div className="flex flex-col gap-2">
-                  <p className="text-sm">{t('publishing.accounts.chooseOne', { plan: plan.name })}</p>
+                  <p className="text-sm">{t(perChannel ? 'publishing.accounts.onePerChannel' : 'publishing.accounts.chooseOne', { plan: plan.name })}</p>
                   <div className="grid grid-cols-2 gap-2">
-                    {allowedHere.map((channel) => (
+                    {openChannels.map((channel) => (
                       <a key={channel} href={`/api/social/${connector}/connect?only=${channel}`} className={buttonVariants({})}>
                         {t(`publishing.channel.${channel}` as MessageKey)}
                       </a>

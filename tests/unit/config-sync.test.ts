@@ -10,6 +10,8 @@ import { WEEKDAYS } from '@/lib/config/opening-hours'
 import { CONTACT_METHODS, PROMOTIONAL_STYLES, TONES } from '@/lib/config/marketing'
 import { BUCKET_MAX_BYTES, MEDIA_ASSET_TYPES, MEDIA_MIME_TYPES, MEDIA_SOURCE_TYPES, MEDIA_STATUSES, MEDIA_BUCKET, MEDIA_MAX_BYTES, VIDEO_MAX_BYTES, VIDEO_MIME_TYPE } from '@/lib/config/media'
 import { POSTER_LAYOUTS } from '@/lib/config/poster-templates'
+import { SETUP_PATHS, SETUP_QUESTION_TOPICS, SETUP_STEPS } from '@/lib/config/setup'
+import { RESERVED_SITE_SLUGS, WEBSITE_BUCKET, WEBSITE_STATUSES, WEBSITE_TEMPLATES } from '@/lib/config/website'
 import {
   BILLING_PROVIDERS,
   SUBSCRIPTION_PROVIDERS,
@@ -179,6 +181,19 @@ describe('config matches the database', () => {
     expect(migration).toContain(`>= ${OFFERINGS_MAX} then`)
     const days = /foreach v_day in array array\[([^\]]*)\]/.exec(migration)
     expect([...days![1].matchAll(/'([^']+)'/g)].map((m) => m[1])).toEqual([...WEEKDAYS])
+  })
+
+  it('setup journey and website lists (Phase 10, Stage D)', () => {
+    const migration = read(migrationFiles.filter((f) => f.endsWith('_setup_journey.sql')))
+    expect(checkValues('setup_path', 'setup_journey')).toEqual([...SETUP_PATHS])
+    expect(checkValues('step', 'setup_journey')).toEqual([...SETUP_QUESTION_TOPICS])
+    expect(checkValues('template', 'setup_journey')).toEqual([...WEBSITE_TEMPLATES])
+    expect(checkValues('status', 'setup_journey')).toEqual([...WEBSITE_STATUSES])
+    const later = /later_steps <@ array\[([^\]]*)\]/.exec(migration)
+    expect([...later![1].matchAll(/'([^']+)'/g)].map((m) => m[1])).toEqual([...SETUP_STEPS])
+    const reserved = /select p_slug = any \(array\[([^\]]*)\]/.exec(migration)
+    expect([...reserved![1].matchAll(/'([^']+)'/g)].map((m) => m[1])).toEqual([...RESERVED_SITE_SLUGS])
+    expect(migration).toContain(`'${WEBSITE_BUCKET}'`)
   })
 
   it('every category has an English label', () => {

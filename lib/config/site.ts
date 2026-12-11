@@ -59,6 +59,8 @@ export const PUBLIC_ROUTES = [
   '/contact',
   '/refund-policy',
   '/shipping-policy',
+  // Shop websites (Phase 10, Stage D): only the owner-approved snapshot of a published site.
+  '/site',
   // Health check for uptime monitoring (no user data).
   '/api/health',
   // Search engine files.

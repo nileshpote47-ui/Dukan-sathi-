@@ -1,8 +1,9 @@
 import 'server-only'
-import { ArrowRight, CalendarHeart, CheckCircle2, Globe, ImageOff, ShoppingBag, Store, Tag, type LucideIcon } from 'lucide-react'
+import { ArrowRight, CalendarHeart, CheckCircle2, ChevronRight, Globe, ImageOff, PartyPopper, ShoppingBag, Store, Tag, type LucideIcon } from 'lucide-react'
 import Link from 'next/link'
 import { IdeaActions } from '@/components/home/idea-actions'
 import { SharePostActions } from '@/components/lite/share-post-actions'
+import { SetupCount, SetupNext } from '@/components/setup/setup-journey'
 import { buttonVariants } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { exampleGroupFor } from '@/lib/config/category-examples'
@@ -10,6 +11,7 @@ import { DEFAULT_LANGUAGE, isLanguageCode, type LanguageCode } from '@/lib/confi
 import { getBillingOverview } from '@/lib/data/billing'
 import { getTodaysReadyPost, type ReadyPostKind } from '@/lib/data/home'
 import { countOfferings } from '@/lib/data/offerings'
+import { getSetupState } from '@/lib/data/setup'
 import { getTranslator, type MessageKey } from '@/lib/i18n'
 import { presentIdeas } from '@/lib/ideas/present'
 import { ideasForToday } from '@/lib/ideas/today'
@@ -23,12 +25,13 @@ import type { Tables } from '@/types/database'
 const KIND_ICONS: Record<ReadyPostKind, LucideIcon> = { festival: CalendarHeart, offer: Tag, product: ShoppingBag }
 
 /**
- * Lite home, "माझा सेटअप" (Phase 10, Stage C; master prompt 6–7): a greeting, ONE next step under
- * "आता हे करूया", and the simple "आजची पोस्ट" (copy or send on WhatsApp). Every number is real.
+ * Lite home, "माझा सेटअप" (Phase 10, Stages C–D; master prompt 6–7): a greeting, ONE next step under
+ * "आता हे करूया" (the profile, then the setup journey's next step with its true status), and the simple
+ * "आजची पोस्ट" (copy or send on WhatsApp). Every number is real.
  */
 export async function LiteHome({ business, profile }: { business: Tables<'businesses'>; profile: Tables<'profiles'> | null }) {
   const now = new Date()
-  const [offeringsCount, ready, billing] = await Promise.all([countOfferings(), getTodaysReadyPost(now), getBillingOverview()])
+  const [offeringsCount, ready, billing, setup] = await Promise.all([countOfferings(), getTodaysReadyPost(now), getBillingOverview(), getSetupState()])
   const t = getTranslator(profile?.preferred_language)
   const locale = intlLocale(profile?.preferred_language)
   const progress = profileProgress({ business, offeringsCount })
@@ -54,7 +57,7 @@ export async function LiteHome({ business, profile }: { business: Tables<'busine
         <h2 id="next-title" className="bg-brand px-4 py-3 font-display text-lg font-bold text-brand-foreground">
           {t('liteHome.next.title')}
         </h2>
-        {progress.next ? (
+        {!progress.requiredDone && progress.next ? (
           <div className="flex flex-col gap-4 p-4">
             <div className="flex items-start gap-3">
               <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary-soft text-primary">
@@ -72,23 +75,60 @@ export async function LiteHome({ business, profile }: { business: Tables<'busine
             </Link>
           </div>
         ) : (
-          <div className="flex flex-col gap-3 p-4">
-            <p className="flex items-center gap-2 font-semibold text-success">
-              <CheckCircle2 aria-hidden className="size-5" />
-              {t('liteHome.profileDone')}
-            </p>
-            <div className="flex items-start gap-3 rounded-2xl bg-muted/60 p-3">
-              <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-card text-primary">
-                <Globe className="size-6" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="flex flex-wrap items-center gap-2 font-display text-lg font-bold">
-                  {t('liteHome.setup.title')}
-                  <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent-ink">{t('common.comingSoon')}</span>
-                </p>
-                <p className="mt-1 text-sm text-muted-foreground">{t('liteHome.setup.body')}</p>
-              </div>
-            </div>
+          <div className="flex flex-col gap-4 p-4">
+            {progress.complete && (
+              <p className="flex items-center gap-2 font-semibold text-success">
+                <CheckCircle2 aria-hidden className="size-5" />
+                {t('liteHome.profileDone')}
+              </p>
+            )}
+            {!setup?.summary.path ? (
+              <>
+                <div className="flex items-start gap-3">
+                  <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary-soft text-primary">
+                    <Globe className="size-6" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-display text-lg leading-snug font-bold">{t('liteHome.setup.title')}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">{t('liteHome.setup.body')}</p>
+                  </div>
+                </div>
+                <Link href="/dashboard/setup" className={cn(buttonVariants({ size: 'xl' }), 'w-full rounded-2xl')}>
+                  {t('liteHome.setup.start')}
+                  <ArrowRight aria-hidden className="size-5" />
+                </Link>
+              </>
+            ) : setup.summary.complete || !setup.summary.next ? (
+              <Link href="/dashboard/setup" className={cn(buttonVariants({ size: 'xl', variant: 'accent' }), 'w-full rounded-2xl')}>
+                <PartyPopper aria-hidden className="size-5" />
+                {t('liteHome.setup.allDone')}
+              </Link>
+            ) : (
+              <>
+                <SetupCount summary={setup.summary} t={t} />
+                <SetupNext next={setup.summary.next} t={t} />
+                <Link href="/dashboard/setup" className="inline-flex min-h-11 items-center justify-center gap-1 text-sm font-semibold text-primary hover:underline">
+                  {t('liteHome.setup.allSteps')}
+                  <ChevronRight aria-hidden className="size-4" />
+                </Link>
+              </>
+            )}
+            {/* The setup opens once the required answers are in; the optional ones (photo, about, products, hours) stay one tap away. */}
+            {progress.next && (
+              <Link
+                href={`/profile/${progress.next}`}
+                className="inline-flex min-h-11 items-center justify-between gap-2 rounded-2xl border border-border px-3 text-sm font-semibold text-foreground hover:border-primary/40"
+              >
+                <span className="flex items-center gap-2">
+                  <Store aria-hidden className="size-4 text-primary" />
+                  {t('liteHome.profile.title')}
+                </span>
+                <span className="flex items-center gap-1 text-muted-foreground">
+                  {t('liteHome.profile.body', { done: progress.done, total: progress.total })}
+                  <ChevronRight aria-hidden className="size-4" />
+                </span>
+              </Link>
+            )}
           </div>
         )}
       </section>

@@ -1,6 +1,6 @@
 import type { ContentType } from '@/lib/config/content'
 import type { LanguageCode } from '@/lib/config/languages'
-import { normalizeAIOutput, normalizeDescription, normalizeVideoParts, OUTPUT_SPEC } from '../output'
+import { normalizeAIOutput, normalizeDescription, normalizeSetupAnswer, normalizeVideoParts, OUTPUT_SPEC } from '../output'
 import {
   AIError,
   type AIContentRequest,
@@ -8,9 +8,17 @@ import {
   type AIProvider,
   type DescriptionRequest,
   type DescriptionResponse,
+  type SetupQuestionRequest,
+  type SetupQuestionResponse,
   type VideoPartsRequest,
   type VideoPartsResponse,
 } from '../types'
+
+const SETUP_ANSWER_NOTES: Record<LanguageCode, string> = {
+  en: 'Test answer. First do this:',
+  mr: 'चाचणी उत्तर. आधी हे करा:',
+  hi: 'परीक्षण उत्तर. पहले यह करें:',
+}
 
 /**
  * Deterministic provider for automated tests (AI_PROVIDER=mock). No network, no cost.
@@ -86,6 +94,13 @@ export class MockProvider implements AIProvider {
     const tidy = text.replace(/\s+/g, ' ').trim()
     const sentence = tidy.charAt(0).toUpperCase() + tidy.slice(1)
     return normalizeDescription(JSON.stringify({ description: /[.!?।]$/.test(sentence) ? sentence : `${sentence}.` }))
+  }
+
+  /** Answers from the step's own guide only (its first line), clearly marked as a test answer. */
+  async answerSetupQuestion({ question, guide, language }: SetupQuestionRequest): Promise<SetupQuestionResponse> {
+    if (this.delayMs > 0) await new Promise((resolve) => setTimeout(resolve, this.delayMs))
+    if (question.includes('[mock:fail]')) throw new AIError('unavailable', 'Mock provider simulated an outage')
+    return normalizeSetupAnswer(JSON.stringify({ answer: `${SETUP_ANSWER_NOTES[language]}\n${guide[0] ?? ''}`.trim() }))
   }
 
   /** Raw output with the provider-facing keys for the content type. */

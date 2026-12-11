@@ -11,7 +11,9 @@ import { FEATURE_KEYS, PAYMENT_STATUSES } from '@/lib/config/billing'
 import { NAV_GROUPS } from '@/lib/config/navigation'
 import { FESTIVAL_SLUGS } from '@/lib/config/festivals'
 import { RANGE_PRESETS } from '@/lib/analytics/range'
-import { SETUP_STATUSES } from '@/lib/config/setup'
+import { SETUP_STATUSES, SETUP_STEPS } from '@/lib/config/setup'
+import { WEBSITE_TEMPLATES } from '@/lib/config/website'
+import { SETUP_GUIDES, guideKey } from '@/lib/setup/guides'
 
 /**
  * Pages build these keys from config values (`t(\`media.filter.${type}\` as MessageKey)`),
@@ -46,12 +48,43 @@ const families: [string, readonly string[]][] = [
   ['analytics.range', RANGE_PRESETS],
   ['setup.status', SETUP_STATUSES],
   ['publishing.accounts.access', CONNECTORS],
+  ['setup.website.template', WEBSITE_TEMPLATES],
 ]
 
 describe('config-driven translation keys', () => {
   it.each(families)('every %s.* key exists in English', (prefix, values) => {
     const missing = values.map((v) => `${prefix}.${v}`).filter((k) => !(k in en))
     expect(missing).toEqual([])
+  })
+})
+
+describe('setup journey words (Phase 10, Stage D)', () => {
+  it('every step has a title, meaning, reason and a full written guide', () => {
+    const keys = SETUP_STEPS.flatMap((step) => [
+      `setup.step.${step}.title`,
+      `setup.step.${step}.body`,
+      `setup.step.${step}.why`,
+      `setup.guide.${step}.before`,
+      `setup.guide.${step}.next`,
+      ...SETUP_GUIDES[step].map((_, i) => guideKey(step, i + 1)),
+    ])
+    expect(keys.filter((k) => !(k in en))).toEqual([])
+    // No stray guide lines beyond the icons (each line has its icon).
+    for (const step of SETUP_STEPS) expect(guideKey(step, SETUP_GUIDES[step].length + 1) in en).toBe(false)
+  })
+
+  it('every status detail, prepared field and Meta step word exists', () => {
+    const keys = [
+      ...['optional', 'approved', 'draft', 'closed', 'googleChecking', 'reconnect'].map((d) => `setup.detail.${d}`),
+      ...['name', 'category', 'address', 'phone', 'whatsapp', 'hours', 'description', 'facebookBio', 'instagramBio'].map((f) => `setup.copy.${f}`),
+      ...['facebook', 'instagram'].flatMap((c) => ['connectTitle', 'connectHelp', 'connect', 'done'].map((k) => `setup.${c}.${k}`)),
+    ]
+    expect(keys.filter((k) => !(k in en))).toEqual([])
+  })
+
+  it('never asks for a password or the phone code', () => {
+    const guideText = Object.entries(en).filter(([key]) => key.startsWith('setup.guide.')).map(([, text]) => text.toLowerCase())
+    for (const text of guideText) expect(text).not.toMatch(/password|otp|पासवर्ड/)
   })
 })
 

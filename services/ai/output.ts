@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { AI_VIDEO_PARTS } from '@/lib/config/ai-video'
 import type { ContentType } from '@/lib/config/content'
-import { AIError, type AIContentResponse, type DescriptionResponse, type OutputField, type VideoPartsResponse } from './types'
+import { AIError, type AIContentResponse, type DescriptionResponse, type OutputField, type SetupQuestionResponse, type VideoPartsResponse } from './types'
 
 /*
  * Output structure per content type. Providers are asked for the type-specific keys
@@ -353,4 +353,41 @@ export function normalizeDescription(raw: unknown): DescriptionResponse {
   const description = typeof value === 'string' ? oneLine(value, DESCRIPTION_MAX - 1) : ''
   if (!description) throw new AIError('invalid_response', 'Description is empty')
   return { description }
+}
+
+/** Longest setup answer shown to the owner. */
+export const SETUP_ANSWER_MAX = 700
+
+export function setupAnswerJsonSchema() {
+  return {
+    type: 'object',
+    properties: { answer: { type: 'string', description: 'A short, simple answer in the requested language' } },
+    required: ['answer'],
+  }
+}
+
+/** Validates a setup answer: plain text, not empty, within the limit (line breaks kept for numbered steps). */
+export function normalizeSetupAnswer(raw: unknown): SetupQuestionResponse {
+  let data: unknown = raw
+  if (typeof raw === 'string') {
+    const text = raw.trim().replace(/^```(?:json)?\s*/i, '').replace(/```$/, '').trim()
+    if (!text) throw new AIError('empty_response', 'Provider returned empty text')
+    try {
+      data = JSON.parse(text)
+    } catch (cause) {
+      throw new AIError('invalid_response', 'Provider returned text that is not JSON', { cause })
+    }
+  }
+  const value = data && typeof data === 'object' && !Array.isArray(data) ? (data as Record<string, unknown>).answer : undefined
+  const answer =
+    typeof value === 'string'
+      ? value
+          .replace(/\r/g, '')
+          .split('\n')
+          .map((l) => l.replace(/[*#`_]+/g, '').replace(/\s+/g, ' ').trim())
+          .filter(Boolean)
+          .join('\n')
+      : ''
+  if (!answer) throw new AIError('invalid_response', 'Answer is empty')
+  return { answer: answer.length > SETUP_ANSWER_MAX ? `${answer.slice(0, SETUP_ANSWER_MAX - 1).trimEnd()}…` : answer }
 }

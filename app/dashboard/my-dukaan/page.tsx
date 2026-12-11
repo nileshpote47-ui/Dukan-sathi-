@@ -1,9 +1,10 @@
-import { ChevronRight, CreditCard, Link2, MapPin, Palette, Pencil, Phone, MessageCircle } from 'lucide-react'
+import { ChevronRight, CreditCard, Link2, ListChecks, MapPin, Palette, Pencil, Phone, MessageCircle } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { UsageList } from '@/components/billing/usage-list'
 import { LogoutButton } from '@/components/layout/dashboard-nav'
 import { LiteMyDukaan } from '@/components/lite/lite-my-dukaan'
+import { SetupCount } from '@/components/setup/setup-journey'
 import { BrandKitEditor } from '@/components/my-dukaan/brand-kit-editor'
 import { AccountStatusBadge, ChannelLabel } from '@/components/publishing/badges'
 import { buttonVariants } from '@/components/ui/button'
@@ -13,6 +14,7 @@ import { requireOnboardedBusiness } from '@/lib/auth/dal'
 import { MORE_SECTIONS, NAV_GROUPS } from '@/lib/config/navigation'
 import { getBillingOverview } from '@/lib/data/billing'
 import { getBrandKit } from '@/lib/data/brand-kit'
+import { getSetupState } from '@/lib/data/setup'
 import { listSocialAccounts } from '@/lib/data/publishing'
 import { getTranslator, type MessageKey } from '@/lib/i18n'
 import { getModeState } from '@/lib/modes/mode'
@@ -32,7 +34,7 @@ export default async function MyDukaanPage() {
   const [{ business: b, profile }, mode] = await Promise.all([requireOnboardedBusiness(), getModeState()])
   // Lite (Phase 10, Stage C): the shop as customers see it, with "बदला" on each part.
   if (mode.mode === 'LITE') return <LiteMyDukaan business={b} profile={profile} />
-  const [kit, accounts, billing] = await Promise.all([getBrandKit(), listSocialAccounts(), getBillingOverview()])
+  const [kit, accounts, billing, setup] = await Promise.all([getBrandKit(), listSocialAccounts(), getBillingOverview(), getSetupState()])
   const t = getTranslator(profile?.preferred_language)
   const completion = profileCompletion(b)
   const address = [b.address_line, formatLocation(b)].filter(Boolean).join(', ')
@@ -117,6 +119,25 @@ export default async function MyDukaanPage() {
             </li>
           ))}
         </ul>
+      </Card>
+
+      {/* The setup journey (Phase 10, Stage D): website, Google profile, Facebook, Instagram, Review QR, step by step. */}
+      <Card>
+        <div className="flex items-center justify-between gap-2">
+          <CardTitle className="flex items-center gap-2">
+            <ListChecks aria-hidden className="size-5 text-primary" />
+            {t('setup.title')}
+          </CardTitle>
+          <Link href="/dashboard/setup" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
+            {setup?.summary.path ? t('setup.allSteps') : t('liteHome.setup.start')}
+            <ChevronRight aria-hidden className="size-4" />
+          </Link>
+        </div>
+        {setup?.summary.path ? (
+          <SetupCount summary={setup.summary} t={t} className="mt-3" />
+        ) : (
+          <p className="mt-1 text-sm text-muted-foreground">{t('liteHome.setup.body')}</p>
+        )}
       </Card>
 
       <Card>

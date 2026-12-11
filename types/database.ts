@@ -244,6 +244,7 @@ export type Database = {
           is_price_final: boolean
           allowed_channels: string[]
           autopilot_posts_per_week: number
+          max_accounts_per_channel: number | null
           max_accounts_per_post: number
           max_connected_accounts: number | null
           name: string
@@ -262,6 +263,7 @@ export type Database = {
           is_price_final?: boolean
           allowed_channels?: string[]
           autopilot_posts_per_week?: number
+          max_accounts_per_channel?: number | null
           max_accounts_per_post?: number
           max_connected_accounts?: number | null
           name: string
@@ -280,6 +282,7 @@ export type Database = {
           is_price_final?: boolean
           allowed_channels?: string[]
           autopilot_posts_per_week?: number
+          max_accounts_per_channel?: number | null
           max_accounts_per_post?: number
           max_connected_accounts?: number | null
           name?: string
@@ -392,6 +395,53 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "media_assets"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      business_setup: {
+        Row: {
+          business_id: string
+          completed_at: string | null
+          created_at: string
+          google_review_url: string | null
+          google_submitted_at: string | null
+          later_steps: string[]
+          owner_id: string
+          path_chosen_at: string | null
+          setup_path: string | null
+          updated_at: string
+        }
+        Insert: {
+          business_id: string
+          completed_at?: string | null
+          created_at?: string
+          google_review_url?: string | null
+          google_submitted_at?: string | null
+          later_steps?: string[]
+          owner_id?: string
+          path_chosen_at?: string | null
+          setup_path?: string | null
+          updated_at?: string
+        }
+        Update: {
+          business_id?: string
+          completed_at?: string | null
+          created_at?: string
+          google_review_url?: string | null
+          google_submitted_at?: string | null
+          later_steps?: string[]
+          owner_id?: string
+          path_chosen_at?: string | null
+          setup_path?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "business_setup_business_owner_fkey"
+            columns: ["business_id", "owner_id"]
+            isOneToOne: true
+            referencedRelation: "businesses"
+            referencedColumns: ["id", "owner_id"]
           },
         ]
       }
@@ -1298,6 +1348,85 @@ export type Database = {
           },
         ]
       }
+      shop_websites: {
+        Row: {
+          approved_at: string | null
+          business_id: string
+          created_at: string
+          owner_id: string
+          published_at: string | null
+          slug: string
+          snapshot: Json | null
+          status: string
+          template: string
+          updated_at: string
+        }
+        Insert: {
+          approved_at?: string | null
+          business_id: string
+          created_at?: string
+          owner_id?: string
+          published_at?: string | null
+          slug: string
+          snapshot?: Json | null
+          status?: string
+          template?: string
+          updated_at?: string
+        }
+        Update: {
+          approved_at?: string | null
+          business_id?: string
+          created_at?: string
+          owner_id?: string
+          published_at?: string | null
+          slug?: string
+          snapshot?: Json | null
+          status?: string
+          template?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shop_websites_business_owner_fkey"
+            columns: ["business_id", "owner_id"]
+            isOneToOne: true
+            referencedRelation: "businesses"
+            referencedColumns: ["id", "owner_id"]
+          },
+        ]
+      }
+      setup_questions: {
+        Row: {
+          asked_at: string
+          business_id: string
+          id: string
+          owner_id: string
+          step: string
+        }
+        Insert: {
+          asked_at?: string
+          business_id: string
+          id?: string
+          owner_id: string
+          step: string
+        }
+        Update: {
+          asked_at?: string
+          business_id?: string
+          id?: string
+          owner_id?: string
+          step?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "setup_questions_business_owner_fkey"
+            columns: ["business_id", "owner_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id", "owner_id"]
+          },
+        ]
+      }
       rate_limit_counters: {
         Row: { action: string; hits: number; user_id: string; window_start: string }
         Insert: { action: string; hits?: number; user_id: string; window_start: string }
@@ -1522,6 +1651,26 @@ export type Database = {
       }
       rate_limit_hit: {
         Args: { p_action: string; p_limit: number; p_window_seconds: number }
+        Returns: boolean
+      }
+      is_reserved_site_slug: {
+        Args: { p_slug: string }
+        Returns: boolean
+      }
+      public_shop_website: {
+        Args: { p_slug: string }
+        Returns: { published_at: string | null; snapshot: Json | null; status: string; template: string | null }[]
+      }
+      setup_question_begin: {
+        Args: { p_day_limit: number; p_minute_limit: number; p_step: string }
+        Returns: Json
+      }
+      setup_question_release: {
+        Args: { p_id: string }
+        Returns: undefined
+      }
+      shop_website_slug_free: {
+        Args: { p_slug: string }
         Returns: boolean
       }
     }

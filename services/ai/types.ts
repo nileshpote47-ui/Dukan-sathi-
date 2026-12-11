@@ -112,6 +112,27 @@ export interface DescriptionResponse {
   description: string
 }
 
+/**
+ * "मला समजलं नाही, विचारा" (Phase 10, Stage D; owner's request 2026-12-08): a short ELI10 answer about ONE setup step,
+ * based on the step's written guide and the shop's real details. Never asks for passwords or the code from the phone.
+ */
+export interface SetupQuestionRequest {
+  /** Which step the owner is on (or GENERAL). */
+  topic: string
+  /** The owner's question, in their own words. */
+  question: string
+  /** The written guide of the step (the same lines the owner sees). */
+  guide: string[]
+  shop: { name: string; category: string; location?: string }
+  /** Where the shop is in the setup, in plain words (e.g. "Facebook: not started"). */
+  progress: string[]
+  language: LanguageCode
+}
+
+export interface SetupQuestionResponse {
+  answer: string
+}
+
 export interface AIProvider {
   readonly id: string
   readonly model: string
@@ -121,6 +142,8 @@ export interface AIProvider {
   writeVideoParts(request: VideoPartsRequest): Promise<VideoPartsResponse>
   /** Polishes the owner's shop description (validated) or throws AIError. */
   polishDescription(request: DescriptionRequest): Promise<DescriptionResponse>
+  /** Answers the owner's setup question in simple words (validated) or throws AIError. */
+  answerSetupQuestion(request: SetupQuestionRequest): Promise<SetupQuestionResponse>
 }
 
 export interface AIGenerationResult {
