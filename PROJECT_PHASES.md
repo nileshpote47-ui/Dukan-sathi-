@@ -14,14 +14,14 @@ Never mark a future phase complete. Never repeat a completed phase.
 | 7 | Analytics, Admin & Business Intelligence | **COMPLETED** |
 | 8 | Production Hardening & Launch | **COMPLETED** |
 | 9 | UX Refresh & AI Studio (requested after launch) | **IN PROGRESS** — Stages 1, 2, 3a, 3b, reel video (MP4), Autopilot reels, carousels and the dashboard redesign completed |
-| 10 | DukaanSathi Lite & Pro — simple UI/UX (requested 2026-12-08) | **IN PROGRESS** — Stage A (UI/UX audit) completed; Stages B (simple design system) and C (mobile/email sign-in, Lite/Pro modes, Lite profile) built, checked and deployed; Stage F (simplify Pro) built and checked, not deployed yet; Lite and mobile sign-in stay off in production until the owner says so |
+| 10 | DukaanSathi Lite & Pro — simple UI/UX (requested 2026-12-08) | **IN PROGRESS** — Stage A (UI/UX audit) completed; Stages B (simple design system) and C (mobile/email sign-in, Lite/Pro modes, Lite profile) built, checked and deployed; Stage F (simplify Pro) built and checked, words approved and Inbox kept off the bottom tabs (owner, 2026-12-11), not deployed yet; Lite and mobile sign-in stay off in production until the owner says so |
 
 **Product status: PRODUCTION_READY** (code, infrastructure, security, operations). **Roadmap: ALL_PLANNED_PHASES_COMPLETED.** Taking paying customers needs the owner-side launch steps in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#launch-checklist) (done: Supabase Pro, Razorpay live, custom SMTP + email confirmation; left: Meta App Review, AI pictures switch).
 
 ---
 
 ## PHASE 10 — DUKAANSATHI LITE & PRO (SIMPLE UI/UX)
-**Status: IN PROGRESS.** Stage A (UI/UX audit, no code changes) **COMPLETED** (2026-12-08). Stage B (simple design system) built and checked 2026-12-08; the 3 paid billing tests wait for the owner's go-ahead (temporary test key in Vault). Stage C (sign-in with mobile OTP or email, Lite/Pro modes, Lite profile) built and checked 2026-12-08, behind the `LITE_MODE` and `PHONE_LOGIN` server switches (both off in production). Stage F (simplify Pro: fold less-used options, nothing removed) built and checked 2026-12-10; Stages D and E not started. Plan and owner decisions: [docs/PHASE_10_MASTER_PROMPT.md](docs/PHASE_10_MASTER_PROMPT.md). Audit: [docs/PHASE_10.md](docs/PHASE_10.md).
+**Status: IN PROGRESS.** Stage A (UI/UX audit, no code changes) **COMPLETED** (2026-12-08). Stage B (simple design system) built and checked 2026-12-08; the 3 paid billing tests wait for the owner's go-ahead (temporary test key in Vault). Stage C (sign-in with mobile OTP or email, Lite/Pro modes, Lite profile) built and checked 2026-12-08, behind the `LITE_MODE` and `PHONE_LOGIN` server switches (both off in production). Stage F (simplify Pro: fold less-used options, nothing removed) built and checked 2026-12-10, words and Inbox decision approved 2026-12-11; Stages D and E not started. Plan and owner decisions: [docs/PHASE_10_MASTER_PROMPT.md](docs/PHASE_10_MASTER_PROMPT.md). Audit: [docs/PHASE_10.md](docs/PHASE_10.md).
 
 ### Stage A — findings (summary)
 - 42 screens checked in Marathi on a 360 px phone (public, sign-in, onboarding, every signed-in screen); axe-core WCAG 2.2 AA, keyboard pass, phone-speed measurements on local and production.
@@ -57,16 +57,18 @@ Never mark a future phase complete. Never repeat a completed phase.
 - Billing: usage first 3 rows, plan cards 4 key points, last 3 payments; the rest under "सर्व पाहा". Pricing page unchanged.
 - Analytics: three headline numbers first, then tips and likes/comments; activity, posts, publishing, usage and export folded; custom dates folded.
 - My Dukaan: "इतर सर्व" grouped like the menu; Brand Kit colours folded under "रंग बदला". Edit a post: call to action, style, template and notes under "अजून पर्याय" (open by themselves on an error); AI instructions folded. Poster: text fields folded.
-- Not changed: Carousel (already folded in Phase 9); **Inbox tab waits for the owner** (the 2026-12-06 tab decision vs Stage A P1-11).
-- Words: 4 new and 2 changed Marathi strings (same in Hindi) for the owner: [docs/PHASE_10_STAGE_F_MARATHI.md](docs/PHASE_10_STAGE_F_MARATHI.md).
+- Not changed: Carousel (already folded in Phase 9).
+- Inbox (owner's decision 2026-12-11): not a bottom tab while it is "लवकरच" — phones show 4 tabs; Inbox is listed last in My Dukaan under "लवकरच येत आहे" and stays in the desktop menu with its badge. It becomes a tab again by itself once built (`BOTTOM_TABS`, `lib/config/navigation.ts`). No new words.
+- Words: 4 new and 2 changed Marathi strings (same in Hindi), **approved by the owner 2026-12-11**: [docs/PHASE_10_STAGE_F_MARATHI.md](docs/PHASE_10_STAGE_F_MARATHI.md).
 - Front-end only: no migration, no new provider, no new environment variable.
 - Phone re-check (Marathi, 360 px, before → after): Create 3.0 → 1.4 screens (words 225 → 122, primary-looking buttons 6 → 2), Analytics 5.0 → 1.9, Billing 6.5 → 3.6, Edit a post 3.8 → 2.9, Poster 4.2 → 3.4. Hindi and English the same; no sideways scroll, no axe problems. Fixed during the check: the English options row wrapped; label and choice are now stacked.
 - Tests: lint, typecheck, build ✅; unit 463/463 ✅; no database change (pgTAP not needed); full end-to-end 62 passed, then the 1 Stage F test fix re-run ✅ (content 7/7, Create 7/7); the paid billing test still waits for the Vault test key (its 2 following tests did not run). Test data removed after every run (verified with SQL). Details: [docs/PHASE_10.md](docs/PHASE_10.md#stage-f--simplify-pro).
 - UI/UX skill pass (owner's request): checked the 7 screens against the ui-ux-pro-max rules and fixed what it found: keyboard focus no longer hidden under the phone header/tabs (WCAG 2.2 AA), headings in order, pressed states on every button and fold, "बनवा" always answers a tap and says what to write, even heading lines. Dark mode, 130 % font and landscape were already fine. 1 new string. Tests ✅ (unit 463/463, affected e2e 31 passed).
-- **Not deployed**: on the development branch until the owner says so.
+- Inbox change checked: unit 464/464 ✅, content 7/7 and Create 7/7 e2e ✅, axe clean (light and dark) ✅.
+- **Not deployed yet**: the owner said yes to deploying (2026-12-11).
 
 ### Next
-The owner reviews Stage F (4 new and 2 changed Marathi words, the Inbox tab decision, go-ahead to deploy) and the open Stage C items (Marathi words, SMS provider + TRAI DLT, CAPTCHA decision), then chooses the next stage (left in the plan: Stage D — setup journey, AI guide, one-page website, Review QR; Stage E — Lite payment and domains). Nothing else has been started.
+Stage F goes to production (owner's yes, 2026-12-11). Then the owner reviews the open Stage C items (Marathi words, SMS provider + TRAI DLT, CAPTCHA decision), then chooses the next stage (left in the plan: Stage D — setup journey, AI guide, one-page website, Review QR; Stage E — Lite payment and domains). Nothing else has been started.
 
 ---
 
@@ -242,7 +244,7 @@ The owner reviews Stage F (4 new and 2 changed Marathi words, the Inbox tab deci
 
 ### Dashboard redesign (completed 2026-12-06)
 - Owner's request: mobile-first, premium and simple, in Marathi, Hindi and English; dark green `#023f2e`, large tap targets, icons with labels
-- **Five bottom tabs**: Home, Create, Calendar, Inbox, My Dukaan; every other section opens from My Dukaan
+- **Five bottom tabs**: Home, Create, Calendar, Inbox, My Dukaan; every other section opens from My Dukaan (since 2026-12-11 Inbox is off the bar while it is "Coming soon", listed in My Dukaan — Phase 10, Stage F)
 - **Home**: today's ready post (festival / offer / product) with **Post now** and **Edit**; this week's real numbers (posts made and published, likes, comments). Reach says "Coming soon" (needs Meta's insights permissions); Autopilot posts stay on the Autopilot page
 - **Create**: prompt box with **voice typing** (the phone's own speech recognition in Marathi/Hindi/English; nothing recorded or sent to us); **Your drafts** from the database (same on every phone); **change a draft with a message** below it ("make it shorter", quick changes, voice) with **Undo** (1 AI post per change, undo free); poster designs in the shop's **Brand Kit** colours with the logo in the footer (on when a Brand Kit is set, can be turned off, saved with the poster)
 - **Publish sheet**: Facebook, Instagram and WhatsApp, each with text written for that platform (editable); **Now**, **Pick time** or **Next free slot**. WhatsApp is shared from the owner's phone (always now, no credit)

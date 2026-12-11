@@ -278,16 +278,22 @@ test('phone layout: no sideways scrolling on Phase 2 pages', async ({ page }) =>
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     expect(overflow, path).toBeLessThanOrEqual(0)
   }
-  // Five bottom tabs; every other section opens from My Dukaan.
+  // Four bottom tabs while Inbox is "Coming soon" (owner, 2026-12-11); every other section opens from My Dukaan.
   await page.goto('/dashboard')
   const tabs = page.getByRole('navigation').last()
-  for (const label of ['Home', 'Create', 'Calendar', 'Inbox', 'My Dukaan']) await expect(tabs.getByRole('link', { name: label })).toBeVisible()
+  await expect(tabs.getByRole('link')).toHaveText(['Home', 'Create', 'Calendar', 'My Dukaan'])
   await tabs.getByRole('link', { name: 'My Dukaan' }).click()
   await expect(page).toHaveURL(/\/dashboard\/my-dukaan$/)
   await expect(tabs.getByRole('link', { name: 'My Dukaan' })).toHaveAttribute('aria-current', 'page')
   const main = page.getByRole('main')
   await expect(main.getByRole('link', { name: 'Settings' })).toBeVisible()
   await expect(main.getByRole('link', { name: 'Analytics' })).not.toContainText('Coming soon')
+  // Inbox is listed last, under "Coming soon"; its page keeps My Dukaan highlighted.
+  const soon = main.getByRole('heading', { name: 'Coming soon', level: 3 }).locator('xpath=..')
+  await soon.getByRole('link', { name: 'Inbox' }).click()
+  await expect(page).toHaveURL(/\/dashboard\/inbox$/)
+  await expect(tabs.getByRole('link', { name: 'My Dukaan' })).toHaveAttribute('aria-current', 'page')
+  await page.goto('/dashboard/my-dukaan')
 
   // Brand Kit: choose a main colour and save it (kept after a reload); upload a logo (shrunk in the browser, checked on the server).
   await main.getByText('Change colours').click() // the colour pickers are folded (Stage F)

@@ -9,7 +9,7 @@ Requested by the owner on 2026-12-08. One app with two modes: every new owner st
 | C | Sign-in (mobile OTP + email), Lite profile, Lite/Pro modes | **BUILT AND CHECKED** (2026-12-08), deployed 2026-12-09 — behind two server switches, both off in production (see below) |
 | D | Setup journey, AI guide, one-page website, Review QR | Not started |
 | E | Lite payment (₹1,049), free Starter month, domains and renewals | Not started |
-| F | Simplify Pro | **BUILT AND CHECKED** (2026-12-10) — on the development branch, not deployed; the Inbox tab waits for the owner's decision |
+| F | Simplify Pro | **BUILT AND CHECKED** (2026-12-10); words approved and Inbox kept off the bottom tabs while "लवकरच" (owner, 2026-12-11) — on the development branch, not deployed yet |
 
 ---
 
@@ -436,7 +436,7 @@ Section 12 of the plan applied to the Pro screens that Stage A marked ❌ or ⚠
 | Edit a post | ⚠️ long form | Call to action, style, template and notes are folded under "अजून पर्याय"; they open by themselves when one of them has an error. AI suggestion chips and the instructions box are folded under "जास्तीच्या सूचना"; "Regenerate" stays visible. The create flow is not folded. |
 | Poster | ⚠️ 4 screens | "पोस्टरवरील मजकूर" (already filled in from the post) is a folded card; the preview, template, picture and Save stay open. |
 | Carousel | ⚠️ 4 screens | Not changed in this stage: its slide strip was already folded (Phase 9) and the rest is the editor itself. |
-| Inbox | ❌ main tab with nothing to do yet | **Not changed — needs the owner's decision.** The owner decided on 2026-12-06 that Pro's tabs are Home, Create, Calendar, Inbox, My Dukaan, while Stage A (P1-11) says to show Inbox only when it works. Recommendation: hide the tab while Inbox is "लवकरच" and list it with a "लवकरच" badge in My Dukaan (or give the slot to Posts). |
+| Inbox | ❌ main tab with nothing to do yet | **Owner's decision 2026-12-11:** while Inbox is "लवकरच" it is not a bottom tab (phones show 4: होम, तयार करा, कॅलेंडर, माझं दुकान). It is listed last in My Dukaan › इतर सर्व under "लवकरच येत आहे" (a muted, dashed tile; its page keeps माझं दुकान highlighted), and stays first in the desktop menu with its "लवकरच" badge. Driven by the menu list itself (`BOTTOM_TABS` in `lib/config/navigation.ts`): when Inbox is built and loses its "Coming soon" mark, it becomes the fourth tab again (the 2026-12-06 five-tab layout). No new words. |
 
 ### Phone re-check (360 px; same audit as Stage A, run before and after)
 | Screen (Marathi) | Words | Screens long | Primary-looking buttons | Notes |
@@ -482,7 +482,8 @@ The owner asked for the UI/UX skill (ui-ux-pro-max) on this project. Its CRITICA
 
 The skill's search had no match for "progressive disclosure" (searched twice); the Stage F folding follows its built-in Quick Reference rule of that name. One new string (`composer.needWords`, en/mr/hi), listed for approval in [PHASE_10_STAGE_F_MARATHI.md](PHASE_10_STAGE_F_MARATHI.md). Tests after the pass: lint, typecheck, build ✅; unit 463 / 463 ✅; e2e Create, posts, AI, analytics and poster suites 31 passed + 1 skipped (admin) ✅; the composer test now checks the tap with an empty box. Test data removed (checked with SQL).
 
-### Owner to-dos
-- Read [PHASE_10_STAGE_F_MARATHI.md](PHASE_10_STAGE_F_MARATHI.md) (4 new, 2 changed strings).
-- **Inbox tab (decision needed):** keep it (decision of 2026-12-06) or hide it while Inbox is "लवकरच" (recommended).
-- Stage F is on the development branch; it goes to production only with the owner's go-ahead.
+### Owner decisions (2026-12-11)
+The owner answered "हो" to all three questions:
+- **Words approved:** the 4 new and 2 changed strings in [PHASE_10_STAGE_F_MARATHI.md](PHASE_10_STAGE_F_MARATHI.md), including `composer.needWords`.
+- **Inbox off the bottom tabs while "लवकरच":** see the Inbox row above. Checked: unit 464 / 464 (the menu test now also checks that no unbuilt section is a tab and that every section highlights a visible tab); phone e2e (content 7 / 7, Create 7 / 7) with 4 tabs, Inbox under "Coming soon" in My Dukaan and My Dukaan highlighted on the Inbox page; Marathi 360 px screenshot; axe clean on My Dukaan and Inbox in light and dark mode; no sideways scroll.
+- **Deploy to production:** yes.

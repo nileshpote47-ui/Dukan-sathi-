@@ -17,6 +17,7 @@ import { listSocialAccounts } from '@/lib/data/publishing'
 import { getTranslator, type MessageKey } from '@/lib/i18n'
 import { getModeState } from '@/lib/modes/mode'
 import { formatLocation, profileCompletion } from '@/lib/utils/business'
+import { cn } from '@/lib/utils/cn'
 
 export const metadata: Metadata = { title: 'My Dukaan' }
 
@@ -174,25 +175,36 @@ export default async function MyDukaanPage() {
         </details>
       </Card>
 
-      {/* Every other section, in the sidebar's groups (Phase 10, Stage F). Accounts and Billing have their cards above. */}
+      {/* Every other section, in the sidebar's groups (Phase 10, Stage F). Accounts and Billing have their cards above.
+          Sections not built yet (Inbox, kept off the bottom tabs: owner's decision 2026-12-11) come last, under "Coming soon". */}
       <section aria-labelledby="more-title" className="flex flex-col gap-4">
         <h2 id="more-title" className="font-display text-lg font-bold">
           {t('myDukaan.more')}
         </h2>
-        {NAV_GROUPS.map((group) => {
-          const items = MORE_SECTIONS.filter((item) => item.group === group && !ON_CARDS.has(item.href))
+        {[...NAV_GROUPS, 'soon' as const].map((group) => {
+          const items = MORE_SECTIONS.filter((item) =>
+            group === 'soon' ? item.comingSoon : item.group === group && !item.comingSoon && !ON_CARDS.has(item.href),
+          )
           if (items.length === 0) return null
+          const soon = group === 'soon'
           return (
             <div key={group}>
-              <h3 className="mb-2 text-sm font-semibold text-muted-foreground">{t(`nav.group.${group}` as MessageKey)}</h3>
+              <h3 className="mb-2 text-sm font-semibold text-muted-foreground">
+                {soon ? t('common.comingSoon') : t(`nav.group.${group}` as MessageKey)}
+              </h3>
               <ul className="grid grid-cols-3 gap-3 sm:grid-cols-5">
                 {items.map((item) => (
                   <li key={item.href}>
                     <Link
                       href={item.href}
-                      className="flex h-full min-h-24 flex-col items-center justify-center gap-2 rounded-2xl border border-border bg-card p-2 text-center text-sm font-medium shadow-card transition hover:-translate-y-0.5 hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-ring"
+                      className={cn(
+                        'flex h-full min-h-24 flex-col items-center justify-center gap-2 rounded-2xl border p-2 text-center text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-ring',
+                        soon
+                          ? 'border-dashed border-border bg-muted/40 text-muted-foreground hover:border-primary/50 active:bg-muted'
+                          : 'border-border bg-card shadow-card hover:-translate-y-0.5 hover:border-primary/50 active:bg-muted/70',
+                      )}
                     >
-                      <span className="flex size-11 items-center justify-center rounded-full bg-primary-soft text-primary">
+                      <span className={cn('flex size-11 items-center justify-center rounded-full', soon ? 'bg-muted' : 'bg-primary-soft text-primary')}>
                         <item.icon aria-hidden className="size-5" />
                       </span>
                       <span className="leading-tight">{t(item.labelKey)}</span>

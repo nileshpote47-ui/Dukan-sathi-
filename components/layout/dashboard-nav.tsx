@@ -4,7 +4,7 @@ import { Bell, LogOut } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { logout } from '@/app/(auth)/actions'
-import { DASHBOARD_NAV, LITE_NAV, NAV_GROUPS, activeTabFor, liteTabFor, navItemFor, type NavItem } from '@/lib/config/navigation'
+import { BOTTOM_TABS, DASHBOARD_NAV, LITE_NAV, NAV_GROUPS, activeTabFor, liteTabFor, navItemFor, type NavItem } from '@/lib/config/navigation'
 import type { MessageKey } from '@/lib/i18n'
 import { useI18n } from '@/lib/i18n/provider'
 import { cn } from '@/lib/utils/cn'
@@ -174,15 +174,15 @@ export function Sidebar({ shell, lite = false }: { shell: ShellInfo; lite?: bool
 }
 
 /**
- * Phone navigation: five tabs at the bottom (Home, Create, Calendar, Inbox, My Dukaan), each an icon
- * with its label. Every other section opens from My Dukaan; its tab stays highlighted there.
+ * Phone navigation: tabs at the bottom (Home, Create, Calendar, My Dukaan; Inbox joins once it is built),
+ * each an icon with its label. Every other section opens from My Dukaan; its tab stays highlighted there.
  * Lite: three tabs (माझा सेटअप, माझं दुकान, मदत).
  */
 export function MobileNav({ lite = false }: { lite?: boolean }) {
   const pathname = usePathname()
   const { t } = useI18n()
   const activeTab = lite ? liteTabFor(pathname) : activeTabFor(pathname)
-  const items = lite ? LITE_NAV : DASHBOARD_NAV.filter((item) => item.mobile)
+  const items = lite ? LITE_NAV : BOTTOM_TABS
 
   return (
     <nav

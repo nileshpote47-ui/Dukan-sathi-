@@ -1,6 +1,10 @@
 # Phase 10, Stage F — Marathi strings for the owner to approve
 
+**Status: approved by the owner on 2026-12-11** (all 4 new and 2 changed strings, as listed below).
+
 Every Marathi string that Stage F added or changed. The owner approves each one. Anything that reads wrong is changed in the next stage. Hindi uses the same words.
+
+The Inbox decision of 2026-12-11 (Inbox listed in My Dukaan under "लवकरच येत आहे" instead of a bottom tab) reuses the existing `common.comingSoon` and `nav.inbox` words; nothing new to approve.
 
 Stage F mostly reused words that already existed (for example "बदला", "भाषा", "काय बनवायचं" and the Analytics headings). Only the strings below are new or changed.
 

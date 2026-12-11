@@ -20,9 +20,11 @@ import {
 import type { MessageKey } from '@/lib/i18n'
 
 /**
- * Navigation (dashboard redesign, owner's request 2026-12-06). Phones show five tabs at the bottom
+ * Navigation (dashboard redesign, owner's request 2026-12-06). Phones show the bottom tabs
  * (Home, Create, Calendar, Inbox, My Dukaan); everything else opens from My Dukaan. The desktop sidebar
  * lists the same five first, then the other sections in groups (labels: nav.group.<id>; 'main' has no heading).
+ * A tab whose section is not built yet stays off the bottom bar and is listed on My Dukaan with "Coming soon"
+ * (owner's decision 2026-12-11): today that is Inbox, so phones show four tabs until it is built.
  */
 export const NAV_GROUPS = ['main', 'create', 'reach', 'shop'] as const
 export type NavGroup = (typeof NAV_GROUPS)[number]
@@ -34,7 +36,7 @@ export interface NavItem {
   icon: LucideIcon
   /** Sections not built yet show a Coming soon page. */
   comingSoon: boolean
-  /** One of the five bottom tabs on phones. */
+  /** One of the bottom tabs on phones (shown once the section is built, see BOTTOM_TABS). */
   mobile: boolean
   /** The bottom tab that stays highlighted while this section is open on a phone. */
   tab: string
@@ -65,11 +67,23 @@ export function navItemFor(pathname: string): NavItem | null {
   return DASHBOARD_NAV.filter((item) => isUnder(pathname, item.href)).sort((a, b) => b.href.length - a.href.length)[0] ?? null
 }
 
-/** The bottom tab to highlight on a phone for this path. */
-export const activeTabFor = (pathname: string) => navItemFor(pathname)?.tab ?? null
+/** A bottom tab on phones: sections that are not built yet stay off the bar (owner's decision 2026-12-11). */
+const isBottomTab = (item: NavItem) => item.mobile && !item.comingSoon
 
-/** Sections listed on the My Dukaan page (everything that is not a bottom tab). */
-export const MORE_SECTIONS = DASHBOARD_NAV.filter((item) => !item.mobile)
+/** The tabs at the bottom of the screen on phones. */
+export const BOTTOM_TABS = DASHBOARD_NAV.filter(isBottomTab)
+
+/** Sections listed on the My Dukaan page (everything that is not a bottom tab, sections not built yet included). */
+export const MORE_SECTIONS = DASHBOARD_NAV.filter((item) => !isBottomTab(item))
+
+const MY_DUKAAN = '/dashboard/my-dukaan'
+
+/** The bottom tab to highlight on a phone for this path; a section listed on My Dukaan highlights My Dukaan. */
+export function activeTabFor(pathname: string): string | null {
+  const tab = navItemFor(pathname)?.tab
+  if (!tab) return null
+  return BOTTOM_TABS.some((item) => item.href === tab) ? tab : MY_DUKAAN
+}
 
 /**
  * Lite navigation (Phase 10, Stage C; owner's choice 2026-12-08): three tabs — माझा सेटअप, माझं दुकान, मदत.

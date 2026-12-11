@@ -8,7 +8,8 @@ import { proOnly } from '@/components/modes/pro-gate'
 
 export const metadata: Metadata = { title: 'Inbox' }
 
-/** Inbox tab (dashboard redesign, 2026-12-06): not built yet, so it says so plainly. No fake messages. */
+/** Inbox (dashboard redesign, 2026-12-06): not built yet, so it says so plainly. No fake messages. Opened from My Dukaan
+ * ("Coming soon"); it becomes a bottom tab again once built (owner's decision 2026-12-11). */
 export default async function InboxPage() {
   // Lite owners see a short "this is in Pro" screen with their next step (Phase 10, Stage C).
   const gate = await proOnly()

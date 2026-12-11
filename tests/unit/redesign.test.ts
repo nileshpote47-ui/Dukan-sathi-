@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { addDays, formatSlotTime, isoWeekday, isTaken, mondayOf, nextFreeSlot, slotOccurrences, sortSlots } from '@/lib/calendar/slots'
-import { activeTabFor, DASHBOARD_NAV, MORE_SECTIONS, navItemFor } from '@/lib/config/navigation'
+import { activeTabFor, BOTTOM_TABS, DASHBOARD_NAV, MORE_SECTIONS, navItemFor } from '@/lib/config/navigation'
 import { readyPostKind } from '@/lib/ideas/ready-kind'
 import { sumEngagement } from '@/lib/ideas/week'
 import { adaptCaption, countHashtags } from '@/lib/publishing/compose'
@@ -13,7 +13,7 @@ import { reviseDraftSchema } from '@/lib/validation/content'
 /* Dashboard redesign (owner's request 2026-12-06): bottom tabs, Home numbers, weekly posting slots, publish sheet captions. */
 
 describe('bottom navigation', () => {
-  it('has exactly five tabs: Home, Create, Calendar, Inbox, My Dukaan', () => {
+  it('has five tabs once built: Home, Create, Calendar, Inbox, My Dukaan', () => {
     expect(DASHBOARD_NAV.filter((item) => item.mobile).map((item) => item.href)).toEqual([
       '/dashboard',
       '/dashboard/create',
@@ -23,16 +23,34 @@ describe('bottom navigation', () => {
     ])
   })
 
+  it('keeps sections that are not built yet off the bottom bar (owner, 2026-12-11)', () => {
+    expect(BOTTOM_TABS.every((item) => !item.comingSoon)).toBe(true)
+    expect(BOTTOM_TABS.map((item) => item.href)).toEqual(
+      DASHBOARD_NAV.filter((item) => item.mobile && !item.comingSoon).map((item) => item.href),
+    )
+    // Inbox is "Coming soon" today: it is listed on My Dukaan, and its page highlights My Dukaan.
+    const inbox = DASHBOARD_NAV.find((item) => item.href === '/dashboard/inbox')
+    if (inbox?.comingSoon) {
+      expect(BOTTOM_TABS.map((item) => item.href)).not.toContain('/dashboard/inbox')
+      expect(MORE_SECTIONS.map((item) => item.href)).toContain('/dashboard/inbox')
+      expect(activeTabFor('/dashboard/inbox')).toBe('/dashboard/my-dukaan')
+    } else {
+      expect(activeTabFor('/dashboard/inbox')).toBe('/dashboard/inbox')
+    }
+  })
+
   it('highlights the tab a section belongs to', () => {
     expect(activeTabFor('/dashboard')).toBe('/dashboard')
     expect(activeTabFor('/dashboard/content/123')).toBe('/dashboard/create')
     expect(activeTabFor('/dashboard/publishing')).toBe('/dashboard/calendar')
     expect(activeTabFor('/dashboard/billing')).toBe('/dashboard/my-dukaan')
+    expect(activeTabFor('/pricing')).toBeNull()
     expect(navItemFor('/dashboard/business/edit')?.href).toBe('/dashboard/business')
+    for (const item of DASHBOARD_NAV) expect(BOTTOM_TABS.map((tab) => tab.href)).toContain(activeTabFor(item.href))
   })
 
   it('reaches every other section from My Dukaan', () => {
-    const tabs = new Set(DASHBOARD_NAV.filter((item) => item.mobile).map((item) => item.href))
+    const tabs = new Set(BOTTOM_TABS.map((item) => item.href))
     expect(MORE_SECTIONS.every((item) => !tabs.has(item.href))).toBe(true)
     expect(MORE_SECTIONS.length + tabs.size).toBe(DASHBOARD_NAV.length)
   })
