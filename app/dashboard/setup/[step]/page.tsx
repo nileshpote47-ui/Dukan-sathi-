@@ -269,7 +269,9 @@ export default async function SetupStepPage({ params, searchParams }: PageProps<
           <p className="mt-0.5 text-sm text-muted-foreground">{t(`setup.step.${step}.why` as MessageKey)}</p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <StatusBadge status={current.status} label={statusLabel(current, t)} />
-            {!current.required && <span className="text-sm text-muted-foreground">{t('setup.optional')}</span>}
+            {!current.required && statusLabel(current, t) !== t('setup.optional') && (
+              <span className="text-sm text-muted-foreground">{t('setup.optional')}</span>
+            )}
           </div>
         </div>
       </header>

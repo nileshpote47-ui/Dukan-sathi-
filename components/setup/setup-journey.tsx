@@ -76,7 +76,7 @@ export function StepList({ summary, t }: { summary: SetupSummary; t: Translate }
             icon={SETUP_STEP_ICONS[state.step]}
             title={stepTitle(state, t)}
             why={stepBody(state, t)}
-            meta={state.required ? undefined : t('setup.optional')}
+            meta={state.required || statusLabel(state, t) === t('setup.optional') ? undefined : t('setup.optional')}
             status={state.status}
             statusLabel={statusLabel(state, t)}
             action={

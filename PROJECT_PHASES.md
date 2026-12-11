@@ -61,7 +61,7 @@ Never mark a future phase complete. Never repeat a completed phase.
 - Where owners find it: My Dukaan "माझा डिजिटल सेटअप" card (Pro, today), Help guides + ask box; with `LITE_MODE=on` the Lite home after the 5 required profile answers.
 - Found and fixed: the Lite home waited for all 9 profile answers (now the 5 required ones, with a link for the rest); "website" spelled "वेबसाइट" everywhere; the AI question limit could be got round by reading the counter (closed).
 - Words: 221 new, 2 changed, 2 removed (en/mr/hi), for the owner to approve: [docs/PHASE_10_STAGE_D_MARATHI.md](docs/PHASE_10_STAGE_D_MARATHI.md).
-- TESTS_LINE_D
+- Tests: lint, typecheck, build ✅; unit 491/491 ✅; pgTAP 51 + 5 ✅; advisors only the known kinds; end-to-end full suite 59 passed, then the 2 fixed/slow tests re-run ✅ (Free plan 1/1, content 7/7, setup journey 2/2); the paid billing test still waits for the Vault test key; Lite 6/6 ✅. Phone check (360 px, mr/hi/en, 17 screens each): no sideways scroll, no axe problems; "ऐच्छिक" shown twice on the Website step — fixed. Test data removed (SQL).
 - Owner to-dos (details in [docs/PHASE_10.md](docs/PHASE_10.md#stage-d--setup-journey-written-guides-one-page-website-review-qr-ai-ask)): approve the words; at deploy add `*.dukaansathi.co.in` to the Vercel project; `META_APP_LIVE=on` when the Meta app is Live; Stage E moves the Automatic prices into billing data. The Free plan change (1 per channel) is already in the production database; the matching screen goes live with the deploy.
 
 ### Stage F — simplify Pro (built and checked 2026-12-10, deployed 2026-12-11)

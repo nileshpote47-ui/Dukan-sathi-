@@ -531,6 +531,24 @@ What owners see once it is deployed, with `LITE_MODE` still off (Pro for everyon
 - They are listed for the owner to approve in [PHASE_10_STAGE_D_MARATHI.md](PHASE_10_STAGE_D_MARATHI.md).
 - English app and button names (Google Maps, Facebook, "Verify") are kept on purpose.
 
+### Tests and checks (2026-12-11)
+- `npm run lint`, `npm run typecheck`, `npm run build` ✅.
+- Unit: 491/491 ✅ (new `setup-journey.test.ts`, 21 tests: statuses, Google link hosts, address suggestions, website snapshot, QR, AI answer rules — including "the guides never ask for a password or phone code" in every language).
+- Database (pgTAP, remote runner): `setup_journey` 51/51 ✅, `plan_channels` 5/5 ✅. Security advisors: only the known kinds (server-only tables without policies — now also `setup_questions`, on purpose — and the secret-gated functions); the new public function is `public_shop_website()`.
+- End-to-end, Pro (`LITE_MODE` off), full suite: 59 passed, 23 skipped (Lite, mobile sign-in and admin suites need their switches), 3 failed, 6 did not run (they follow a failure in the same file):
+  - the paid billing test still waits for the Vault test key (owner's decision, unchanged since Stage B);
+  - the content lifecycle test: the post was deleted, but the page took over 5 s to move on while the machine was busy — passed when re-run;
+  - the Free plan test still expected one account in total — rewritten for one Page + one Instagram account, passes.
+  - Re-run after the fixes: Free plan 1/1, content 7/7, setup journey 2/2 ✅.
+- End-to-end, Lite (`LITE_MODE=on`): setup journey + Lite suite 6/6 ✅.
+- Test data removed after every run (businesses, setup rows, websites, questions, accounts, files: all 0, checked with SQL).
+
+### Phone check (360 px Android, Marathi, Hindi and English)
+17 screens in each language: choice, journey, Google profile (new, "Google तपासत आहे", with an AI answer), Facebook, Instagram, Review QR (empty, made, print card), website (new, saved), preview, Help, My Dukaan, "सगळं तयार!", Accounts.
+- No sideways scroll and no accessibility problems (axe, WCAG 2.2 AA) on any screen in any language.
+- Length in phone screens (Marathi): choice 1.6, journey 2.0, Google 3.4, Facebook 3.1, Instagram 2.8, Review QR 2.5, print card 1.1, website 2.4, preview 1.4, Help 1.3, "सगळं तयार!" 2.5. Hindi and English within ±0.1. The Google step is the longest because it lists every detail to copy plus the guide.
+- Fixed during the check: on the Website step and its card, "ऐच्छिक" showed twice (status and tag); now once.
+
 ### Owner to-dos
 1. **Approve the words** in [PHASE_10_STAGE_D_MARATHI.md](PHASE_10_STAGE_D_MARATHI.md) (or say what to change).
 2. **Deploy** only with the owner's yes. At deploy time, `*.dukaansathi.co.in` is added to the Vercel project (Domains), so that shop addresses reach the app. Nothing is public before Stage E: on Manual, a website stays a draft.
