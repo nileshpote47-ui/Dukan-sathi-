@@ -28,7 +28,7 @@ async function hasPaidPlan(userId: string): Promise<boolean> {
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('business_subscriptions')
-    .select('status, current_period_start, current_period_end, cancel_at_period_end, created_at, billing_plans(slug)')
+    .select('status, provider, current_period_start, current_period_end, cancel_at_period_end, created_at, billing_plans(slug)')
     .eq('owner_id', userId)
     .order('created_at', { ascending: false })
     .limit(10)

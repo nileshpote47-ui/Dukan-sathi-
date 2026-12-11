@@ -2,14 +2,15 @@ import 'server-only'
 import { cache } from 'react'
 import { requireUser } from '@/lib/auth/dal'
 import { FEATURE_KEYS, type FeatureKey } from '@/lib/config/billing'
-import { displayState, entitlingSubscription } from '@/lib/billing/state'
+import { canStartTrial, displayState, entitlingSubscription } from '@/lib/billing/state'
 import { createClient } from '@/lib/supabase/server'
 import type { Tables } from '@/types/database'
 import { log } from '@/lib/observability/log'
 
 /*
  * Billing reads. Plans are public reference data; subscriptions, payments and usage are read
- * as the signed-in owner (RLS: owner only). Nothing here writes.
+ * as the signed-in owner (RLS: owner only). The only write is settling an ended free trial
+ * (billing_settle_my_trial: trial credits end with the trial) so the numbers shown are the real ones.
  */
 
 export type Plan = Tables<'billing_plans'> & { entitlements: Record<FeatureKey, number> }
@@ -54,11 +55,16 @@ export interface BillingOverview {
   state: ReturnType<typeof displayState>
   usage: UsageRow[]
   payments: Payment[]
+  /** Plans this shop may try free once (never had a trial or a paid plan; trial days are plan data). */
+  trialPlans: Plan[]
 }
 
 export async function getBillingOverview(): Promise<BillingOverview> {
   const user = await requireUser()
   const supabase = await createClient()
+  // An ended free trial: its extra credits end with it (runs once; nothing to do for most shops).
+  const settled = await supabase.rpc('billing_settle_my_trial')
+  if (settled.error) log.error('[billing] settle trial', settled.error.code)
   const [plans, subs, payments, usage] = await Promise.all([
     getPlans(),
     supabase.from('business_subscriptions').select('*').eq('owner_id', user.id).order('created_at', { ascending: false }).limit(10),
@@ -81,5 +87,6 @@ export async function getBillingOverview(): Promise<BillingOverview> {
     state: displayState(current, latest),
     usage: (usage.data ?? []) as UsageRow[],
     payments: payments.data ?? [],
+    trialPlans: canStartTrial(subs.data ?? []) ? plans.filter((p) => p.price_paise > 0 && p.trial_days > 0) : [],
   }
 }

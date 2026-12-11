@@ -1,9 +1,11 @@
-import { AlertTriangle, ArrowRight, Bot, CalendarHeart, Heart, ImageOff, MessageSquare, Pencil, Plus, Send, Tag, ShoppingBag, type LucideIcon } from 'lucide-react'
+import { AlertTriangle, ArrowRight, Bot, CalendarHeart, Gift, Heart, ImageOff, MessageSquare, Pencil, Plus, Send, Tag, ShoppingBag, type LucideIcon } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { IdeaActions } from '@/components/home/idea-actions'
 import { LiteHome } from '@/components/lite/lite-home'
 import { PublishSheet } from '@/components/publishing/publish-sheet'
+import { StatusShareButton } from '@/components/publishing/status-share-button'
+import type { PublishMediaOption } from '@/lib/data/publish-options'
 import { buttonVariants } from '@/components/ui/button'
 import { requireOnboardedBusiness } from '@/lib/auth/dal'
 import { DEFAULT_LANGUAGE, isLanguageCode, type LanguageCode } from '@/lib/config/languages'
@@ -22,6 +24,7 @@ import { ideasForToday } from '@/lib/ideas/today'
 import { cn } from '@/lib/utils/cn'
 import { intlLocale, istDateKey } from '@/lib/utils/datetime'
 import { greetingKey } from '@/lib/utils/greeting'
+import { trialDaysLeft } from '@/lib/billing/state'
 import { getModeState } from '@/lib/modes/mode'
 import { isAIConfigured } from '@/services/ai/provider'
 
@@ -33,6 +36,9 @@ const KIND_ICONS: Record<ReadyPostKind, LucideIcon> = { festival: CalendarHeart,
  * Home (dashboard redesign, owner's request 2026-12-06): today's ready post with "Post now" and "Edit",
  * and this week's real numbers. Making new posts happens on Create.
  */
+/** WhatsApp Status: a reel goes as its video, other posts with their newest picture (same as the publish sheet). */
+const statusMediaFor = (media: PublishMediaOption[]) => media.find((m) => m.kind === 'video') ?? media[0] ?? null
+
 export default async function HomePage() {
   const [{ business, profile }, mode] = await Promise.all([requireOnboardedBusiness(), getModeState()])
   // Lite (Phase 10, Stage C): "माझा सेटअप" — one next step and today's post.
@@ -135,6 +141,9 @@ export default async function HomePage() {
                 {t('common.edit')}
               </Link>
             </div>
+            {readyItem && publish && statusMediaFor(publish.media) && (
+              <StatusShareButton media={statusMediaFor(publish.media)!} title={readyItem.title} text={publish.sheetCaptions.WHATSAPP} />
+            )}
           </div>
         ) : idea ? (
           <div className="flex flex-col gap-4 p-4">
@@ -153,6 +162,18 @@ export default async function HomePage() {
           </div>
         ) : null}
       </section>
+
+      {/* Free trial (competitor feature list, stage 1): how long is left, and that nothing will be charged. */}
+      {billing.state === 'trial' && (
+        <Link
+          href="/dashboard/billing#plans"
+          className="flex min-h-14 items-center gap-3 rounded-2xl border border-success/30 bg-success-soft px-4 py-3 font-semibold transition hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          <Gift aria-hidden className="size-6 shrink-0 text-success" />
+          <span className="flex-1">{t('home.trial', { plan: billing.currentPlan.name, n: trialDaysLeft(billing.current?.current_period_end ?? null) })}</span>
+          <ArrowRight aria-hidden className="size-5 text-success" />
+        </Link>
+      )}
 
       {autopilotPending > 0 && (
         <Link

@@ -78,6 +78,9 @@ export function PlanCard({ plan, t, current, action, fold }: { plan: Plan; t: Tr
           <span className="text-base font-medium text-muted-foreground"> / {t('billing.month')}</span>
         </p>
         {plan.price_paise > 0 && !plan.is_price_final && <p className="mt-1 text-xs text-muted-foreground">{t('billing.placeholderPrice')}</p>}
+        {plan.price_paise > 0 && plan.trial_days > 0 && (
+          <p className="mt-2 inline-flex rounded-full bg-success-soft px-3 py-1 text-xs font-semibold text-success">{t('billing.trial.badge', { n: plan.trial_days })}</p>
+        )}
       </div>
       <div className="flex flex-col gap-1">
         {list(shown)}

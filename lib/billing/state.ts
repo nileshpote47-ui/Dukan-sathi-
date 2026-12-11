@@ -7,6 +7,8 @@ import type { SubscriptionStatus } from '@/lib/config/billing'
 
 export interface SubscriptionLike {
   status: string
+  /** 'trial' ends at its exact end (nothing renews it); paid plans keep one extra day for the renewal webhook. */
+  provider?: string
   current_period_start: string | null
   current_period_end: string | null
   cancel_at_period_end: boolean
@@ -18,10 +20,11 @@ const DAY = 24 * 60 * 60 * 1000
 /**
  * Same rule as the database: only ACTIVE gives paid access, until the period end + 1 day
  * (time for the renewal webhook). A failed renewal (PAST_DUE) pauses access immediately.
+ * A free trial ends exactly at its end.
  */
 export function isEntitling(sub: SubscriptionLike, now = Date.now()): boolean {
   if (sub.status !== 'ACTIVE' || !sub.current_period_end) return false
-  return now < new Date(sub.current_period_end).getTime() + DAY
+  return now < new Date(sub.current_period_end).getTime() + (sub.provider === 'trial' ? 0 : DAY)
 }
 
 export function entitlingSubscription<T extends SubscriptionLike>(subs: T[], now = Date.now()): T | null {
@@ -32,12 +35,14 @@ export function entitlingSubscription<T extends SubscriptionLike>(subs: T[], now
   )
 }
 
-export type BillingDisplayState = 'free' | 'renewing' | 'cancel_at_period_end' | 'past_due' | 'activating' | 'expired'
+export type BillingDisplayState = 'free' | 'trial' | 'trial_ended' | 'renewing' | 'cancel_at_period_end' | 'past_due' | 'activating' | 'expired'
 
 /** What the owner sees on the billing page. Never derived from the browser. */
 export function displayState(current: SubscriptionLike | null, latest: SubscriptionLike | null, now = Date.now()): BillingDisplayState {
+  if (current?.provider === 'trial') return 'trial'
   if (current) return current.cancel_at_period_end ? 'cancel_at_period_end' : 'renewing'
   if (latest?.status === 'AUTHENTICATED') return 'activating'
+  if (latest?.provider === 'trial') return 'trial_ended'
   if (latest?.status === 'PAST_DUE') return 'past_due'
   if (latest && (['ACTIVE', 'EXPIRED', 'CANCELLED'] as SubscriptionStatus[]).includes(latest.status as SubscriptionStatus)) {
     // Had a paid plan that is no longer active (period over, cancelled or renewal failed).
@@ -52,4 +57,19 @@ export function usageLevel(remaining: number, limit: number, lowShare: number): 
   if (remaining <= 0) return 'reached'
   if (limit > 0 && remaining / limit <= lowShare) return 'low'
   return 'available'
+}
+
+/**
+ * May this shop start its one free trial? Only when it never had a trial and never had a paid or complimentary
+ * plan (a checkout that was started but never paid does not count). The database checks the same rule
+ * (billing_start_trial); this only decides whether the button is shown.
+ */
+export function canStartTrial(subs: { provider: string; status: string }[]): boolean {
+  return !subs.some((s) => s.provider === 'trial' || s.status !== 'AUTHENTICATED')
+}
+
+/** Whole days left in a trial, counted up (a trial ending in 3 hours still has "1 day" left). */
+export function trialDaysLeft(end: string | null, now = Date.now()): number {
+  if (!end) return 0
+  return Math.max(0, Math.ceil((new Date(end).getTime() - now) / DAY))
 }

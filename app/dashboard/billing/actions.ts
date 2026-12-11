@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { requireOnboardedBusiness, requireUser } from '@/lib/auth/dal'
-import { isComplimentary, isPaidPlanSlug, planRank, type PaidPlanSlug } from '@/lib/config/billing'
+import { isPaidPlanSlug, isProviderless, isTrial, planRank, type PaidPlanSlug } from '@/lib/config/billing'
 import { getBillingOverview } from '@/lib/data/billing'
 import type { MessageKey } from '@/lib/i18n'
 import { createClient } from '@/lib/supabase/server'
@@ -50,7 +50,8 @@ export async function startCheckout(planSlug: unknown): Promise<ActionResult<Sta
   const plan = overview.plans.find((p) => p.slug === planSlug)
   if (!plan) return { ok: false, error: 'errors.validation' }
   // Only upgrades (or a first paid plan). Downgrades: cancel, then choose after the period ends.
-  if (overview.current && planRank(overview.currentPlan.slug) >= planRank(plan.slug)) {
+  // During a free trial any paid plan can be bought (the trial is not a payment; nothing to cancel).
+  if (overview.current && !isTrial(overview.current) && planRank(overview.currentPlan.slug) >= planRank(plan.slug)) {
     return { ok: false, error: overview.currentPlan.slug === plan.slug ? 'billing.error.alreadyOnPlan' : 'billing.error.downgrade' }
   }
 
@@ -108,7 +109,7 @@ export async function cancelSubscription(): Promise<ActionResult> {
   await requireOnboardedBusiness()
   const overview = await getBillingOverview()
   const sub = overview.current
-  if (!sub || sub.cancel_at_period_end || isComplimentary(sub)) return { ok: false, error: 'billing.error.nothingToCancel' }
+  if (!sub || sub.cancel_at_period_end || isProviderless(sub)) return { ok: false, error: 'billing.error.nothingToCancel' }
   try {
     await getBillingProvider(sub.provider as 'razorpay' | 'mock').cancelSubscription(sub.provider_subscription_id, { atCycleEnd: true })
   } catch (error) {
@@ -119,6 +120,28 @@ export async function cancelSubscription(): Promise<ActionResult> {
   if (error) log.error('[billing] mark cancel failed', { code: error.code })
   revalidatePath('/dashboard/billing')
   return { ok: true, message: 'billing.cancelRequested' }
+}
+
+/**
+ * Start the shop's one free trial of a paid plan (competitor feature list, stage 1). The client names only the
+ * plan; the database decides everything else in billing_start_trial(): which plans have a trial and how long
+ * (plan data), one trial per shop that never paid, a plain row with no payment provider. No card is asked for and
+ * nothing is ever charged: when the trial ends the shop is back on Free unless the owner buys a plan.
+ */
+export async function startTrial(planSlug: unknown): Promise<ActionResult> {
+  await requireOnboardedBusiness()
+  if (typeof planSlug !== 'string' || !isPaidPlanSlug(planSlug)) return { ok: false, error: 'errors.validation' }
+  const supabase = await createClient()
+  const { error } = await supabase.rpc('billing_start_trial', { p_plan_slug: planSlug })
+  if (error) {
+    if (error.message.includes('billing:trial_used')) return { ok: false, error: 'billing.trial.used' }
+    if (error.message.includes('billing:trial_not_offered')) return { ok: false, error: 'billing.trial.notOffered' }
+    log.error('[billing] start trial', { code: error.code })
+    return { ok: false, error: 'errors.generic' }
+  }
+  log.info('[billing] trial started', { plan: planSlug })
+  revalidatePath('/dashboard', 'layout')
+  return { ok: true, message: 'billing.trial.started' }
 }
 
 const mockSchema = z.object({ subscriptionId: z.string().max(100), outcome: z.enum(['success', 'failure']) })
