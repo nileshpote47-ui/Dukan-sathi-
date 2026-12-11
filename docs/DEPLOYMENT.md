@@ -103,7 +103,7 @@ Replace `<app>` with the production origin: `https://dukaansathi.co.in` since 20
 | Meta | Deauthorize callback / Data deletion callback | `<app>/api/webhooks/meta/deauthorize` / `<app>/api/webhooks/meta/deauthorize?type=deletion` |
 | Meta (WhatsApp) | Webhook callback URL | `<app>/api/webhooks/meta` (verify token = `META_WEBHOOK_VERIFY_TOKEN`) |
 | Google OAuth | Authorized redirect URIs | `<app>/api/social/google_business_profile/callback`, `<app>/api/social/youtube/callback` |
-| Razorpay | Webhook URL | `<app>/api/billing/webhooks/razorpay` (secret = Vault `razorpay_webhook_secret`) |
+| Razorpay | Webhook URL | `<app>/api/billing/webhooks/razorpay` (secret = Vault `razorpay_webhook_secret`); events: the subscription and payment events, plus `order.paid` for one-time fees (Phase 10 Stage E) |
 | Scheduler | Vault `publishing_runner_url` | `<app>/api/publishing/run` |
 
 ## Razorpay

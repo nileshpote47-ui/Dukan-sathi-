@@ -720,9 +720,14 @@ Built and checked 2026-12-11 (section 8 of the plan). The database part (`202612
 - **Found and fixed:** "already paid" counted the owner's paid orders of a shop that had been deleted, so an owner who deleted their shop and made a new one could never pay for the new shop's Automatic setup. Paid orders now count only for the owner's current shop (`getPaidOrders()`, `lib/data/billing.ts`). Two test checks were also limited to the test shop (the test user keeps payments of earlier runs).
 - Test data of this run removed and checked with SQL: test shops, setup, websites, subscriptions, files 0; the run's 3 orders, 7 payments and 9 webhook records (mock, test user) deleted. The 18 older test payments from earlier phases are unchanged.
 
+### Deployed (2026-12-11)
+- With the owner's yes, after the owner added `order.paid` to the Razorpay webhook: main fast-forwarded to `08bf863`, Vercel production READY, no runtime errors.
+- Checked on dukaansathi.co.in with the e2e test user and test shop (removed afterwards, checked with SQL: shops, setup, websites, orders, files 0). The pay button was **not** pressed: no Razorpay order was made and no money moved. Choice screen shows ₹1,049 once, `name.dukaansathi.co.in`, "your own name — coming soon", the free-month rule and "from year 2: ₹199"; the real pay button and the Razorpay note show (Razorpay is set up on production); Manual journey shows the "move to Automatic" card; the owner cannot set the Automatic path; website preview + approval stays a draft (`/site/<name>` 404, not in `public_shop_website()`); setup, website, Billing, Home, My Dukaan and Help 200 with no sideways scroll.
+- **Production is on Razorpay live mode (since 2026-12-04)**, so the ₹1,049 and ₹199 buttons take real money from now on. An earlier line here said "still in test mode"; that was wrong and is corrected below.
+
 ### Not built / owner to-dos
-1. **Before deploying:** in the Razorpay dashboard, add `order.paid` to the webhook events. Without it the money is taken but the shop never moves to Automatic (after a minute the page says "तुमचे पैसे जात आहेत, पण नेहमीपेक्षा जास्त वेळ लागत आहे…").
-2. **Razorpay is still in test mode** on production: the pay buttons take only test payments until the live keys are set (as for the plans).
+1. ~~**Before deploying:** add `order.paid` to the Razorpay webhook events~~ — done by the owner 2026-12-11. (Without it the money is taken but the shop never moves to Automatic; after a minute the page says "तुमचे पैसे जात आहेत, पण नेहमीपेक्षा जास्त वेळ लागत आहे…".)
+2. **Razorpay live mode:** production has used the live keys since 2026-12-04, so these are real payments. The first real ₹1,049 payment is the only full live check of `order.paid` (paid tests used the mock provider); the owner can make one from their own test shop and refund it from the Razorpay dashboard, as was done for the first ₹199 Starter payment.
 3. **Own domain:** pick a registrar later; the interface is ready (`services/domains/`).
 4. **Reminders by email/SMS:** today they are in the app (Home, bell). Sending them needs an email sender and a scheduled job — not built.
 5. **Refund policy:** may need a line on the one-time fees (owner decides).
