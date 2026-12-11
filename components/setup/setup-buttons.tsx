@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { useToast } from '@/components/ui/toast'
 import type { SetupStep } from '@/lib/config/setup'
 import { useI18n } from '@/lib/i18n/provider'
+import { formatDate, intlLocale } from '@/lib/utils/datetime'
 import type { ActionResult } from '@/lib/validation/result'
 import { chooseManualAction, finishSetupAction, googleSubmittedAction, setLaterAction } from '@/app/dashboard/setup/actions'
 
@@ -16,14 +17,14 @@ function useSetupAction() {
   const toast = useToast()
   const router = useRouter()
   const [pending, start] = useTransition()
-  const run = (action: () => Promise<ActionResult>, after?: () => void) =>
+  const run = <T,>(action: () => Promise<ActionResult<T>>, after?: (data: T | undefined) => void) =>
     start(async () => {
       const result = await action()
       if (!result.ok) {
         toast.error(t(result.error))
         return
       }
-      if (after) after()
+      if (after) after(result.data)
       else router.refresh()
     })
   return { pending, run }
@@ -71,8 +72,9 @@ export function GoogleSubmittedButton({ submitted }: { submitted: boolean }) {
 
 /** "सगळं तयार!" → "Pro सुरू करा": checked again on the server, then the owner lands on Pro's home. */
 export function FinishSetupButton() {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const router = useRouter()
+  const toast = useToast()
   const [done, setDone] = useState(false)
   const { pending, run } = useSetupAction()
   return (
@@ -84,8 +86,10 @@ export function FinishSetupButton() {
       loading={pending}
       disabled={done}
       onClick={() =>
-        run(finishSetupAction, () => {
+        run(finishSetupAction, (data) => {
           setDone(true)
+          // The free Starter month (Stage E) was given by the server just now.
+          if (data?.freeMonthEndsAt) toast.success(t('setup.finish.freeMonthStarted', { date: formatDate(data.freeMonthEndsAt, intlLocale(locale)) }))
           router.push('/dashboard')
           router.refresh()
         })

@@ -3,14 +3,14 @@
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { requireOnboardedBusiness, requireUser } from '@/lib/auth/dal'
-import { isComplimentary, isPaidPlanSlug, planRank, type PaidPlanSlug } from '@/lib/config/billing'
+import { isFreeMonth, isPaidPlanSlug, isUnpaidSubscription, planRank, type PaidPlanSlug } from '@/lib/config/billing'
 import { getBillingOverview } from '@/lib/data/billing'
-import type { MessageKey } from '@/lib/i18n'
 import { createClient } from '@/lib/supabase/server'
 import type { ActionResult } from '@/lib/validation/result'
 import { getBillingProvider, getBillingProviderId } from '@/services/billing/provider'
 import { MockBillingProvider, mockSubscriptionEvent, planFromMockSubscription } from '@/services/billing/providers/mock'
-import { BillingError, type CheckoutSession } from '@/services/billing/types'
+import type { CheckoutSession } from '@/services/billing/types'
+import { billingFailure } from '@/lib/billing/errors'
 import { processBillingWebhook } from '@/services/billing/webhook'
 import { log } from '@/lib/observability/log'
 
@@ -20,22 +20,6 @@ import { log } from '@/lib/observability/log'
  * the checkout signature is verified here, and the plan is activated only by the provider's
  * signed webhook (processed in the database).
  */
-
-const BILLING_ERRORS: Record<BillingError['code'], MessageKey> = {
-  not_configured: 'billing.error.notConfigured',
-  plan_mismatch: 'billing.error.notConfigured',
-  provider_error: 'billing.error.provider',
-  invalid_request: 'billing.error.provider',
-}
-
-function billingFailure(error: unknown, what: string): { ok: false; error: MessageKey } {
-  if (error instanceof BillingError) {
-    log.error(`[billing] ${what}`, { code: error.code, message: error.message.slice(0, 300) })
-    return { ok: false, error: BILLING_ERRORS[error.code] }
-  }
-  log.error(`[billing] ${what}`, error instanceof Error ? error.message.slice(0, 300) : 'unknown')
-  return { ok: false, error: 'billing.error.provider' }
-}
 
 export type StartCheckoutResult = CheckoutSession & { planName: string; prefill: { email?: string; contact?: string } }
 
@@ -50,9 +34,15 @@ export async function startCheckout(planSlug: unknown): Promise<ActionResult<Sta
   const plan = overview.plans.find((p) => p.slug === planSlug)
   if (!plan) return { ok: false, error: 'errors.validation' }
   // Only upgrades (or a first paid plan). Downgrades: cancel, then choose after the period ends.
-  if (overview.current && planRank(overview.currentPlan.slug) >= planRank(plan.slug)) {
+  // During the free Starter month (Stage E) the owner may choose to keep Starter: it starts when the free month ends,
+  // so no free day is lost and nothing is charged before then (master prompt 8: "Paying uses the existing checkout").
+  const freeMonth = isFreeMonth(overview.current) ? overview.current : null
+  const continueStarter = Boolean(freeMonth && plan.slug === overview.currentPlan.slug)
+  if (overview.current && !continueStarter && planRank(overview.currentPlan.slug) >= planRank(plan.slug)) {
     return { ok: false, error: overview.currentPlan.slug === plan.slug ? 'billing.error.alreadyOnPlan' : 'billing.error.downgrade' }
   }
+  if (continueStarter && overview.continuing) return { ok: false, error: 'billing.error.alreadyOnPlan' }
+  const startAt = continueStarter && freeMonth?.current_period_end ? new Date(freeMonth.current_period_end) : undefined
 
   try {
     const session = await getBillingProvider().createSubscription({
@@ -61,8 +51,9 @@ export async function startCheckout(planSlug: unknown): Promise<ActionResult<Sta
       currency: plan.currency,
       businessId: business.id,
       ownerId: user.id,
+      startAt: startAt && startAt.getTime() > Date.now() + 60_000 ? startAt : undefined,
     })
-    log.info('[billing] checkout started', { provider: session.provider, plan: plan.slug })
+    log.info('[billing] checkout started', { provider: session.provider, plan: plan.slug, later: Boolean(startAt) })
     return {
       ok: true,
       data: {
@@ -108,7 +99,7 @@ export async function cancelSubscription(): Promise<ActionResult> {
   await requireOnboardedBusiness()
   const overview = await getBillingOverview()
   const sub = overview.current
-  if (!sub || sub.cancel_at_period_end || isComplimentary(sub)) return { ok: false, error: 'billing.error.nothingToCancel' }
+  if (!sub || sub.cancel_at_period_end || isUnpaidSubscription(sub)) return { ok: false, error: 'billing.error.nothingToCancel' }
   try {
     await getBillingProvider(sub.provider as 'razorpay' | 'mock').cancelSubscription(sub.provider_subscription_id, { atCycleEnd: true })
   } catch (error) {
@@ -140,22 +131,37 @@ export async function completeMockCheckout(
   if (parsed.data.outcome === 'failure') return { ok: false, error: 'billing.paymentFailed' }
 
   const provider = getBillingProvider('mock') as MockBillingProvider
-  const plan = (await getBillingOverview()).plans.find((p) => p.slug === planSlug)!
+  const overview = await getBillingOverview()
+  const plan = overview.plans.find((p) => p.slug === planSlug)!
   const paymentId = `mock_pay_${globalThis.crypto.randomUUID().replaceAll('-', '')}`
   const now = new Date()
   const end = new Date(now)
   end.setMonth(end.getMonth() + 1)
-  const body = mockSubscriptionEvent({
-    event: 'subscription.activated',
-    subscriptionId: parsed.data.subscriptionId,
-    status: 'active',
-    businessId: business.id,
-    ownerId: user.id,
-    planSlug,
-    periodStart: now,
-    periodEnd: end,
-    payment: { id: paymentId, amount: plan.price_paise, status: 'captured' },
-  })
+  // Keeping Starter during the free month: like Razorpay with start_at, the subscription is only authorised now
+  // and becomes active (and is charged) when the free month ends.
+  const later = isFreeMonth(overview.current) && overview.currentPlan.slug === planSlug
+  const body = later
+    ? mockSubscriptionEvent({
+        event: 'subscription.authenticated',
+        subscriptionId: parsed.data.subscriptionId,
+        status: 'authenticated',
+        businessId: business.id,
+        ownerId: user.id,
+        planSlug,
+        periodStart: null,
+        periodEnd: null,
+      })
+    : mockSubscriptionEvent({
+        event: 'subscription.activated',
+        subscriptionId: parsed.data.subscriptionId,
+        status: 'active',
+        businessId: business.id,
+        ownerId: user.id,
+        planSlug,
+        periodStart: now,
+        periodEnd: end,
+        payment: { id: paymentId, amount: plan.price_paise, status: 'captured' },
+      })
   const eventId = `mock_evt_${globalThis.crypto.randomUUID()}`
   const outcome = await processBillingWebhook({ provider: 'mock', eventId, rawBody: body, signature: provider.signWebhook(body) })
   if (outcome !== 'processed') return { ok: false, error: 'billing.error.provider' }

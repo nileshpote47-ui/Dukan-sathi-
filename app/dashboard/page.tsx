@@ -2,6 +2,7 @@ import { AlertTriangle, ArrowRight, Bot, CalendarHeart, Heart, ImageOff, Message
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { IdeaActions } from '@/components/home/idea-actions'
+import { RenewalCards } from '@/components/billing/renewal-cards'
 import { LiteHome } from '@/components/lite/lite-home'
 import { PublishSheet } from '@/components/publishing/publish-sheet'
 import { buttonVariants } from '@/components/ui/button'
@@ -16,6 +17,7 @@ import { getPublishOptions } from '@/lib/data/publish-options'
 import { getWeeklyProgress } from '@/lib/data/progress'
 import { countPendingAutopilot } from '@/lib/data/autopilot'
 import { getAttentionSummary } from '@/lib/data/publishing'
+import { getRenewals } from '@/lib/data/renewals'
 import { getTranslator, type MessageKey } from '@/lib/i18n'
 import { presentIdeas } from '@/lib/ideas/present'
 import { ideasForToday } from '@/lib/ideas/today'
@@ -38,12 +40,13 @@ export default async function HomePage() {
   // Lite (Phase 10, Stage C): "माझा सेटअप" — one next step and today's post.
   if (mode.mode === 'LITE') return <LiteHome business={business} profile={profile} />
   const now = new Date()
-  const [ready, week, billing, autopilotPending, attention] = await Promise.all([
+  const [ready, week, billing, autopilotPending, attention, renewals] = await Promise.all([
     getTodaysReadyPost(now),
     getWeeklyProgress(now),
     getBillingOverview(),
     countPendingAutopilot(),
     getAttentionSummary(),
+    getRenewals(),
   ])
   // "Post now" opens the publish sheet: what it can post with, and the next free weekly slot.
   const readyItem = ready ? await getContentItem(ready.id) : null
@@ -153,6 +156,8 @@ export default async function HomePage() {
           </div>
         ) : null}
       </section>
+
+      <RenewalCards renewals={renewals} t={t} locale={locale} />
 
       {autopilotPending > 0 && (
         <Link

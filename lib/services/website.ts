@@ -2,6 +2,7 @@ import 'server-only'
 import sharp from 'sharp'
 import { requireUser } from '@/lib/auth/dal'
 import { MEDIA_BUCKET } from '@/lib/config/media'
+import { isWebsiteClosed } from '@/lib/billing/products'
 import { WEBSITE_BUCKET, WEBSITE_MAX_OFFERINGS, WEBSITE_PICTURE_MAX_BYTES, WEBSITE_PICTURE_MAX_SIDE, type WebsiteTemplate } from '@/lib/config/website'
 import { listOfferings } from '@/lib/data/offerings'
 import { getSetupState } from '@/lib/data/setup'
@@ -9,6 +10,8 @@ import { log } from '@/lib/observability/log'
 import { createClient } from '@/lib/supabase/server'
 import { buildSiteContent, type SiteContent } from '@/lib/website/content'
 import type { Json } from '@/types/database'
+import type { PostgrestError } from '@supabase/supabase-js'
+import type { MessageKey } from '@/lib/i18n'
 import { dbError, type ServiceResult } from './errors'
 
 /*
@@ -16,6 +19,13 @@ import { dbError, type ServiceResult } from './errors'
  * RLS, the column grants and shop_websites_guard() enforce the same rules (going public needs the Automatic path;
  * owners never close or reopen). The public page reads only the approved snapshot.
  */
+
+/** The website guard's refusals as friendly messages (shop_websites_guard). */
+function websiteDbError(error: PostgrestError): { ok: false; error: MessageKey } {
+  if (error.message?.includes('website:automatic_only')) return { ok: false, error: 'setup.website.publishSoon' }
+  if (error.message?.includes('website:renew')) return { ok: false, error: 'setup.website.renewFirst' }
+  return dbError(error)
+}
 
 /** Is this address free for the signed-in owner? (Their own address counts as free.) */
 export async function isSlugFree(slug: string): Promise<boolean> {
@@ -95,6 +105,8 @@ export async function approveWebsite(language: string | null): Promise<ServiceRe
   const state = await getSetupState()
   if (!state?.website) return { ok: false, error: 'setup.website.saveFirst' }
   if (state.website.status === 'CLOSED') return { ok: false, error: 'setup.website.closedNote' }
+  // A website whose paid year ended (Stage E) changes again only after the yearly payment.
+  if (isWebsiteClosed(state.website)) return { ok: false, error: 'setup.website.renewFirst' }
   const supabase = await createClient()
 
   const offerings = (await listOfferings()).slice(0, WEBSITE_MAX_OFFERINGS)
@@ -123,8 +135,7 @@ export async function approveWebsite(language: string | null): Promise<ServiceRe
     .eq('owner_id', user.id)
   if (error) {
     await supabase.storage.from(WEBSITE_BUCKET).remove([...copies.values()].map((c) => c.path))
-    if (error.message?.includes('website:automatic_only')) return { ok: false, error: 'setup.website.publishSoon' }
-    return dbError(error)
+    return websiteDbError(error)
   }
   await removeUnusedPictures(user.id, new Set([...copies.values()].map((c) => c.path)))
   return { ok: true }
@@ -139,9 +150,6 @@ export async function publishWebsite(): Promise<ServiceResult> {
   if (state.website.status !== 'DRAFT') return { ok: true }
   const supabase = await createClient()
   const { error } = await supabase.from('shop_websites').update({ status: 'PUBLISHED', published_at: new Date().toISOString() }).eq('owner_id', user.id)
-  if (error) {
-    if (error.message?.includes('website:automatic_only')) return { ok: false, error: 'setup.website.publishSoon' }
-    return dbError(error)
-  }
+  if (error) return websiteDbError(error)
   return { ok: true }
 }

@@ -1,6 +1,7 @@
 import 'server-only'
 import { ArrowRight, CalendarHeart, CheckCircle2, ChevronRight, Globe, ImageOff, PartyPopper, ShoppingBag, Store, Tag, type LucideIcon } from 'lucide-react'
 import Link from 'next/link'
+import { RenewalCards } from '@/components/billing/renewal-cards'
 import { IdeaActions } from '@/components/home/idea-actions'
 import { SharePostActions } from '@/components/lite/share-post-actions'
 import { SetupCount, SetupNext } from '@/components/setup/setup-journey'
@@ -11,6 +12,7 @@ import { DEFAULT_LANGUAGE, isLanguageCode, type LanguageCode } from '@/lib/confi
 import { getBillingOverview } from '@/lib/data/billing'
 import { getTodaysReadyPost, type ReadyPostKind } from '@/lib/data/home'
 import { countOfferings } from '@/lib/data/offerings'
+import { getRenewals } from '@/lib/data/renewals'
 import { getSetupState } from '@/lib/data/setup'
 import { getTranslator, type MessageKey } from '@/lib/i18n'
 import { presentIdeas } from '@/lib/ideas/present'
@@ -31,7 +33,13 @@ const KIND_ICONS: Record<ReadyPostKind, LucideIcon> = { festival: CalendarHeart,
  */
 export async function LiteHome({ business, profile }: { business: Tables<'businesses'>; profile: Tables<'profiles'> | null }) {
   const now = new Date()
-  const [offeringsCount, ready, billing, setup] = await Promise.all([countOfferings(), getTodaysReadyPost(now), getBillingOverview(), getSetupState()])
+  const [offeringsCount, ready, billing, setup, renewals] = await Promise.all([
+    countOfferings(),
+    getTodaysReadyPost(now),
+    getBillingOverview(),
+    getSetupState(),
+    getRenewals(),
+  ])
   const t = getTranslator(profile?.preferred_language)
   const locale = intlLocale(profile?.preferred_language)
   const progress = profileProgress({ business, offeringsCount })
@@ -132,6 +140,9 @@ export async function LiteHome({ business, profile }: { business: Tables<'busine
           </div>
         )}
       </section>
+
+      {/* Renewals (Stage E): the website year and the free Starter month. */}
+      <RenewalCards renewals={renewals} t={t} locale={locale} />
 
       {/* आजची पोस्ट: copy or send on WhatsApp; posting to Facebook/Instagram comes after the setup. */}
       <section aria-labelledby="today-title" className="overflow-hidden rounded-3xl border border-border bg-card shadow-card">

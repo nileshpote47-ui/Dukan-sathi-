@@ -5,16 +5,21 @@ import {
   type BillingProvider,
   type CheckoutConfirmation,
   type CheckoutSession,
+  type CreateOrderInput,
   type CreateSubscriptionInput,
+  type OrderConfirmation,
+  type OrderSession,
 } from '../types'
 
 /**
  * Razorpay Subscriptions (https://razorpay.com/docs/payments/subscriptions/), REST API with
  * Basic auth (key id : key secret), no SDK. Everything Razorpay-specific stays in this file.
- *   POST /v1/subscriptions                 create (plan_id, total_count, customer_notify, expire_by, notes)
+ *   POST /v1/subscriptions                 create (plan_id, total_count, customer_notify, expire_by, start_at, notes)
  *   POST /v1/subscriptions/:id/cancel      cancel_at_cycle_end true|false
  *   GET  /v1/plans/:id                     used to check the plan's amount/period before checkout
- * Checkout signature: HMAC-SHA256(razorpay_payment_id + "|" + subscription_id, key_secret).
+ *   POST /v1/orders                        one-time order (Stage E): amount, currency, receipt, notes
+ * Checkout signature: HMAC-SHA256(razorpay_payment_id + "|" + subscription_id, key_secret);
+ * for orders HMAC-SHA256(order_id + "|" + razorpay_payment_id, key_secret).
  * Webhook signature: HMAC-SHA256(raw body, webhook secret) in X-Razorpay-Signature.
  */
 
@@ -92,6 +97,7 @@ export class RazorpayProvider implements BillingProvider {
       quantity: 1,
       customer_notify: true,
       expire_by: Math.floor(Date.now() / 1000) + CHECKOUT_EXPIRY_SECONDS,
+      ...(input.startAt && { start_at: Math.floor(input.startAt.getTime() / 1000) }),
       // Signed back to us in every webhook: the business and plan this subscription is for.
       notes: { business_id: input.businessId, owner_id: input.ownerId, plan_slug: input.planSlug },
     })
@@ -100,6 +106,25 @@ export class RazorpayProvider implements BillingProvider {
 
   verifyCheckout({ paymentId, subscriptionId, signature }: CheckoutConfirmation): boolean {
     return signatureMatches(hmacHex(`${paymentId}|${subscriptionId}`, this.config.keySecret), signature)
+  }
+
+  async createOrder(input: CreateOrderInput): Promise<OrderSession> {
+    const order = await this.call<{ id: string; amount: number; currency: string }>('POST', '/orders', {
+      amount: input.pricePaise,
+      currency: input.currency,
+      receipt: `ds_${input.productSlug}_${Date.now()}`,
+      // Signed back to us in the "order.paid" webhook: the business, product and price this order is for.
+      // Razorpay notes are strings; the database compares price_paise with the paid amount.
+      notes: { business_id: input.businessId, owner_id: input.ownerId, product_slug: input.productSlug, price_paise: String(input.pricePaise) },
+    })
+    if (order.amount !== input.pricePaise || order.currency?.toUpperCase() !== input.currency) {
+      throw new BillingError('plan_mismatch', `Razorpay order ${order.id} does not match ${input.productSlug} (${input.pricePaise} ${input.currency})`)
+    }
+    return { provider: 'razorpay', orderId: order.id, amountPaise: order.amount, currency: input.currency, keyId: this.config.keyId }
+  }
+
+  verifyOrderCheckout({ paymentId, orderId, signature }: OrderConfirmation): boolean {
+    return signatureMatches(hmacHex(`${orderId}|${paymentId}`, this.config.keySecret), signature)
   }
 
   async cancelSubscription(subscriptionId: string, { atCycleEnd }: { atCycleEnd: boolean }): Promise<void> {

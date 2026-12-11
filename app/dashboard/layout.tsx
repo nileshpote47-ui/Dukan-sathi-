@@ -8,6 +8,7 @@ import { requireOnboardedBusiness } from '@/lib/auth/dal'
 import { getMessages, getTranslator, type MessageKey } from '@/lib/i18n'
 import { getAttentionSummary } from '@/lib/data/publishing'
 import { countPendingAutopilot } from '@/lib/data/autopilot'
+import { getRenewals } from '@/lib/data/renewals'
 import { formatLocation } from '@/lib/utils/business'
 import { DEFAULT_LANGUAGE, isLanguageCode } from '@/lib/config/languages'
 import { getModeState } from '@/lib/modes/mode'
@@ -27,8 +28,11 @@ export default async function DashboardLayout({ children }: { children: ReactNod
     businessName: business.business_name,
     businessMeta: [t(`category.${business.business_category}` as MessageKey), formatLocation(business)].filter(Boolean).join(' · '),
     attention: lite
-      ? { failedJobs: 0, accountsToReconnect: 0, autopilotPending: 0 }
-      : { ...(await getAttentionSummary()), autopilotPending: await countPendingAutopilot() },
+      ? { failedJobs: 0, accountsToReconnect: 0, autopilotPending: 0, renewals: 0 }
+      : await (async () => {
+          const [summary, autopilotPending, renewals] = await Promise.all([getAttentionSummary(), countPendingAutopilot(), getRenewals()])
+          return { ...summary, autopilotPending, renewals: renewals.count }
+        })(),
   }
   const modeSwitch = (onDark: boolean) =>
     mode.switchAvailable ? (

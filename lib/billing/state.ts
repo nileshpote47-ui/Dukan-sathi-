@@ -7,6 +7,8 @@ import type { SubscriptionStatus } from '@/lib/config/billing'
 
 export interface SubscriptionLike {
   status: string
+  /** 'free_month' ends exactly at its end (no grace day); others get one day for the renewal webhook. */
+  provider?: string
   current_period_start: string | null
   current_period_end: string | null
   cancel_at_period_end: boolean
@@ -18,10 +20,11 @@ const DAY = 24 * 60 * 60 * 1000
 /**
  * Same rule as the database: only ACTIVE gives paid access, until the period end + 1 day
  * (time for the renewal webhook). A failed renewal (PAST_DUE) pauses access immediately.
+ * The free Starter month (provider 'free_month', Stage E) ends exactly at its end: nothing renews it.
  */
 export function isEntitling(sub: SubscriptionLike, now = Date.now()): boolean {
   if (sub.status !== 'ACTIVE' || !sub.current_period_end) return false
-  return now < new Date(sub.current_period_end).getTime() + DAY
+  return now < new Date(sub.current_period_end).getTime() + (sub.provider === 'free_month' ? 0 : DAY)
 }
 
 export function entitlingSubscription<T extends SubscriptionLike>(subs: T[], now = Date.now()): T | null {
@@ -32,10 +35,11 @@ export function entitlingSubscription<T extends SubscriptionLike>(subs: T[], now
   )
 }
 
-export type BillingDisplayState = 'free' | 'renewing' | 'cancel_at_period_end' | 'past_due' | 'activating' | 'expired'
+export type BillingDisplayState = 'free' | 'free_month' | 'renewing' | 'cancel_at_period_end' | 'past_due' | 'activating' | 'expired'
 
 /** What the owner sees on the billing page. Never derived from the browser. */
 export function displayState(current: SubscriptionLike | null, latest: SubscriptionLike | null, now = Date.now()): BillingDisplayState {
+  if (current?.provider === 'free_month') return 'free_month'
   if (current) return current.cancel_at_period_end ? 'cancel_at_period_end' : 'renewing'
   if (latest?.status === 'AUTHENTICATED') return 'activating'
   if (latest?.status === 'PAST_DUE') return 'past_due'
