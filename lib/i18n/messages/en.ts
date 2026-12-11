@@ -1941,6 +1941,7 @@ export const en = {
   'liteHome.setup.allDone': "All done! See what is live",
   'liteHome.setup.allSteps': "See all steps",
   'publishing.accounts.onePerChannel': "{plan} plan: one Facebook Page and one Instagram account. Connect one at a time.",
+  'publishing.accounts.perChannelFull': "{plan} plan: one Facebook Page and one Instagram account. To connect a different one, remove the connected one first.",
   'billing.accountsPerChannel': "{n} account each on Facebook and Instagram",
   'site.contact': "Contact",
   'site.call': "Call",

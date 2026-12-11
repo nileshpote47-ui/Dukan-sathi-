@@ -4,7 +4,7 @@
 
 Every Marathi string that Stage D added or changed (the setup journey, the written guides, the website, the Review QR and "मला समजलं नाही, विचारा"). The owner approves each one; anything that reads wrong is changed before the stage goes live. Hindi follows the same meaning (shown in the last column). App and button names of other apps (Google Maps, Facebook, Instagram, "Verify", "Share") stay in English on purpose: that is what the owner sees on their phone.
 
-Totals: **220 new**, **2 changed**, **2 removed**.
+Totals: **221 new**, **2 changed**, **2 removed**.
 
 ## 1. Changed strings
 
@@ -191,7 +191,7 @@ Totals: **220 new**, **2 changed**, **2 removed**.
 | 130 | `setup.instagram.connect` | Connect Instagram | **Instagram जोडा** | Instagram जोड़ें |
 | 131 | `setup.instagram.done` | Connected ✓ {name} | **जोडलं ✓ {name}** | जुड़ गया ✓ {name} |
 | 132 | `setup.meta.reviewNote` | Facebook's approval for our app is still pending. Until then, connecting works only for some shops. Make your Page now — once approved, you can connect it from here. | **आमच्या app ला Facebook ची मंजुरी अजून बाकी आहे. तोपर्यंत जोडणं काही दुकानांसाठीच चालेल. तुम्ही Page आत्ताच तयार करा — मंजुरी मिळाली की इथून जोडता येईल.** | हमारे ऐप को Facebook की मंज़ूरी अभी बाकी है. तब तक जोड़ना कुछ दुकानों के लिए ही चलेगा. पेज अभी बना लें — मंज़ूरी मिलते ही यहाँ से जोड़ सकेंगे. |
-| 133 | `setup.meta.planNo` | Your {plan} plan cannot connect this. | **तुमच्या {plan} plan मध्ये हे जोडता येत नाही.** | आपके {plan} प्लान में यह नहीं जुड़ सकता. |
+| 133 | `setup.meta.planNo` | Your {plan} plan cannot connect this. | **तुमच्या {plan} प्लॅनमध्ये हे जोडता येत नाही.** | आपके {plan} प्लान में यह नहीं जुड़ सकता. |
 | 134 | `setup.meta.safety` | We never ask for your password. Log in only on Facebook's own page. | **आम्ही तुमचा password कधीच विचारत नाही. Login फक्त Facebook च्या पानावर करा.** | हम आपका पासवर्ड कभी नहीं माँगते. लॉगिन सिर्फ़ Facebook के पन्ने पर करें. |
 
 ### Website
@@ -290,7 +290,7 @@ Totals: **220 new**, **2 changed**, **2 removed**.
 | 204 | `liteHome.setup.start` | Start the setup | **सेटअप सुरू करा** | सेटअप शुरू करें |
 | 205 | `liteHome.setup.allDone` | All done! See what is live | **सगळं तयार! काय सुरू झालं ते पहा** | सब तैयार! क्या चालू हुआ देखें |
 | 206 | `liteHome.setup.allSteps` | See all steps | **सगळ्या पायऱ्या पहा** | सभी चरण देखें |
-| 207 | `publishing.accounts.onePerChannel` | {plan} plan: one Facebook Page and one Instagram account. Connect one at a time. | **{plan} plan: एक Facebook Page आणि एक Instagram खातं. एका वेळी एक जोडा.** | {plan} प्लान: एक Facebook पेज और एक Instagram खाता. एक बार में एक जोड़ें. |
+| 207 | `publishing.accounts.onePerChannel` | {plan} plan: one Facebook Page and one Instagram account. Connect one at a time. | **{plan} प्लॅन: एक Facebook Page आणि एक Instagram खातं. एका वेळी एक जोडा.** | {plan} प्लान: एक Facebook पेज और एक Instagram खाता. एक बार में एक जोड़ें. |
 | 208 | `billing.accountsPerChannel` | {n} account each on Facebook and Instagram | **Facebook आणि Instagram वर प्रत्येकी {n} खातं** | Facebook और Instagram पर हर एक में {n} खाता |
 
 ### Public shop website
@@ -310,3 +310,8 @@ Totals: **220 new**, **2 changed**, **2 removed**.
 | 219 | `site.closedTitle` | This website is closed for now | **ही वेबसाइट सध्या बंद आहे** | यह वेबसाइट अभी बंद है |
 | 220 | `site.closedBody` | Please check again later. | **कृपया नंतर पुन्हा पहा.** | कृपया बाद में फिर देखें. |
 
+### Other
+
+| # | Key | English | Marathi | Hindi |
+|---|---|---|---|---|
+| 221 | `publishing.accounts.perChannelFull` | {plan} plan: one Facebook Page and one Instagram account. To connect a different one, remove the connected one first. | **{plan} प्लॅन: एक Facebook Page आणि एक Instagram खातं. दुसरं जोडायचं असेल तर आधी जोडलेलं काढा.** | {plan} प्लान: एक Facebook पेज और एक Instagram खाता. दूसरा जोड़ना हो तो पहले जुड़ा हुआ हटाएं. |

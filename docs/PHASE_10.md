@@ -523,9 +523,11 @@ What owners see once it is deployed, with `LITE_MODE` still off (Pro for everyon
 - **Lite home:** it kept asking to finish the profile until all 9 answers were in, optional ones included, so an owner who skipped the photo never reached the setup. Now the setup opens once the 5 required answers are in, and a small "तुमच्या दुकानाची माहिती पूर्ण करा · 5 / 9" link stays for the optional ones.
 - **AI question limit:** owners could read their own question rows (and so the ids) and give back questions that were already answered, which would have got round the 10-a-day limit. Fixed by `20261211134136_setup_questions_private`: no reading the table, and giving back only within 2 minutes (pgTAP checks both).
 - **Marathi spelling:** "website" is now written "वेबसाइट" everywhere, as in the rest of the app.
+- **Accounts page on Free with both connected:** it said "Free plan: 2 connected account. To add another, remove this one…". It now says the rule (one Page and one Instagram account; remove the connected one to connect a different one) — 1 new string. Two Marathi strings said "plan" in English; now "प्लॅन" like everywhere else.
+- **Free plan end-to-end test** still expected the old rule (one account in total); it now checks one Page + one Instagram account, the server refusing a second of either, and the pricing lines.
 
 ### Words
-- 220 new Marathi (and Hindi) strings, 2 changed and 2 removed. The changed and removed ones are the old "लवकरच" texts on the Lite home and Help.
+- 221 new Marathi (and Hindi) strings, 2 changed and 2 removed. The changed and removed ones are the old "लवकरच" texts on the Lite home and Help.
 - They are listed for the owner to approve in [PHASE_10_STAGE_D_MARATHI.md](PHASE_10_STAGE_D_MARATHI.md).
 - English app and button names (Google Maps, Facebook, "Verify") are kept on purpose.
 

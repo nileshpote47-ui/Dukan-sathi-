@@ -120,7 +120,9 @@ export default async function AccountsPage({ searchParams }: PageProps<'/dashboa
                 <p className="rounded-xl bg-muted p-3 text-sm text-muted-foreground">{t('publishing.accounts.notSetUp')}</p>
               ) : slots === 0 && !needsReconnect ? (
                 <p className="rounded-xl bg-accent-soft p-3 text-sm">
-                  {t('publishing.accounts.planLimit', { plan: plan.name, n: plan.max_connected_accounts ?? 0 })}{' '}
+                  {perChannel
+                    ? t('publishing.accounts.perChannelFull', { plan: plan.name })
+                    : t('publishing.accounts.planLimit', { plan: plan.name, n: plan.max_connected_accounts ?? 0 })}{' '}
                   <Link href="/dashboard/billing" className="font-medium text-primary underline underline-offset-4">
                     {t('publishing.form.seePlans')}
                   </Link>

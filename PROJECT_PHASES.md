@@ -60,7 +60,7 @@ Never mark a future phase complete. Never repeat a completed phase.
 - AI "मला समजलं नाही, विचारा": `answerSetupQuestion()` (owner's request 2026-12-08, in CLAUDE.md), prompt only in `services/ai/prompts.ts`, mock in tests, nothing stored or logged, not counted against plan credits.
 - Where owners find it: My Dukaan "माझा डिजिटल सेटअप" card (Pro, today), Help guides + ask box; with `LITE_MODE=on` the Lite home after the 5 required profile answers.
 - Found and fixed: the Lite home waited for all 9 profile answers (now the 5 required ones, with a link for the rest); "website" spelled "वेबसाइट" everywhere; the AI question limit could be got round by reading the counter (closed).
-- Words: 220 new, 2 changed, 2 removed (en/mr/hi), for the owner to approve: [docs/PHASE_10_STAGE_D_MARATHI.md](docs/PHASE_10_STAGE_D_MARATHI.md).
+- Words: 221 new, 2 changed, 2 removed (en/mr/hi), for the owner to approve: [docs/PHASE_10_STAGE_D_MARATHI.md](docs/PHASE_10_STAGE_D_MARATHI.md).
 - TESTS_LINE_D
 - Owner to-dos (details in [docs/PHASE_10.md](docs/PHASE_10.md#stage-d--setup-journey-written-guides-one-page-website-review-qr-ai-ask)): approve the words; at deploy add `*.dukaansathi.co.in` to the Vercel project; `META_APP_LIVE=on` when the Meta app is Live; Stage E moves the Automatic prices into billing data. The Free plan change (1 per channel) is already in the production database; the matching screen goes live with the deploy.
 

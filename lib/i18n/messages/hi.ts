@@ -1789,6 +1789,7 @@ export const hi: Partial<Messages> = {
   'liteHome.setup.allDone': "सब तैयार! क्या चालू हुआ देखें",
   'liteHome.setup.allSteps': "सभी चरण देखें",
   'publishing.accounts.onePerChannel': "{plan} प्लान: एक Facebook पेज और एक Instagram खाता. एक बार में एक जोड़ें.",
+  'publishing.accounts.perChannelFull': "{plan} प्लान: एक Facebook पेज और एक Instagram खाता. दूसरा जोड़ना हो तो पहले जुड़ा हुआ हटाएं.",
   'billing.accountsPerChannel': "Facebook और Instagram पर हर एक में {n} खाता",
   'site.contact': "संपर्क",
   'site.call': "कॉल करें",
