@@ -1,6 +1,6 @@
 # Phase 10, Stage D — Marathi strings for the owner to approve
 
-**Status: waiting for the owner's approval.**
+**Status: approved by the owner on 2026-12-11** ("हो, शब्द मंजूर").
 
 Every Marathi string that Stage D added or changed (the setup journey, the written guides, the website, the Review QR and "मला समजलं नाही, विचारा"). The owner approves each one; anything that reads wrong is changed before the stage goes live. Hindi follows the same meaning (shown in the last column). App and button names of other apps (Google Maps, Facebook, Instagram, "Verify", "Share") stay in English on purpose: that is what the owner sees on their phone.
 

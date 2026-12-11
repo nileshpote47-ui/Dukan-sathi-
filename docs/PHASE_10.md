@@ -7,7 +7,7 @@ Requested by the owner on 2026-12-08. One app with two modes: every new owner st
 | A | UI/UX audit (no code changes) | **COMPLETED** (2026-12-08) |
 | B | Simple design system | **BUILT AND CHECKED**, deployed 2026-12-09 — 3 billing payment tests wait for the owner (temporary test key in Vault, see below) |
 | C | Sign-in (mobile OTP + email), Lite profile, Lite/Pro modes | **BUILT AND CHECKED** (2026-12-08), deployed 2026-12-09 — behind two server switches, both off in production (see below) |
-| D | Setup journey, AI guide, one-page website, Review QR | **BUILT AND CHECKED** (2026-12-11) — not deployed; words wait for the owner's approval |
+| D | Setup journey, AI guide, one-page website, Review QR | **BUILT AND CHECKED** (2026-12-11); words approved by the owner and deployed 2026-12-11 (see below) |
 | E | Lite payment (₹1,049), free Starter month, domains and renewals | Not started |
 | F | Simplify Pro | **BUILT AND CHECKED** (2026-12-10); words approved and Inbox kept off the bottom tabs while "लवकरच" (owner, 2026-12-11) — **deployed 2026-12-11** (commit `a230da8`, checked on dukaansathi.co.in) |
 
@@ -528,7 +528,7 @@ What owners see once it is deployed, with `LITE_MODE` still off (Pro for everyon
 
 ### Words
 - 221 new Marathi (and Hindi) strings, 2 changed and 2 removed. The changed and removed ones are the old "लवकरच" texts on the Lite home and Help.
-- They are listed for the owner to approve in [PHASE_10_STAGE_D_MARATHI.md](PHASE_10_STAGE_D_MARATHI.md).
+- Listed in [PHASE_10_STAGE_D_MARATHI.md](PHASE_10_STAGE_D_MARATHI.md); **approved by the owner on 2026-12-11**.
 - English app and button names (Google Maps, Facebook, "Verify") are kept on purpose.
 
 ### Tests and checks (2026-12-11)
