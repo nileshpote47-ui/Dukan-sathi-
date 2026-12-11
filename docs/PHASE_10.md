@@ -7,7 +7,7 @@ Requested by the owner on 2026-12-08. One app with two modes: every new owner st
 | A | UI/UX audit (no code changes) | **COMPLETED** (2026-12-08) |
 | B | Simple design system | **BUILT AND CHECKED**, deployed 2026-12-09 — 3 billing payment tests wait for the owner (temporary test key in Vault, see below) |
 | C | Sign-in (mobile OTP + email), Lite profile, Lite/Pro modes | **BUILT AND CHECKED** (2026-12-08), deployed 2026-12-09 — behind two server switches, both off in production (see below) |
-| D | Setup journey, AI guide, one-page website, Review QR | **BUILT AND CHECKED** (2026-12-11); words approved by the owner and deployed 2026-12-11 (see below) |
+| D | Setup journey, AI guide, one-page website, Review QR | **BUILT AND CHECKED** (2026-12-11); words approved by the owner — **deployed 2026-12-11** (commit `da2fab5`, `*.dukaansathi.co.in` added, checked on dukaansathi.co.in) |
 | E | Lite payment (₹1,049), free Starter month, domains and renewals | Not started |
 | F | Simplify Pro | **BUILT AND CHECKED** (2026-12-10); words approved and Inbox kept off the bottom tabs while "लवकरच" (owner, 2026-12-11) — **deployed 2026-12-11** (commit `a230da8`, checked on dukaansathi.co.in) |
 
@@ -419,7 +419,7 @@ What owners see in production after this stage is deployed, with both switches o
 - The 3 paid billing tests still wait for the temporary Vault test key (Stage B to-do).
 
 ## Stage D — setup journey, written guides, one-page website, Review QR, AI "ask"
-Built and checked 2026-12-11 (sections 7 C–E, 9, 10 and 11 of the plan). **Not deployed yet**: it goes live only with the owner's yes, and the website address needs one Vercel setting at deploy time (see the owner to-dos below).
+Built and checked 2026-12-11 (sections 7 C–E, 9, 10 and 11 of the plan). Words approved by the owner and **deployed 2026-12-11** (see "Deployed" below).
 
 What owners see once it is deployed, with `LITE_MODE` still off (Pro for everyone): My Dukaan has a new "माझा डिजिटल सेटअप" card that opens the journey, and Help lists the guides for every step with the "मला समजलं नाही, विचारा" box. With `LITE_MODE=on`, the Lite home leads into the journey as soon as the 5 required profile answers are in. "All done!" then gives the Lite | Pro switch.
 
@@ -549,13 +549,16 @@ What owners see once it is deployed, with `LITE_MODE` still off (Pro for everyon
 - Length in phone screens (Marathi): choice 1.6, journey 2.0, Google 3.4, Facebook 3.1, Instagram 2.8, Review QR 2.5, print card 1.1, website 2.4, preview 1.4, Help 1.3, "सगळं तयार!" 2.5. Hindi and English within ±0.1. The Google step is the longest because it lists every detail to copy plus the guide.
 - Fixed during the check: on the Website step and its card, "ऐच्छिक" showed twice (status and tag); now once.
 
+### Deployed (2026-12-11)
+- The owner approved the words ("हो, शब्द मंजूर, main वर deploy कर"). main fast-forwarded from `d3f1b79` to `da2fab5` (no other commits were waiting on main); Vercel production READY; no runtime errors after the deploy.
+- `*.dukaansathi.co.in` added to the Vercel project after the build was live (verified by Vercel; DNS is on Vercel's nameservers). An unknown shop address gives 404; `www`, `dashboard`, `admin` and other reserved names, and names with two levels, open the app as before (checked against the same build).
+- Checked on https://dukaansathi.co.in with the e2e test user and test shop: "Start the setup" from My Dukaan → choice screen (Automatic "लवकरच", ₹1,049 once) → Manual → "0 / 4"; Google step shows the shop's details, "Google तपासत आहे" after sending, a non-Google link refused, the Maps link saved; the ask box opens (no question sent: no paid AI call on production); Review QR made, PNG with `no-store`; Facebook step with "we never ask for your password"; website address free check, preview, "हे बरोबर आहे" keeps it a draft (`/site/<name>` 404, nothing in `public_shop_website()`); setup pages and Help 200 with no sideways scroll. Test data and files removed, checked with SQL (all 0).
+- The Free plan screen (one button per channel) is now live, matching the database.
+
 ### Owner to-dos
-1. **Approve the words** in [PHASE_10_STAGE_D_MARATHI.md](PHASE_10_STAGE_D_MARATHI.md) (or say what to change).
-2. **Deploy** only with the owner's yes. At deploy time, `*.dukaansathi.co.in` is added to the Vercel project (Domains), so that shop addresses reach the app. Nothing is public before Stage E: on Manual, a website stays a draft.
-3. **Free plan is already changed in the database** (2 accounts, 1 per channel) because the migration ran on production; the code that shows one button per channel goes live with the deploy. Until then the old screen may still let a Free shop connect 2 accounts of one channel (checked with SQL on 2026-12-11: the only shop with two accounts of one channel is on Premium, which has no per-channel limit).
-4. **When the Meta app is Live:** set `META_APP_LIVE=on` in Vercel so the "works only for some shops" note goes away (decision 17: no code change).
-5. **Stage E:** move the Automatic prices shown on the choice screen (`AUTOMATIC_SETUP_PREVIEW_PRICES`) into billing data, and add the payment that sets the Automatic path.
-6. **Before `LITE_MODE=on`:** run `grant_pro_switch_to_active_owners()` (from Stage C) so today's owners keep Pro.
+1. **When the Meta app is Live:** set `META_APP_LIVE=on` in Vercel so the "works only for some shops" note goes away (decision 17: no code change).
+2. **Stage E:** move the Automatic prices shown on the choice screen (`AUTOMATIC_SETUP_PREVIEW_PRICES`) into billing data, and add the payment that sets the Automatic path.
+3. **Before `LITE_MODE=on`:** run `grant_pro_switch_to_active_owners()` (from Stage C) so today's owners keep Pro.
 
 ## Stage F — simplify Pro
 Section 12 of the plan applied to the Pro screens that Stage A marked ❌ or ⚠️. **No feature was removed**: options that are used less often are folded away (native `<details>`, so they work without JavaScript and with a screen reader) and open with one tap. Front-end only: no migration, no new provider, no new environment variable.
