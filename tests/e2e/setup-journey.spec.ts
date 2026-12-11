@@ -3,8 +3,8 @@ import { mockPng } from '../../services/media/providers/mock'
 import { apiClientFor, cleanupBusinesses, hasTestUsers, login, resetBusiness, trackPageErrors, users } from './helpers'
 
 /*
- * Phase 10, Stage D: the setup journey. The owner chooses Manual (Automatic is "coming soon" until the Stage E
- * payment), then: Google profile (sent → "Google is checking" → Maps link = Done), Review QR (review link → QR,
+ * Phase 10, Stage D: the setup journey. The owner chooses Manual (Automatic needs the Stage E payment: see
+ * stage-e-payments.spec.ts), then: Google profile (sent → "Google is checking" → Maps link = Done), Review QR (review link → QR,
  * download, print), Facebook and Instagram (mock Meta login, Free plan: one of each), the one-page website (address,
  * look, preview, approval; showing it to people is not possible on Manual) and "All done!".
  * "I don't understand, ask" answers with the MOCK AI. Another owner can read none of it.
@@ -56,10 +56,12 @@ test('Manual setup: every step with its true status, then "All done!"', async ({
     await page.getByRole('link', { name: 'Start the setup' }).click()
   }
 
-  // 1. The honest choice: Automatic is coming soon, Manual works now.
+  // 1. The honest choice: Automatic is paid once (Stage E; "coming soon" while online payment is off), Manual is free.
   await expect(page).toHaveURL(/\/dashboard\/setup$/)
   await expect(page.getByRole('heading', { name: 'How do you want to set up?' })).toBeVisible()
-  await expect(page.getByText('Automatic setup starts after payment — that is coming soon.')).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: 'Pay ₹1,049 and start' }).or(page.getByText('Automatic setup starts after payment — that is coming soon.')),
+  ).toBeVisible()
   await expect(page.getByText('₹1,049 once')).toBeVisible()
   // A step page cannot be opened before the choice.
   await page.goto('/dashboard/setup/google')
@@ -160,6 +162,7 @@ test('Manual setup: every step with its true status, then "All done!"', async ({
   await page.getByRole('button', { name: 'Looks right' }).click()
   await expect(page).toHaveURL(/\/dashboard\/setup\/website$/, saved)
   await expect(page.getByText('Showing the website to people comes with Automatic setup.')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'See Automatic setup' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Show it to people' })).toHaveCount(0)
   // The approved page is a frozen snapshot with a public copy of the logo; nobody can see it while it is a draft.
   const { data: site } = await client.from('shop_websites').select('slug, status, template, approved_at, snapshot').single()

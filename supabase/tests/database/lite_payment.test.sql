@@ -158,7 +158,7 @@ select lives_ok(
   'on the paid Automatic path the owner can put the approved website online'
 );
 select ok(
-  (select paid_until between now() + interval '12 months' - interval '1 minute' and now() + interval '12 months' + interval '1 minute' from public.shop_websites),
+  (select paid_until between now() + interval '12 months' - interval '1 minute' and now() + interval '12 months' + interval '1 minute' from public.shop_websites where business_id = 'eaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'),
   'the first paid year starts the day the website first goes online'
 );
 select throws_ok(
@@ -200,7 +200,7 @@ select is(
 );
 reset role;
 select ok(
-  (select paid_until between now() + interval '12 months' - interval '1 minute' and now() + interval '12 months' + interval '1 minute' from public.shop_websites),
+  (select paid_until between now() + interval '12 months' - interval '1 minute' and now() + interval '12 months' + interval '1 minute' from public.shop_websites where business_id = 'eaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'),
   'paying after the year ended gives one year from today'
 );
 set local role anon;
@@ -218,7 +218,7 @@ select is(
 );
 reset role;
 select ok(
-  (select status = 'PUBLISHED' and paid_until > now() + interval '23 months' from public.shop_websites),
+  (select status = 'PUBLISHED' and paid_until > now() + interval '23 months' from public.shop_websites where business_id = 'eaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'),
   'a closed website reopens, and an early payment adds a year to the end of the paid year'
 );
 
@@ -278,7 +278,7 @@ select is(
   'starter', 'during the free month the shop is on Starter'
 );
 update public.business_subscriptions set current_period_start = now() - interval '1 month', current_period_end = now() - interval '1 minute'
- where provider = 'free_month';
+ where provider = 'free_month' and business_id = 'eaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
 select is(
   (select p.slug from public.billing_plans p where p.id = public.billing_current_plan_id('eaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa')),
   'free', 'when the free month ends the shop is back on Free at once (no extra day, no charge)'
