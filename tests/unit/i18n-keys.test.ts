@@ -59,7 +59,7 @@ const families: [string, readonly string[]][] = [
   ['ready.rate.picture', RATE_CARD_TITLES],
   ['ready.size', READY_PICTURE_SIZE_KEYS],
   ['ready.card.missing', ['contact', 'address', 'qr']],
-  ['ready', ['rate', 'card', 'greet', 'review', 'upi'].flatMap((key) => [`${key}.title`, `${key}.desc`])],
+  ['ready', ['rate', 'card', 'greet', 'review', 'upi', 'join'].flatMap((key) => [`${key}.title`, `${key}.desc`])],
 ]
 
 describe('config-driven translation keys', () => {
