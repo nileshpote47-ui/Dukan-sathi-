@@ -15,7 +15,7 @@ If the browser can reach Supabase only through an outbound proxy, also set `E2E_
 
 The billing tests also need `BILLING_MOCK_WEBHOOK_SECRET` in the test environment and the SAME value stored in Supabase Vault as `mock_webhook_secret` while they run (`select vault.create_secret('<random>', 'mock_webhook_secret')`). Afterwards **delete** it (`delete from vault.secrets where name = 'mock_webhook_secret';`): without the secret, mock payment events are refused (`not_configured`), so production never accepts them.
 
-Without the `E2E_USER_*` variables, only the signed-out tests run. Set `E2E_BASE_URL` to test a deployed site.
+Without the `E2E_USER_*` variables, only the signed-out tests run. Set `E2E_BASE_URL` to test a deployed site. Against the deployed site run only suites that need no mock provider (e.g. the `competitor-stage-*` specs with `E2E_LITE=1`, as production has Lite on). Never run `lite.spec.ts`, `setup-journey.spec.ts` or any other suite that presses an AI, picture, video or voice button there: production uses the real, paid providers.
 
 ## Test users
 

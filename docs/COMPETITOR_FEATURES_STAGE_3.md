@@ -135,3 +135,14 @@ is sent by the app.
   - Phone check of the saved UPI and print screens: Lite Marathi and Pro Hindi and English. No axe violations, no
     sideways scrolling. The only notes are the two known Pro My Dukaan items.
   - Test data removed (checked with SQL).
+- **Deployed (2026-12-12):** with the owner's "Ho", main moved from `d89a71e` to `c9f2f17`. The Vercel production
+  deployment is READY on dukaansathi.co.in.
+  - Production check with Lite on: stage 3 e2e 7/7 on dukaansathi.co.in, including customers, offers, the website
+    order button, UPI and referral.
+  - Stages 1 and 2: 9 passed and 1 expected skip (the trial is Pro only).
+  - No runtime errors since the deploy.
+  - Test data removed, checked with SQL: no e2e shops, contacts, codes, referrals, test websites or ledger rows, and
+    no shop with a UPI ID. No real shop was touched.
+  - My mistake: `lite.spec.ts` was started against production as well. It needs a mock-AI server, so its first test
+    pressed "लिहायला मदत करा" and made one real AI text call for the test shop, then failed as expected. No real
+    shop was touched. `tests/e2e/README.md` now says which suites must not run against the deployed site.
