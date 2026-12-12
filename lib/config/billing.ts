@@ -46,13 +46,15 @@ export const BILLING_PROVIDERS = ['razorpay', 'mock'] as const
 export type BillingProviderId = (typeof BILLING_PROVIDERS)[number]
 /**
  * Who a subscription row comes from: a payment provider, 'complimentary' (free of charge, added by an operator) or
- * 'free_month' (the free Starter month after an Automatic setup, Stage E; granted only by billing_grant_free_month()).
+ * 'free_month' (the free Starter month after an Automatic setup, Stage E; granted only by billing_grant_free_month()) or
+ * 'trial' (the shop's one 7-day free trial, started by the owner through billing_start_trial(); no card, no charge).
  */
-export const SUBSCRIPTION_PROVIDERS = [...BILLING_PROVIDERS, 'complimentary', 'free_month'] as const
+export const SUBSCRIPTION_PROVIDERS = [...BILLING_PROVIDERS, 'complimentary', 'free_month', 'trial'] as const
 export const isComplimentary = (sub: { provider: string } | null | undefined) => sub?.provider === 'complimentary'
 export const isFreeMonth = (sub: { provider: string } | null | undefined) => sub?.provider === 'free_month'
+export const isTrial = (sub: { provider: string } | null | undefined) => sub?.provider === 'trial'
 /** Subscriptions nobody pays for at a provider: nothing to cancel there, nothing is ever charged. */
-export const isUnpaidSubscription = (sub: { provider: string } | null | undefined) => isComplimentary(sub) || isFreeMonth(sub)
+export const isUnpaidSubscription = (sub: { provider: string } | null | undefined) => isComplimentary(sub) || isFreeMonth(sub) || isTrial(sub)
 
 /** Payment history rows: monthly plan charges and one-time products (Stage E). */
 export const PAYMENT_TYPES = ['SUBSCRIPTION', 'ONE_TIME'] as const

@@ -3,12 +3,14 @@ import { ActivationWatcher } from '@/components/billing/activation-watcher'
 import { CancelSubscriptionButton } from '@/components/billing/cancel-subscription-button'
 import { CheckoutButton } from '@/components/billing/checkout-button'
 import { PlanCard } from '@/components/billing/plan-card'
+import { StartTrialButton } from '@/components/billing/start-trial-button'
 import { UsageList } from '@/components/billing/usage-list'
 import { PageHeader } from '@/components/layout/page-header'
 import { Card, CardTitle } from '@/components/ui/card'
 import { SeeAll } from '@/components/ui/see-all'
 import { requireOnboardedBusiness } from '@/lib/auth/dal'
-import { isComplimentary, isFreeMonth, isPaidPlanSlug, isProductSlug, isUnpaidSubscription, planRank } from '@/lib/config/billing'
+import { isComplimentary, isFreeMonth, isPaidPlanSlug, isProductSlug, isTrial, isUnpaidSubscription, planRank } from '@/lib/config/billing'
+import { trialDaysLeft } from '@/lib/billing/state'
 import { formatPrice, nextPeriodStartIso } from '@/lib/billing/format'
 import { getBillingOverview } from '@/lib/data/billing'
 import { getTranslator, type MessageKey } from '@/lib/i18n'
@@ -35,12 +37,13 @@ export default async function BillingPage({ searchParams }: PageProps<'/dashboar
   const overview = await getBillingOverview()
   const t = getTranslator(profile?.preferred_language)
   const locale = intlLocale(profile?.preferred_language)
-  const { current, currentPlan, state, plans, usage, payments, products, continuing } = overview
+  const { current, currentPlan, state, plans, usage, payments, products, continuing, trialPlans } = overview
   const periodEnd = current?.current_period_end ? formatDate(current.current_period_end, locale) : ''
   const comp = isComplimentary(current)
   // The free Starter month (Stage E): no price or cancel button; the owner may keep Starter from its last day.
   const freeMonth = isFreeMonth(current)
   const unpaid = isUnpaidSubscription(current)
+  const trial = isTrial(current)
   const paymentsOnline = isBillingConfigured()
   const expected = typeof activating === 'string' && isPaidPlanSlug(activating) ? plans.find((p) => p.slug === activating) : undefined
   const resetDate = usage[0]?.period_start ? formatDate(nextPeriodStartIso(usage[0].period_start), locale) : ''
@@ -75,7 +78,7 @@ export default async function BillingPage({ searchParams }: PageProps<'/dashboar
     <>
       <PageHeader title={t('billing.title')} description={t('billing.subtitle')} />
 
-      {expected && <div className="mb-4"><ActivationWatcher expectedPlan={expected.slug} expectedName={expected.name} currentPlan={currentPlan.slug} /></div>}
+      {expected && <div className="mb-4"><ActivationWatcher expectedPlan={expected.slug} expectedName={expected.name} currentPlan={trial ? '' : currentPlan.slug} /></div>}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
@@ -87,6 +90,12 @@ export default async function BillingPage({ searchParams }: PageProps<'/dashboar
             </span>
           </p>
           {comp && <p className="mt-3 rounded-xl bg-success-soft p-3 text-sm">{t('billing.complimentary')}</p>}
+          {trial && (
+            <div className="mt-3 flex flex-col gap-1 rounded-xl bg-success-soft p-3 text-sm">
+              <p className="font-semibold">{t('billing.trial.daysLeft', { n: trialDaysLeft(current?.current_period_end ?? null), date: periodEnd })}</p>
+              <p>{t('billing.trial.noCharge')}</p>
+            </div>
+          )}
           {current && !unpaid && (
             <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
               <dt className="text-muted-foreground">{t('billing.period')}</dt>
@@ -101,6 +110,8 @@ export default async function BillingPage({ searchParams }: PageProps<'/dashboar
           )}
           <p className="mt-3 text-sm text-muted-foreground">
             {state === 'renewing' && !comp && t('billing.renewsOn', { date: periodEnd })}
+            {state === 'trial' && t('billing.trial.keepHint')}
+            {state === 'trial_ended' && t('billing.trial.endedHint')}
             {state === 'cancel_at_period_end' && t('billing.endsOn', { date: periodEnd })}
             {state === 'past_due' && t('billing.pastDueHint', { date: periodEnd })}
             {state === 'expired' && t('billing.expiredHint')}
@@ -143,8 +154,10 @@ export default async function BillingPage({ searchParams }: PageProps<'/dashboar
         <div className="grid gap-4 md:grid-cols-2">
           {plans.map((plan) => {
             const isCurrent = plan.id === currentPlan.id
-            const canBuy = paymentsOnline && isPaidPlanSlug(plan.slug) && planRank(plan.slug) > planRank(currentPlan.slug)
+            // During a free trial every paid plan can be bought (the trial is not a payment).
+            const canBuy = paymentsOnline && isPaidPlanSlug(plan.slug) && (trial || planRank(plan.slug) > planRank(currentPlan.slug))
             const price = formatPrice(plan.price_paise, plan.currency)
+            const trialOffer = trialPlans.find((p) => p.id === plan.id)
             return (
               <PlanCard
                 key={plan.id}
@@ -154,7 +167,10 @@ export default async function BillingPage({ searchParams }: PageProps<'/dashboar
                 current={isCurrent}
                 action={
                   canBuy ? (
-                    <CheckoutButton planSlug={plan.slug} priceLabel={price} label={t(current ? 'billing.upgradeTo' : 'billing.choosePlan', { plan: plan.name })} />
+                    <div className="flex flex-col gap-2">
+                      {trialOffer && <StartTrialButton planSlug={plan.slug} planName={plan.name} days={trialOffer.trial_days} priceLabel={price} />}
+                      <CheckoutButton planSlug={plan.slug} priceLabel={price} label={t(current && !trial ? 'billing.upgradeTo' : 'billing.choosePlan', { plan: plan.name })} />
+                    </div>
                   ) : !isCurrent && planRank(plan.slug) < planRank(currentPlan.slug) ? (
                     <p className="text-xs text-muted-foreground">{t('billing.downgradeHint')}</p>
                   ) : undefined

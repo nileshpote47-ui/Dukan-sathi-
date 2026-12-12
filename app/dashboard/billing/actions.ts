@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { requireOnboardedBusiness, requireUser } from '@/lib/auth/dal'
-import { isFreeMonth, isPaidPlanSlug, isUnpaidSubscription, planRank, type PaidPlanSlug } from '@/lib/config/billing'
+import { isFreeMonth, isPaidPlanSlug, isTrial, isUnpaidSubscription, planRank, type PaidPlanSlug } from '@/lib/config/billing'
 import { getBillingOverview } from '@/lib/data/billing'
 import { createClient } from '@/lib/supabase/server'
 import type { ActionResult } from '@/lib/validation/result'
@@ -38,7 +38,8 @@ export async function startCheckout(planSlug: unknown): Promise<ActionResult<Sta
   // so no free day is lost and nothing is charged before then (master prompt 8: "Paying uses the existing checkout").
   const freeMonth = isFreeMonth(overview.current) ? overview.current : null
   const continueStarter = Boolean(freeMonth && plan.slug === overview.currentPlan.slug)
-  if (overview.current && !continueStarter && planRank(overview.currentPlan.slug) >= planRank(plan.slug)) {
+  // During a free trial any paid plan can be bought (the trial is not a payment; nothing to cancel).
+  if (overview.current && !continueStarter && !isTrial(overview.current) && planRank(overview.currentPlan.slug) >= planRank(plan.slug)) {
     return { ok: false, error: overview.currentPlan.slug === plan.slug ? 'billing.error.alreadyOnPlan' : 'billing.error.downgrade' }
   }
   if (continueStarter && overview.continuing) return { ok: false, error: 'billing.error.alreadyOnPlan' }
@@ -110,6 +111,28 @@ export async function cancelSubscription(): Promise<ActionResult> {
   if (error) log.error('[billing] mark cancel failed', { code: error.code })
   revalidatePath('/dashboard/billing')
   return { ok: true, message: 'billing.cancelRequested' }
+}
+
+/**
+ * Start the shop's one free trial of a paid plan (competitor feature list, stage 1). The client names only the
+ * plan; the database decides everything else in billing_start_trial(): which plans have a trial and how long
+ * (plan data), one trial per shop that never paid, a plain row with no payment provider. No card is asked for and
+ * nothing is ever charged: when the trial ends the shop is back on Free unless the owner buys a plan.
+ */
+export async function startTrial(planSlug: unknown): Promise<ActionResult> {
+  await requireOnboardedBusiness()
+  if (typeof planSlug !== 'string' || !isPaidPlanSlug(planSlug)) return { ok: false, error: 'errors.validation' }
+  const supabase = await createClient()
+  const { error } = await supabase.rpc('billing_start_trial', { p_plan_slug: planSlug })
+  if (error) {
+    if (error.message.includes('billing:trial_used')) return { ok: false, error: 'billing.trial.used' }
+    if (error.message.includes('billing:trial_not_offered')) return { ok: false, error: 'billing.trial.notOffered' }
+    log.error('[billing] start trial', { code: error.code })
+    return { ok: false, error: 'errors.generic' }
+  }
+  log.info('[billing] trial started', { plan: planSlug })
+  revalidatePath('/dashboard', 'layout')
+  return { ok: true, message: 'billing.trial.started' }
 }
 
 const mockSchema = z.object({ subscriptionId: z.string().max(100), outcome: z.enum(['success', 'failure']) })

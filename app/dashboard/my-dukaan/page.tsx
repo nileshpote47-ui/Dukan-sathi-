@@ -5,6 +5,9 @@ import { UsageList } from '@/components/billing/usage-list'
 import { LogoutButton } from '@/components/layout/dashboard-nav'
 import { LiteMyDukaan } from '@/components/lite/lite-my-dukaan'
 import { SetupCount } from '@/components/setup/setup-journey'
+import { GoogleHealthLine } from '@/components/setup/google-health-card'
+import { setupStepPath } from '@/lib/config/setup'
+import { googleProfileHealth } from '@/lib/setup/google-health'
 import { BrandKitEditor } from '@/components/my-dukaan/brand-kit-editor'
 import { AccountStatusBadge, ChannelLabel } from '@/components/publishing/badges'
 import { buttonVariants } from '@/components/ui/button'
@@ -137,6 +140,18 @@ export default async function MyDukaanPage() {
           <SetupCount summary={setup.summary} t={t} className="mt-3" />
         ) : (
           <p className="mt-1 text-sm text-muted-foreground">{t('liteHome.setup.body')}</p>
+        )}
+        {/* Google profile health score (competitor feature list, stage 1), from the shop's saved details. */}
+        {setup?.summary.path && (
+          <Link
+            href={setupStepPath('GOOGLE_PROFILE')}
+            className="mt-3 flex min-h-11 items-center gap-2 rounded-2xl bg-muted/60 px-3 py-2 transition hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            <span className="min-w-0 flex-1">
+              <GoogleHealthLine health={googleProfileHealth({ business: b, reviewUrl: setup.setup?.google_review_url ?? null })} t={t} />
+            </span>
+            <ChevronRight aria-hidden className="size-4 shrink-0" />
+          </Link>
         )}
       </Card>
 

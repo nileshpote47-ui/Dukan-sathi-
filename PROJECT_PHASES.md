@@ -20,6 +20,11 @@ Never mark a future phase complete. Never repeat a completed phase.
 
 ---
 
+## COMPETITOR FEATURES — STAGE 1 (requested 2026-12-12)
+**Status: BUILT AND CHECKED, waiting for the owner's yes to go live.** WhatsApp Status share, 7-day free trial (Starter/Growth; data in `billing_plans.trial_days`), Google profile score. Details: [docs/COMPETITOR_FEATURES_STAGE_1.md](docs/COMPETITOR_FEATURES_STAGE_1.md). Migration `20261212031302_free_trial.sql` (applied 2026-12-12 with the owner's yes). Stages 2 and 3 not started.
+
+---
+
 ## PHASE 10 — DUKAANSATHI LITE & PRO (SIMPLE UI/UX)
 **Status: IN PROGRESS.** Stage A (UI/UX audit, no code changes) **COMPLETED** (2026-12-08). Stage B (simple design system) built and checked 2026-12-08; the 3 paid billing tests ran and passed on 2026-12-11 with the owner's yes (temporary test key in Vault, deleted afterwards). Stage C (sign-in with mobile OTP or email, Lite/Pro modes, Lite profile) built and checked 2026-12-08, behind the `LITE_MODE` and `PHONE_LOGIN` server switches (both off in production). Stage F (simplify Pro: fold less-used options, nothing removed) built and checked 2026-12-10, words and Inbox decision approved and deployed 2026-12-11. Stage D (setup journey, written guides, one-page website, Review QR, AI "मला समजलं नाही, विचारा") built and checked 2026-12-11, words approved and **deployed 2026-12-11** (`*.dukaansathi.co.in` added in Vercel). Stage E (Lite payment ₹1,049, website year ₹199, free Starter month, domain interface) built and checked 2026-12-11: database applied, app on the branch, words approved and paid end-to-end tests passed (2026-12-11), **deployed 2026-12-11** (Razorpay `order.paid` added by the owner; production is on Razorpay live mode, so these are real payments). Lite launch work (owner's choice 2026-12-11: get Lite ready + check all of Phase 10; Facebook/Instagram do not block the setup while the Meta app is not Live) built and checked 2026-12-12, words approved, both migrations applied and **deployed 2026-12-12**; **Lite turned on in production** the same day with the owner's yes (`LITE_MODE=on`; `META_APP_LIVE` and `PHONE_LOGIN` not set). Plan and owner decisions: [docs/PHASE_10_MASTER_PROMPT.md](docs/PHASE_10_MASTER_PROMPT.md). Audit: [docs/PHASE_10.md](docs/PHASE_10.md).
 

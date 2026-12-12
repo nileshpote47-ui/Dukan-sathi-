@@ -8,6 +8,7 @@ import { ContentPreview } from '@/components/content/content-preview'
 import { DeleteContentButton } from '@/components/content/delete-content-button'
 import { JobCard } from '@/components/publishing/job-card'
 import { PublishSheet } from '@/components/publishing/publish-sheet'
+import { StatusShareButton } from '@/components/publishing/status-share-button'
 import { StatusActions } from '@/components/content/status-actions'
 import { buttonVariants } from '@/components/ui/button'
 import { Card, CardTitle } from '@/components/ui/card'
@@ -58,6 +59,8 @@ export default async function ContentDetailPage({ params, searchParams }: PagePr
   const parsedCopy = generatedCopySchema.safeParse(item.generated_copy ?? undefined)
   const copy = item.generated_copy && parsedCopy.success && hasGeneratedCopy(parsedCopy.data) ? parsedCopy.data : null
   const providerName = item.ai_provider === 'gemini' ? 'Google Gemini' : item.ai_provider
+  // WhatsApp Status: a reel goes as its video, other posts with their newest picture (same as the publish sheet).
+  const statusMedia = publish ? (publish.media.find((m) => m.kind === 'video') ?? publish.media[0] ?? null) : null
 
   return (
     <>
@@ -110,6 +113,12 @@ export default async function ContentDetailPage({ params, searchParams }: PagePr
           <DeleteContentButton id={item.id} title={item.title} redirectTo="/dashboard/content" />
         </div>
       </div>
+
+      {publish && statusMedia && (
+        <div className="mb-6 sm:max-w-sm">
+          <StatusShareButton media={statusMedia} title={item.title} text={publish.sheetCaptions.WHATSAPP} />
+        </div>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-[1fr_20rem]">
         <div className="flex min-w-0 flex-col gap-4">

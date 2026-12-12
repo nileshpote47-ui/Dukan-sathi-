@@ -393,6 +393,7 @@ export type Database = {
           price_paise: number
           slug: string
           sort_order: number
+          trial_days: number
           updated_at: string
         }
         Insert: {
@@ -412,6 +413,7 @@ export type Database = {
           price_paise: number
           slug: string
           sort_order?: number
+          trial_days?: number
           updated_at?: string
         }
         Update: {
@@ -431,6 +433,7 @@ export type Database = {
           price_paise?: number
           slug?: string
           sort_order?: number
+          trial_days?: number
           updated_at?: string
         }
         Relationships: [
@@ -1757,6 +1760,8 @@ export type Database = {
         Returns: Json
       }
       billing_release_usage: { Args: { p_usage_id: string }; Returns: undefined }
+      billing_settle_my_trial: { Args: never; Returns: undefined }
+      billing_start_trial: { Args: { p_plan_slug: string }; Returns: string }
       billing_reserve_usage: {
         Args: { p_feature: string; p_reference_id?: string; p_reference_type?: string }
         Returns: string
