@@ -755,7 +755,7 @@ Owner's choice (2026-12-11): "Lite सुरू करणे + Phase 10 ची �
 
 ### Database
 - `20261211192948_lite_launch` — **applied**: `setup_mark_finished(p_secret)`; `billing_grant_free_month(p_secret, p_business_id, p_social_required default true)`. Safe with the app now in production (old code does not call them).
-- `20261211193100_setup_finish_server_only` — **not applied yet**: revokes owners' insert/update of `business_setup.completed_at` and runs `grant_pro_switch_to_active_owners()` once more. Apply **after** the new app is deployed (the production app of 2026-12-11 still writes `completed_at` itself) and **before** `LITE_MODE=on`; then rename the file to the version it gets.
+- `20261212050126_setup_finish_server_only` — **applied 2026-12-12**, after the new app was live and before `LITE_MODE=on`: revokes owners' insert/update of `business_setup.completed_at` and runs `grant_pro_switch_to_active_owners()` once more.
 - pgTAP `lite_launch` (16): column grants, owners cannot write the finish mark, the function needs the secret, keeps the first time, refuses a shop without a path, free month without Facebook/Instagram only when asked, wrong secret refused, website still required on Automatic, visitors cannot run either function.
 
 ### Production owners when Lite turns on (read-only count, 2026-12-11)
@@ -778,6 +778,6 @@ Owner's choice (2026-12-11): "Lite सुरू करणे + Phase 10 ची �
 ### To turn Lite on (each step needs the owner's yes)
 1. Approve the words (2 new + Stage C).
 2. Deploy this branch to main.
-3. When the deploy is READY: apply `20261211193100_setup_finish_server_only`.
+3. When the deploy is READY: apply `20261212050126_setup_finish_server_only`.
 4. Set `LITE_MODE=on` in Vercel production and redeploy. Leave `META_APP_LIVE` unset until the Meta app is Live, and `PHONE_LOGIN` off until SMS is ready.
 5. Check production with the e2e test user (new owner → Lite → Manual setup → "सगळं तयार!" → Pro), then remove the test data.
