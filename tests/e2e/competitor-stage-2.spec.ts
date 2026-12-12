@@ -66,7 +66,7 @@ test('Home shows the ready pictures card; it opens the four tools', async ({ pag
   await expect(page.getByRole('heading', { name: 'Ready pictures for your shop', level: 1 })).toBeVisible()
   await expect(page.getByText('No credits used.', { exact: false })).toBeVisible()
   // The ready pages belong to the Home tab (Lite: "My setup"; Pro: "Home").
-  await expect(page.locator('nav a[aria-current="page"]').filter({ hasText: lite ? 'My setup' : 'Home' }).first()).toBeVisible()
+  await expect(page.locator('nav a[aria-current="page"]:visible').filter({ hasText: lite ? 'My setup' : 'Home' })).toBeVisible()
 
   // My Dukaan has one line (Lite) or one tile (Pro) for it.
   await page.goto('/dashboard/my-dukaan')
