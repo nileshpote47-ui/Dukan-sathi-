@@ -91,6 +91,10 @@ on and off. Owner's decisions (2026-12-12):
 ## Owner to-dos
 - `20261212031302_free_trial.sql` applied to the database on 2026-12-12 (owner's yes); advisors show only the
   known kinds.
-- To go live: approve the 45 new words ([COMPETITOR_FEATURES_STAGE_1_MARATHI.md](COMPETITOR_FEATURES_STAGE_1_MARATHI.md)),
-  then the yes to apply `20261212062933_free_month_ends_trial.sql` and deploy to main.
+- **Live since 2026-12-12** (owner: "हो, शब्द मंजूर, migration लाव आणि main वर deploy कर"): the 45 words
+  ([COMPETITOR_FEATURES_STAGE_1_MARATHI.md](COMPETITOR_FEATURES_STAGE_1_MARATHI.md)) approved,
+  `20261212062933_free_month_ends_trial.sql` applied (advisors: only the known kinds), release `703ce39` on
+  production. Checked on production with the e2e test users: Lite smoke 1/1; WhatsApp Status picture from the Lite
+  home and the Google score 2/2 (trial skipped: Pro only); no runtime errors; test data removed (SQL: 0 shops,
+  0 subscriptions, 0 trials, 0 files).
 - After the deploy: share a poster to WhatsApp Status from a real phone (the share menu only opens on a phone).
