@@ -98,7 +98,7 @@ Never mark a future phase complete. Never repeat a completed phase.
 - Found and fixed: a Manual shop that later paid for Automatic never got its free month; in Pro the header (logo + switch + bell) did not fit a 360 px phone.
 - Production owners (count only): 6 with posts keep Pro, 4 without a shop and 1 shop without posts start in Lite.
 - Tests: lint, typecheck, build ✅; unit 511/511 ✅; pgTAP dry runs `lite_launch` 16/16, `setup_journey` 51/51, `lite_payment` 43/43, `lite_profile` 37/37 ✅; advisors only the known kinds; end-to-end with Lite off 50 passed, Lite on 12 passed, new Meta-pending test 1/1 in Lite and Pro (skips need other switches; paid billing tests not run, need the Vault test key). Phone check, 14 screens × mr/hi/en at 360 px: no sideways scroll, 44 px targets, no axe problems. Test data removed (SQL).
-- Words: 2 new, **waiting for approval**: [docs/PHASE_10_LITE_LAUNCH_MARATHI.md](docs/PHASE_10_LITE_LAUNCH_MARATHI.md); the Stage C words (141 new, 4 changed) are still waiting too.
+- Words: 2 new ([docs/PHASE_10_LITE_LAUNCH_MARATHI.md](docs/PHASE_10_LITE_LAUNCH_MARATHI.md)) and the Stage C words (141 new, 4 changed), **approved by the owner 2026-12-12**.
 - To turn Lite on (each needs the owner's yes): words → deploy → apply migration part 2 → `LITE_MODE=on` in Vercel + redeploy → production check. Details: [docs/PHASE_10.md](docs/PHASE_10.md#lite-launch--getting-lite-ready-for-production-and-checking-phase-10-2026-12-1112).
 
 ### Next

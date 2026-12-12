@@ -1,5 +1,7 @@
 # Phase 10, Stage C — Marathi strings for the owner to approve
 
+**Status: approved by the owner on 2026-12-12** ("हो, शब्द मंजूर", before Lite was turned on).
+
 Every Marathi string that Stage C added or changed. The owner approves each one; anything that reads wrong is changed in the next stage. Hindi follows the same words.
 
 Spelling: "ई-मेलने" only on the sign-in choice (as written in the plan), "ईमेल" everywhere else. Words in `{curly brackets}` are filled in by the app (a number, a name, a time).

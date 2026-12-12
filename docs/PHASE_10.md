@@ -773,7 +773,7 @@ Owner's choice (2026-12-11): "Lite सुरू करणे + Phase 10 ची �
 - Test data removed after every run, checked with SQL (test shops, setup, websites, accounts, orders, free months, files: 0; no orders in the last 3 hours; no test key in Vault).
 
 ### Words
-2 new strings (en/mr/hi), **waiting for the owner's approval**: [PHASE_10_LITE_LAUNCH_MARATHI.md](PHASE_10_LITE_LAUNCH_MARATHI.md). The Stage C words (141 new, 4 changed) are still waiting too and show to new owners once Lite is on.
+2 new strings (en/mr/hi): [PHASE_10_LITE_LAUNCH_MARATHI.md](PHASE_10_LITE_LAUNCH_MARATHI.md). **Approved by the owner on 2026-12-12**, together with the Stage C words (141 new, 4 changed, [PHASE_10_STAGE_C_MARATHI.md](PHASE_10_STAGE_C_MARATHI.md)).
 
 ### To turn Lite on (each step needs the owner's yes)
 1. Approve the words (2 new + Stage C).
