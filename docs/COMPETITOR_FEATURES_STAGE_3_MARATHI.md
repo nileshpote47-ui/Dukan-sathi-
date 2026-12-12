@@ -1,6 +1,6 @@
 # Competitor features stage 3 — Marathi words for the owner to approve
 
-**Status: waiting for the owner's approval** (built 2026-12-12).
+**Status: approved by the owner on 2026-12-12** ("Ho").
 
 These are every Marathi string that stage 3 adds: माझे ग्राहक + ऑफर, the website order button, UPI पेमेंट QR, and मित्र दुकानदाराला सांगा. Hindi follows the same words (`lib/i18n/messages/hi.ts`). Words in `{curly brackets}` are filled in by the app, for example a number, a name, the shop name, a link or a price.
 

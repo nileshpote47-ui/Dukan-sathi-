@@ -9,7 +9,8 @@ Owner's request (2026-12-12): "ठीक आहे, पुढची स्टे
   5 times a year**. The credits are for this month, or for next month when the payment falls in the last 10 days of
   the month.
 
-Migration `20261212111656_competitor_stage_3.sql` (**not applied to production yet**; it needs the owner's yes). Marathi
+Migrations `20261212141934_competitor_stage_3.sql` and `20261212145528_referral_fk_indexes.sql` (composite foreign-key
+indexes the performance advisor asked for), applied to production on 2026-12-12 with the owner's yes ("Ho"). Marathi
 words for approval: `docs/COMPETITOR_FEATURES_STAGE_3_MARATHI.md`. No AI, no new vendor and no new public key. Nothing
 is sent by the app.
 
@@ -122,5 +123,15 @@ is sent by the app.
     the UPI QR.
 - **Clean-up:** test data removed (checked with SQL: no e2e shops, contacts or test websites left). No real shop was
   touched.
-- **Left until the migration is applied:** `npm run db:types`, Supabase advisors, the UPI and referral e2e (Lite and
-  Pro), and the phone check of the saved UPI and print screens.
+- **After the migration (2026-12-12):**
+  - Types checked against the real database column for column. The CLI has no token here, and the hand-added types in
+    `types/database.ts` match.
+  - Advisors: security shows only the known kinds (`referral_rules` has RLS and no policy, like the other internal
+    tables; the three `referral_*` functions are callable by signed-in users on purpose; none by anonymous visitors).
+    Performance asked for 3 composite foreign-key indexes, added in `20261212145528_referral_fk_indexes.sql`.
+  - pgTAP on the real database, rolled back each time: stage 3 53/53, stage E payments 43/43 and the free trial 22/22
+    (both changed functions are covered). Nothing was left behind (checked with SQL).
+  - E2E: stage 3 7/7 on Pro and 7/7 with Lite on, including UPI and referral.
+  - Phone check of the saved UPI and print screens: Lite Marathi and Pro Hindi and English. No axe violations, no
+    sideways scrolling. The only notes are the two known Pro My Dukaan items.
+  - Test data removed (checked with SQL).
