@@ -1,6 +1,6 @@
 # Competitor features stage 2 — Marathi words for the owner to approve
 
-**Status: waiting for the owner's approval** (nothing is live yet).
+**Status: approved by the owner on 2026-12-12** ("हो, शब्द मंजूर, main वर deploy कर").
 
 Every Marathi string that stage 2 ("तयार चित्रं": दरपत्रक, व्हिजिटिंग कार्ड, शुभेच्छा, Review मागा) adds. It was built on 2026-12-12. Hindi follows the same words (`lib/i18n/messages/hi.ts`). Words in `{curly brackets}` are filled in by the app: a number, the shop name, a link or a date. Changed strings: none.
 
