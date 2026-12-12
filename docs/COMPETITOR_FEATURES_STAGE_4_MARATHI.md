@@ -1,6 +1,6 @@
 # Competitor features stage 4 — Marathi words for the owner to approve
 
-**Status: waiting for the owner's approval.**
+**Status: approved by the owner on 2026-12-12** ("ho").
 
 These are every Marathi string that stage 4 adds: the "ऑफरसाठी जोडा" QR and customer birthdays. Hindi follows the same words (`lib/i18n/messages/hi.ts`). Words in `{curly brackets}` are filled in by the app.
 

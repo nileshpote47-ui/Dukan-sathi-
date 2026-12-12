@@ -6,9 +6,10 @@ Owner's request (2026-12-12): "QR आणि वाढदिवस, दोन्�
 - **No birth year**: day and month only ("नको, फक्त दिवस आणि महिना").
 - The reminder is **on the day only, on Home** ("त्याच दिवशी Home वर"). The birthdays page also lists the next 7 days.
 
-Migration `20261212153334_competitor_stage_4.sql` (two columns and three checks; **not applied yet**, waits for the
-owner's yes). Marathi words for approval: `docs/COMPETITOR_FEATURES_STAGE_4_MARATHI.md` (58 new, 1 changed). No AI, no
-credits, no new vendor and no new public key. Nothing is sent by the app.
+Migration `20261212162529_competitor_stage_4.sql` (two columns and three checks; **applied to production on
+2026-12-12** after the owner's yes, "ho"). Marathi words, **approved by the owner on 2026-12-12** ("ho"):
+`docs/COMPETITOR_FEATURES_STAGE_4_MARATHI.md` (58 new, 1 changed). No AI, no credits, no new vendor and no new public
+key. Nothing is sent by the app.
 
 ## 1. "ऑफरसाठी जोडा" QR (ready pictures, sixth tool)
 - **Page:** `/dashboard/ready/join` (Lite and Pro, no `proOnly()`), a tile in the "तयार चित्रं" hub. `READY_TOOLS` now
@@ -91,8 +92,21 @@ credits, no new vendor and no new public key. Nothing is sent by the app.
   sticky top bar covers it; the link is 44 px tall. Every screenshot was looked at.
 - **Clean-up:** no e2e shops, contacts, websites or setup rows left (checked with SQL). No real shop was touched.
 
-## After the owner's yes
-1. Apply the migration to production; rename the file to the applied version if it changes.
-2. Check advisors and the types against the real columns.
-3. Run the birthday e2e (Pro and Lite) and the phone check with birthday data; remove test data.
-4. Deploy to main and check production (stage 4 e2e with Lite on; no paid-provider suites).
+## After the owner's yes (2026-12-12, "ho")
+- **Migration** applied to production as `20261212162529_competitor_stage_4` (the local file was renamed to that
+  version). The real columns match `types/database.ts` (`birthday_day`, `birthday_month`: smallint, nullable) and the
+  three checks exist (`whatsapp_contacts_birthday_pair`, `_birthday_month`, `_birthday_day`).
+- **Advisors:** nothing new for this change (security: the same known notes on secret-gated functions and tables
+  without policies; performance: unused-index notes only).
+- **pgTAP on production** (one transaction, rolled back): 18/18. No test user, shop or birthday left (checked with SQL).
+- **E2E with the birthday columns** (the three birthday tests now run):
+  - Pro: stage 4 → 5/5; stage 3 → 7/7.
+  - Lite: stages 3 + 4 → 12/12.
+  - Two fixes, both in the test only: the add form stays open after a save (ready for the next customer), so the test
+    no longer taps its title again and instead checks that the form came back empty, birthday included; the test's
+    "said no" customer now also sets `opted_out_by`, as the database requires.
+- **Phone check with birthday data** at 360 px (Lite Marathi; Pro Hindi and English): the Home card on the day, the
+  birthdays page (wishes, one picture, the next 7 days), the edit fold and the add form. No sideways scrolling, no
+  small targets; the same single axe note as before (sticky bar over a 44 px link in one scroll position). Every
+  screenshot was looked at.
+- **Clean-up:** no e2e shops, contacts, websites, referrals or birthdays left (checked with SQL). No real shop touched.
