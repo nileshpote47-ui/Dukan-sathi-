@@ -136,8 +136,11 @@ test('birthdays: day and month only, checked, saved when adding and changing a c
   await expect(asha.getByText(`Birthday: ${label(today)}`)).toBeVisible(saved)
   await expect(page.getByRole('link', { name: 'Birthday today: Asha. Send wishes' })).toBeVisible()
 
-  // A customer without a birthday, then given one (tomorrow) by changing them.
-  await add.getByText('Add one customer').click()
+  // A customer without a birthday, then given one (tomorrow) by changing them. The form stays open for the next
+  // customer and comes back empty, birthday included.
+  await expect(add.getByLabel('Name')).toHaveValue('')
+  await expect(add.getByLabel('Day', { exact: true })).toHaveValue('')
+  await expect(add.getByLabel('Month', { exact: true })).toHaveValue('')
   await add.getByLabel('Name').fill('Ravi')
   await add.getByLabel('WhatsApp number').fill('98765 00000')
   await add.getByRole('checkbox', { name: /agreed to receive offers/ }).check()
@@ -162,6 +165,7 @@ test('birthdays: day and month only, checked, saved when adding and changing a c
     name: 'Said no',
     opt_in_source: 'in_person',
     opted_out_at: new Date().toISOString(),
+    opted_out_by: 'owner',
     birthday_month: today.month,
     birthday_day: today.day,
   })
