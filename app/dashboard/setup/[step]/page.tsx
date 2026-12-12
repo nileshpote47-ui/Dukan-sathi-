@@ -1,7 +1,9 @@
-import { ArrowLeft, CheckCircle2, Download, ExternalLink, Eye, Globe, Info, Link2, Printer } from 'lucide-react'
+import { ArrowLeft, CalendarCheck, CheckCircle2, Download, ExternalLink, Eye, Globe, Info, Link2, Printer } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
+import { OrderCheckoutButton } from '@/components/billing/order-checkout-button'
+import { OrderWatcher } from '@/components/billing/order-watcher'
 import { AskBox } from '@/components/setup/ask-box'
 import { CopyField } from '@/components/setup/copy-field'
 import { GoogleHealthCard } from '@/components/setup/google-health-card'
@@ -15,6 +17,8 @@ import { buttonVariants } from '@/components/ui/button'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { requireOnboardedBusiness } from '@/lib/auth/dal'
 import { allowedChannels, freeSlots } from '@/lib/billing/channels'
+import { formatPrice } from '@/lib/billing/format'
+import { canRenewWebsite, websiteYear } from '@/lib/billing/products'
 import { stepFromSlug, type SetupStep } from '@/lib/config/setup'
 import { isWebsiteTemplate, siteAddress, siteUrlFor } from '@/lib/config/website'
 import { getBillingOverview } from '@/lib/data/billing'
@@ -22,13 +26,14 @@ import { listSocialAccounts } from '@/lib/data/publishing'
 import { getSetupState, type SetupState } from '@/lib/data/setup'
 import { getModeState } from '@/lib/modes/mode'
 import { googleProfileHealth } from '@/lib/setup/google-health'
+import { getSetupOffer } from '@/lib/data/setup-offer'
 import { getTranslator, type MessageKey, type Translate } from '@/lib/i18n'
 import { SETUP_STEP_ICONS } from '@/lib/setup/guides'
 import { preparedFields, type PreparedFields } from '@/lib/setup/prepared'
 import { qrSvg } from '@/lib/setup/qr'
 import type { StepState } from '@/lib/setup/status'
 import { cn } from '@/lib/utils/cn'
-import { intlLocale } from '@/lib/utils/datetime'
+import { formatDate, intlLocale } from '@/lib/utils/datetime'
 import { suggestSlugs } from '@/lib/website/slug'
 import { isAIConfigured } from '@/services/ai/provider'
 import { getConnector } from '@/services/publishing/registry'
@@ -85,7 +90,55 @@ function DoneNote({ text }: { text: string }) {
   )
 }
 
-async function WebsiteStep({ state, current, t }: { state: SetupState; current: StepState; t: Translate }) {
+/**
+ * The website's paid year (Stage E): the date it is paid until, the ₹199 renewal from 30 days before the end, and the
+ * closed state after it. The yearly payment is applied by the provider's signed webhook (OrderWatcher waits for it).
+ */
+async function WebsiteYear({ state, t, locale, paid }: { state: SetupState; t: Translate; locale: string; paid: boolean }) {
+  const site = state.website
+  const year = websiteYear(site)
+  if (!site || year.kind === 'not_started') return null
+  const offer = await getSetupOffer()
+  const price = offer.yearly ? formatPrice(offer.yearly.price_paise, offer.yearly.currency, locale) : ''
+  const renewable = offer.payable && Boolean(offer.yearly) && canRenewWebsite({ path: state.summary.path, site })
+  const until = year.paidUntil ? formatDate(year.paidUntil, locale) : ''
+  // Closed by the server (not by the date): only our team can reopen it.
+  if (site.status === 'CLOSED') return <p className="rounded-2xl bg-destructive-soft p-3 text-base font-medium text-destructive">{t('setup.website.closedNote')}</p>
+  return (
+    <Block title={t('setup.step.WEBSITE.title')}>
+      {paid && (
+        <OrderWatcher done={!renewable && year.kind === 'running'} waiting={t('setup.website.renewing')} finished={t('setup.website.renewed', { date: until })} slow={t('billing.order.activationSlow')} />
+      )}
+      {year.kind === 'closed' ? (
+        <p role="alert" className="rounded-2xl bg-destructive-soft p-3 text-base font-medium text-destructive">
+          {t('setup.website.expired', { date: until, price })}
+        </p>
+      ) : (
+        <>
+          <p className="flex items-start gap-2 text-base font-medium">
+            <CalendarCheck aria-hidden className="mt-0.5 size-5 shrink-0 text-success" />
+            {t('setup.website.paidUntil', { date: until })}
+          </p>
+          {renewable && (
+            <p className="rounded-2xl bg-accent-soft p-3 text-base">
+              {year.daysLeft <= 0
+                ? t('setup.website.renewToday')
+                : year.daysLeft === 1
+                  ? t('setup.website.renewTomorrow', { date: until })
+                  : t('setup.website.renewDue', { days: year.daysLeft, date: until })}
+            </p>
+          )}
+        </>
+      )}
+      {/* Hidden while a payment just made is being confirmed, so it is never paid twice. */}
+      {renewable && !paid && (
+        <OrderCheckoutButton productSlug="website-yearly" returnTo="/dashboard/setup/website" priceLabel={price} label={t('setup.website.renew', { price })} variant={year.kind === 'closed' ? 'accent' : 'primary'} />
+      )}
+    </Block>
+  )
+}
+
+async function WebsiteStep({ state, current, t, locale, paid }: { state: SetupState; current: StepState; t: Translate; locale: string; paid: boolean }) {
   const site = state.website
   const automatic = state.summary.path === 'AUTOMATIC'
   const suggestions = suggestSlugs(state.business.business_name, state.business.village)
@@ -94,6 +147,7 @@ async function WebsiteStep({ state, current, t }: { state: SetupState; current: 
       {current.status === 'DONE' && site && (
         <DoneNote text={t('setup.website.live', { address: siteAddress(site.slug) })} />
       )}
+      <WebsiteYear state={state} t={t} locale={locale} paid={paid} />
       <Block title={t('setup.website.stepAddress')}>
         <WebsiteBuilder
           initialSlug={site?.slug ?? suggestions[0] ?? ''}
@@ -115,15 +169,23 @@ async function WebsiteStep({ state, current, t }: { state: SetupState; current: 
       {site?.approved_at && site.status === 'DRAFT' && (
         <Block title={t('setup.website.stepPublish')}>
           {automatic ? (
-            <PublishWebsiteButton />
+            <>
+              <p className="flex items-start gap-2 text-sm text-muted-foreground">
+                <Info aria-hidden className="mt-0.5 size-4 shrink-0" />
+                {t('setup.website.yearStarts')}
+              </p>
+              <PublishWebsiteButton />
+            </>
           ) : (
-            <p className="flex items-start gap-2 rounded-2xl bg-accent-soft p-3 text-base">
-              <Info aria-hidden className="mt-0.5 size-5 shrink-0" />
-              <span>
-                {t('setup.website.manualNote')}{' '}
-                <span className="rounded-full bg-card px-2 py-0.5 text-xs font-semibold text-accent-ink">{t('common.comingSoon')}</span>
-              </span>
-            </p>
+            <div className="flex flex-col gap-2 rounded-2xl bg-accent-soft p-3">
+              <p className="flex items-start gap-2 text-base">
+                <Info aria-hidden className="mt-0.5 size-5 shrink-0" />
+                {t('setup.website.manualNote')}
+              </p>
+              <Link href="/dashboard/setup#automatic" className={cn(buttonVariants({ size: 'lg', variant: 'secondary' }), 'w-full rounded-2xl')}>
+                {t('setup.website.goAutomatic')}
+              </Link>
+            </div>
           )}
         </Block>
       )}
@@ -134,7 +196,6 @@ async function WebsiteStep({ state, current, t }: { state: SetupState; current: 
           <ExternalLink aria-hidden className="size-4" />
         </a>
       )}
-      {site?.status === 'CLOSED' && <p className="rounded-2xl bg-destructive-soft p-3 text-base font-medium text-destructive">{t('setup.website.closedNote')}</p>}
     </>
   )
 }
@@ -281,7 +342,7 @@ export default async function SetupStepPage({ params, searchParams }: PageProps<
         </div>
       </header>
 
-      {step === 'WEBSITE' && <WebsiteStep state={state} current={current} t={t} />}
+      {step === 'WEBSITE' && <WebsiteStep state={state} current={current} t={t} locale={locale} paid={query.paid === 'website-yearly'} />}
       {step === 'GOOGLE_PROFILE' && <GoogleStep state={state} current={current} fields={fields} t={t} lite={mode.mode === 'LITE'} />}
       {(step === 'FACEBOOK' || step === 'INSTAGRAM') && <MetaStep channel={step} current={current} fields={fields} t={t} notice={notice} />}
       {step === 'REVIEW_QR' && <ReviewQrStep state={state} current={current} t={t} />}

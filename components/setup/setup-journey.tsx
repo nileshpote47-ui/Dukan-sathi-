@@ -1,5 +1,5 @@
 import 'server-only'
-import { ArrowRight, CheckCircle2, ExternalLink, PartyPopper } from 'lucide-react'
+import { ArrowRight, CheckCircle2, ExternalLink, Gift, PartyPopper } from 'lucide-react'
 import Link from 'next/link'
 import { buttonVariants } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
@@ -97,7 +97,18 @@ export function StepList({ summary, t }: { summary: SetupSummary; t: Translate }
 }
 
 /** "सगळं तयार!" — what is really live now, with links; then the move to Pro. */
-export function SetupFinish({ state, accountNames, t }: { state: SetupState; accountNames: { channel: string; name: string }[]; t: Translate }) {
+export function SetupFinish({
+  state,
+  accountNames,
+  freeMonth,
+  t,
+}: {
+  state: SetupState
+  accountNames: { channel: string; name: string }[]
+  /** "Pro सुरू करा" also starts the free Starter month (Automatic path, Free plan, not given before; Stage E). */
+  freeMonth: boolean
+  t: Translate
+}) {
   const { summary, website, business, setup } = state
   const live: { key: string; label: string; value: string; href?: string; external?: boolean }[] = []
   if (website?.status === 'PUBLISHED') live.push({ key: 'web', label: t('setup.step.WEBSITE.title'), value: siteAddress(website.slug), href: siteUrlFor(website.slug), external: true })
@@ -142,6 +153,12 @@ export function SetupFinish({ state, accountNames, t }: { state: SetupState; acc
         ) : (
           <>
             <p className="text-center text-sm text-muted-foreground">{t('setup.finish.next')}</p>
+            {freeMonth && (
+              <p className="flex items-center justify-center gap-2 rounded-2xl bg-accent-soft p-3 text-center text-base font-semibold text-accent-ink">
+                <Gift aria-hidden className="size-5 shrink-0" />
+                {t('setup.finish.freeMonth')}
+              </p>
+            )}
             <FinishSetupButton />
           </>
         )}

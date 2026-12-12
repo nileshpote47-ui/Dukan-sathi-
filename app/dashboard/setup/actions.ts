@@ -84,9 +84,12 @@ export async function saveReviewLinkAction(input: unknown): Promise<ActionResult
 }
 
 /** "सगळं तयार!" → Pro. Only when every required step is really Done (checked again on the server). */
-export async function finishSetupAction(): Promise<ActionResult> {
+export async function finishSetupAction(): Promise<ActionResult<{ freeMonthEndsAt: string | null }>> {
   await requireUser()
-  return done(await finishSetup())
+  const result = await finishSetup()
+  if (!result.ok) return result
+  refresh()
+  return { ok: true, data: result.data }
 }
 
 /** Is this website address free? (Only a hint while typing; saving checks again.) */

@@ -1,6 +1,15 @@
-import { isPaidPlanSlug, type PaidPlanSlug } from '@/lib/config/billing'
+import { isPaidPlanSlug, isProductSlug, type PaidPlanSlug, type ProductSlug } from '@/lib/config/billing'
 import { hmacHex, signatureMatches } from '../signature'
-import { BillingError, type BillingProvider, type CheckoutConfirmation, type CheckoutSession, type CreateSubscriptionInput } from '../types'
+import {
+  BillingError,
+  type BillingProvider,
+  type CheckoutConfirmation,
+  type CheckoutSession,
+  type CreateOrderInput,
+  type CreateSubscriptionInput,
+  type OrderConfirmation,
+  type OrderSession,
+} from '../types'
 
 /**
  * Test payment provider (BILLING_PROVIDER=mock; refused in production). No network, no money.
@@ -15,6 +24,14 @@ export const mockSubscriptionId = (planSlug: PaidPlanSlug) => `mock_sub_${planSl
 export function planFromMockSubscription(subscriptionId: string): PaidPlanSlug | null {
   const slug = /^mock_sub_([a-z]+)_[0-9a-f]{32}$/.exec(subscriptionId)?.[1]
   return slug && isPaidPlanSlug(slug) ? slug : null
+}
+
+export const mockOrderId = (productSlug: ProductSlug) => `mock_order_${productSlug}_${globalThis.crypto.randomUUID().replaceAll('-', '')}`
+
+/** Product encoded in a mock order id (mock_order_<product>_<random>). */
+export function productFromMockOrder(orderId: string): ProductSlug | null {
+  const slug = /^mock_order_([a-z-]+)_[0-9a-f]{32}$/.exec(orderId)?.[1]
+  return slug && isProductSlug(slug) ? slug : null
 }
 
 export class MockBillingProvider implements BillingProvider {
@@ -38,6 +55,19 @@ export class MockBillingProvider implements BillingProvider {
     return signatureMatches(this.signCheckout(paymentId, subscriptionId), signature)
   }
 
+  async createOrder(input: CreateOrderInput): Promise<OrderSession> {
+    return { provider: 'mock', orderId: mockOrderId(input.productSlug), amountPaise: input.pricePaise, currency: input.currency }
+  }
+
+  /** The mock "checkout" of an order signs like Razorpay does (order id first), with the mock secret. */
+  signOrderCheckout(orderId: string, paymentId: string): string {
+    return hmacHex(`${orderId}|${paymentId}`, this.secret)
+  }
+
+  verifyOrderCheckout({ paymentId, orderId, signature }: OrderConfirmation): boolean {
+    return signatureMatches(this.signOrderCheckout(orderId, paymentId), signature)
+  }
+
   async cancelSubscription(subscriptionId: string, options: { atCycleEnd: boolean }): Promise<void> {
     this.cancelled.push({ subscriptionId, atCycleEnd: options.atCycleEnd })
   }
@@ -53,14 +83,15 @@ export class MockBillingProvider implements BillingProvider {
 
 /** A Razorpay-shaped subscription event (see https://razorpay.com/docs/webhooks/subscriptions/). */
 export function mockSubscriptionEvent(input: {
-  event: 'subscription.activated' | 'subscription.charged' | 'subscription.pending' | 'subscription.cancelled' | 'subscription.completed'
+  event: 'subscription.authenticated' | 'subscription.activated' | 'subscription.charged' | 'subscription.pending' | 'subscription.cancelled' | 'subscription.completed'
   subscriptionId: string
-  status: 'active' | 'pending' | 'cancelled' | 'completed'
+  status: 'authenticated' | 'active' | 'pending' | 'cancelled' | 'completed'
   businessId: string
   ownerId: string
   planSlug: PaidPlanSlug
-  periodStart: Date
-  periodEnd: Date
+  /** Null for an authenticated subscription that starts later (start_at): no period yet. */
+  periodStart: Date | null
+  periodEnd: Date | null
   payment?: { id: string; amount: number; status: 'captured' | 'failed'; error?: string }
   at?: Date
 }): string {
@@ -76,8 +107,8 @@ export function mockSubscriptionEvent(input: {
           id: input.subscriptionId,
           entity: 'subscription',
           status: input.status,
-          current_start: epoch(input.periodStart),
-          current_end: epoch(input.periodEnd),
+          current_start: input.periodStart ? epoch(input.periodStart) : null,
+          current_end: input.periodEnd ? epoch(input.periodEnd) : null,
           notes: { business_id: input.businessId, owner_id: input.ownerId, plan_slug: input.planSlug },
         },
       },
@@ -94,6 +125,46 @@ export function mockSubscriptionEvent(input: {
           },
         },
       }),
+    },
+    created_at: created,
+  })
+}
+
+/** A Razorpay-shaped "order.paid" event (see https://razorpay.com/docs/webhooks/payloads/orders/). */
+export function mockOrderEvent(input: {
+  orderId: string
+  businessId: string
+  ownerId: string
+  productSlug: ProductSlug
+  pricePaise: number
+  /** What was actually paid (defaults to the price). */
+  amountPaid?: number
+  paymentId: string
+  at?: Date
+}): string {
+  const created = Math.floor((input.at ?? new Date()).getTime() / 1000)
+  const paid = input.amountPaid ?? input.pricePaise
+  return JSON.stringify({
+    entity: 'event',
+    event: 'order.paid',
+    contains: ['payment', 'order'],
+    payload: {
+      payment: {
+        entity: { id: input.paymentId, entity: 'payment', amount: paid, currency: 'INR', status: 'captured', order_id: input.orderId, created_at: created },
+      },
+      order: {
+        entity: {
+          id: input.orderId,
+          entity: 'order',
+          amount: input.pricePaise,
+          amount_paid: paid,
+          amount_due: Math.max(0, input.pricePaise - paid),
+          currency: 'INR',
+          status: paid >= input.pricePaise ? 'paid' : 'attempted',
+          notes: { business_id: input.businessId, owner_id: input.ownerId, product_slug: input.productSlug, price_paise: String(input.pricePaise) },
+          created_at: created,
+        },
+      },
     },
     created_at: created,
   })

@@ -38,7 +38,8 @@ export interface ShellInfo {
   businessName: string
   /** e.g. "Grocery · Shirur" */
   businessMeta: string
-  attention: { failedJobs: number; accountsToReconnect: number; autopilotPending: number }
+  /** renewals: website year / free Starter month reminders (Stage E), shown as cards on Home. */
+  attention: { failedJobs: number; accountsToReconnect: number; autopilotPending: number; renewals: number }
 }
 
 function NavList({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => void }) {
@@ -86,12 +87,18 @@ function NavList({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => v
   )
 }
 
-/** Bell with the number of things that need the owner (failed posts, accounts to reconnect, Autopilot posts to approve). */
+/** Bell with the number of things that need the owner (failed posts, accounts to reconnect, renewals, Autopilot posts to approve). */
 export function AttentionBell({ attention, className }: { attention: ShellInfo['attention']; className?: string }) {
   const { t } = useI18n()
-  const count = attention.failedJobs + attention.accountsToReconnect + attention.autopilotPending
+  const count = attention.failedJobs + attention.accountsToReconnect + attention.autopilotPending + attention.renewals
   const href =
-    attention.failedJobs > 0 ? '/dashboard/publishing?tab=failed' : attention.accountsToReconnect > 0 ? '/dashboard/accounts' : '/dashboard/autopilot'
+    attention.failedJobs > 0
+      ? '/dashboard/publishing?tab=failed'
+      : attention.accountsToReconnect > 0
+        ? '/dashboard/accounts'
+        : attention.renewals > 0
+          ? '/dashboard'
+          : '/dashboard/autopilot'
   const label = count > 0 ? t('nav.attention', { count }) : t('nav.attentionNone')
   return (
     <Link

@@ -5,6 +5,7 @@ import { getSetupState } from '@/lib/data/setup'
 import { log } from '@/lib/observability/log'
 import { createClient } from '@/lib/supabase/server'
 import type { TablesUpdate } from '@/types/database'
+import { serverSecret } from '@/services/publishing/env'
 import { updateProfile } from './business'
 import { dbError, type ServiceResult } from './errors'
 
@@ -76,7 +77,7 @@ export async function saveReviewLink(link: string | null): Promise<ServiceResult
  * The owner saw "सगळं तयार!" and moves to Pro (master prompt 6). Only when the setup is really complete
  * (checked here again, from saved state).
  */
-export async function finishSetup(): Promise<ServiceResult> {
+export async function finishSetup(): Promise<ServiceResult<{ freeMonthEndsAt: string | null }>> {
   const state = await getSetupState()
   if (!state?.summary.complete) return { ok: false, error: 'setup.finish.notYet' }
   if (!state.summary.celebrated) {
@@ -85,7 +86,36 @@ export async function finishSetup(): Promise<ServiceResult> {
   }
   const mode = await updateProfile({ preferred_mode: 'PRO' })
   if (!mode.ok) log.error('[setup] Pro not saved after finishing', mode.error)
-  return { ok: true }
+  const freeMonthEndsAt = state.summary.path === 'AUTOMATIC' ? await grantFreeMonth(state.business.id) : null
+  return { ok: true, data: { freeMonthEndsAt } }
+}
+
+/**
+ * The free Starter month (Phase 10, Stage E; owner's decision 2026-12-11): given once, when an Automatic setup is
+ * finished, only to a shop on the Free plan. The database decides (billing_grant_free_month: the shop's own paid
+ * Lite order, setup complete, no paid plan, never twice). It is server-only through the server secret because the
+ * app has no service-role key. It never creates or changes a Razorpay subscription; finishing never fails because
+ * of it. Returns when the month ends, or null when it was not given now.
+ */
+async function grantFreeMonth(businessId: string): Promise<string | null> {
+  const secret = serverSecret()
+  if (!secret) {
+    log.warn('[billing] free month skipped: server secret not set')
+    return null
+  }
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('billing_grant_free_month', { p_secret: secret, p_business_id: businessId })
+  if (error || !data || typeof data !== 'object' || Array.isArray(data)) {
+    log.error('[billing] free month grant', error?.code)
+    return null
+  }
+  const result = data as { granted?: boolean; ends_at?: string; reason?: string }
+  if (result.granted && result.ends_at) {
+    log.info('[billing] free month granted')
+    return result.ends_at
+  }
+  if (result.reason !== 'already') log.info('[billing] free month not given', { reason: result.reason })
+  return null
 }
 
 export type QuestionTicket = { ok: true; id: string; remaining: number } | { ok: false; error: 'setup.ask.limitDay' | 'setup.ask.limitMinute' | 'errors.saveFailed' }

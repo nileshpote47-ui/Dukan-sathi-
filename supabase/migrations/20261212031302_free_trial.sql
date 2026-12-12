@@ -5,8 +5,8 @@
 --     Starter and Growth: 7 days. Premium: 0 (its AI video clips cost real money per clip).
 --   * A trial is a plain subscription row with provider 'trial': no payment provider, no card or UPI mandate,
 --     no Razorpay subscription, no webhook, nothing to cancel. It is written ONLY by billing_start_trial()
---     (security definer; owners still cannot insert subscriptions themselves). This is the second owner-approved
---     exception to "subscription state changes only in billing_process_webhook()" (see CLAUDE.md).
+--     (security definer; owners still cannot insert subscriptions themselves). This is another owner-approved
+--     exception, like the free Starter month, to "subscription state changes only in billing_process_webhook()" (see CLAUDE.md).
 --   * One trial per shop, only for shops that never had a paid plan (unique (provider, provider_subscription_id)
 --     with 'trial_<business id>' also guarantees it).
 --   * A trial gives the plan's limits until the exact end (no extra day: nothing renews it).
@@ -17,7 +17,7 @@
 
 alter table public.business_subscriptions drop constraint business_subscriptions_provider_check;
 alter table public.business_subscriptions add constraint business_subscriptions_provider_check
-  check (provider in ('razorpay', 'mock', 'complimentary', 'trial'));
+  check (provider in ('razorpay', 'mock', 'complimentary', 'free_month', 'trial'));
 
 alter table public.billing_plans
   add column trial_days integer not null default 0 check (trial_days between 0 and 31);
@@ -25,7 +25,7 @@ comment on column public.billing_plans.trial_days is 'Days of free trial a shop 
 
 update public.billing_plans set trial_days = 7 where slug in ('starter', 'growth');
 
--- A trial ends at its exact end (paid plans keep one extra day for the renewal webhook to arrive).
+-- A trial ends at its exact end, like the free Starter month (paid plans keep one extra day for the renewal webhook).
 create or replace function public.billing_entitling_subscription(p_business_id uuid)
 returns public.business_subscriptions
 language sql
@@ -38,7 +38,7 @@ as $$
   where s.business_id = p_business_id
     and s.status = 'ACTIVE'
     and s.current_period_end is not null
-    and now() < s.current_period_end + case when s.provider = 'trial' then interval '0' else interval '1 day' end
+    and now() < s.current_period_end + case when s.provider in ('free_month', 'trial') then interval '0' else interval '1 day' end
   order by s.current_period_start desc nulls last, s.created_at desc
   limit 1
 $$;

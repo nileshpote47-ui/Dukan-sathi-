@@ -7,12 +7,14 @@ import {
   type SetupStatus,
   type SetupStep,
 } from '@/lib/config/setup'
+import { isWebsiteClosed } from '@/lib/billing/products'
 import { isGoogleMapsLink, isGoogleReviewLink } from '@/lib/validation/setup'
 
 /*
  * True statuses of the setup steps (Phase 10, Stage D; master prompt 11, owner's decisions 15 and 2026-12-11).
  * Pure: computed only from saved state, so nothing is shown as done without proof.
- * - Website: Done = PUBLISHED; CLOSED = needs attention. On the Manual path it is optional.
+ * - Website: Done = PUBLISHED inside its paid year; CLOSED, or a paid year that ended (Stage E), = needs attention.
+ *   On the Manual path it is optional.
  * - Google profile: Done = the shop's real Google Maps link is saved; "Google तपासत आहे" after the owner says
  *   it was sent for Google's check.
  * - Facebook / Instagram: Done = a CONNECTED account of that channel; expired, revoked or failing = needs attention.
@@ -30,7 +32,8 @@ export interface SetupFacts {
     google_review_url: string | null
     completed_at: string | null
   } | null
-  website: { status: string; approved_at: string | null } | null
+  /** paid_until: the end of the paid website year (Stage E); after it the website counts as closed. */
+  website: { status: string; approved_at: string | null; paid_until?: string | null } | null
   googleMapsUrl: string | null
   accounts: { channel: string; status: string }[]
 }
@@ -73,7 +76,7 @@ function accountStatus(accounts: SetupFacts['accounts'], channel: string): { sta
   return null
 }
 
-function stepState(step: SetupStep, facts: SetupFacts, path: SetupPath | null): StepState {
+function stepState(step: SetupStep, facts: SetupFacts, path: SetupPath | null, now: Date): StepState {
   const required = path ? REQUIRED_STEPS[path].includes(step) : step !== 'WEBSITE'
   const later = (facts.setup?.later_steps ?? []).filter(isSetupStep).includes(step)
   const make = (status: SetupStatus, detail: StepDetail = null): StepState => ({ step, status, required, detail })
@@ -82,8 +85,8 @@ function stepState(step: SetupStep, facts: SetupFacts, path: SetupPath | null): 
   switch (step) {
     case 'WEBSITE': {
       const site = facts.website
+      if (site && isWebsiteClosed({ status: site.status, paid_until: site.paid_until ?? null }, now)) return make('NEEDS_ATTENTION', 'closed')
       if (site?.status === 'PUBLISHED') return make('DONE')
-      if (site?.status === 'CLOSED') return make('NEEDS_ATTENTION', 'closed')
       // Manual: optional; going public comes with Automatic setup (owner's decision 2026-12-11).
       if (!required) return make('NOT_STARTED', site?.approved_at ? 'approved' : 'optional')
       if (site) return make('YOUR_TURN', site.approved_at ? 'approved' : 'draft')
@@ -108,9 +111,9 @@ function stepState(step: SetupStep, facts: SetupFacts, path: SetupPath | null): 
 /** Statuses the owner can act on now, in the order they are offered as the next step. */
 const ACTIONABLE: SetupStatus[] = ['NEEDS_ATTENTION', 'YOUR_TURN', 'IN_PROGRESS', 'NOT_STARTED']
 
-export function summarizeSetup(facts: SetupFacts): SetupSummary {
+export function summarizeSetup(facts: SetupFacts, now: Date = new Date()): SetupSummary {
   const path = isSetupPath(facts.setup?.setup_path) ? facts.setup.setup_path : null
-  const steps = SETUP_STEPS.map((step) => stepState(step, facts, path))
+  const steps = SETUP_STEPS.map((step) => stepState(step, facts, path, now))
   const required = steps.filter((s) => s.required)
   const doneCount = required.filter((s) => s.status === 'DONE').length
   const actionable = (s: StepState) => ACTIONABLE.includes(s.status)

@@ -46,13 +46,38 @@ export const BILLING_PROVIDERS = ['razorpay', 'mock'] as const
 export type BillingProviderId = (typeof BILLING_PROVIDERS)[number]
 /**
  * Who a subscription row comes from: a payment provider, 'complimentary' (free of charge, added by an operator) or
- * 'trial' (the shop's one free trial, started by the owner through billing_start_trial(); no card, no charge).
+ * 'free_month' (the free Starter month after an Automatic setup, Stage E; granted only by billing_grant_free_month()) or
+ * 'trial' (the shop's one 7-day free trial, started by the owner through billing_start_trial(); no card, no charge).
  */
-export const SUBSCRIPTION_PROVIDERS = [...BILLING_PROVIDERS, 'complimentary', 'trial'] as const
+export const SUBSCRIPTION_PROVIDERS = [...BILLING_PROVIDERS, 'complimentary', 'free_month', 'trial'] as const
 export const isComplimentary = (sub: { provider: string } | null | undefined) => sub?.provider === 'complimentary'
+export const isFreeMonth = (sub: { provider: string } | null | undefined) => sub?.provider === 'free_month'
 export const isTrial = (sub: { provider: string } | null | undefined) => sub?.provider === 'trial'
-/** Nothing to cancel or renew at a payment provider: complimentary plans and free trials. */
-export const isProviderless = (sub: { provider: string } | null | undefined) => isComplimentary(sub) || isTrial(sub)
+/** Subscriptions nobody pays for at a provider: nothing to cancel there, nothing is ever charged. */
+export const isUnpaidSubscription = (sub: { provider: string } | null | undefined) => isComplimentary(sub) || isFreeMonth(sub) || isTrial(sub)
+
+/** Payment history rows: monthly plan charges and one-time products (Stage E). */
+export const PAYMENT_TYPES = ['SUBSCRIPTION', 'ONE_TIME'] as const
+
+/*
+ * One-time products (Phase 10, Stage E). Prices, the free plan month and the website months are DATA
+ * (billing_products); only the slugs live here. Paid only through a Razorpay one-time order whose "order.paid"
+ * webhook is processed in billing_process_webhook().
+ *   lite-setup      the Lite fee: Automatic setup, the website's first year, 1 free Starter month after moving to Pro
+ *   website-yearly  the yearly DukaanSathi website charge from year 2 (no custom domain yet: owner's decision 2026-12-11)
+ */
+export const PRODUCT_SLUGS = ['lite-setup', 'website-yearly'] as const
+export type ProductSlug = (typeof PRODUCT_SLUGS)[number]
+export const isProductSlug = (slug: unknown): slug is ProductSlug => (PRODUCT_SLUGS as readonly unknown[]).includes(slug)
+export const LITE_SETUP_PRODUCT: ProductSlug = 'lite-setup'
+export const WEBSITE_YEARLY_PRODUCT: ProductSlug = 'website-yearly'
+
+/** The yearly website charge can be paid from this many days before the paid year ends (and any time after). */
+export const WEBSITE_RENEW_WINDOW_DAYS = 30
+/** In-app reminders before the paid website year ends (master prompt 8): 30, 15, 7 and 1 days before, and on the day. */
+export const WEBSITE_REMINDER_DAYS = [30, 15, 7, 1, 0] as const
+/** In-app reminders before the free Starter month ends (master prompt 8): 7, 3 and 1 day before. */
+export const FREE_MONTH_REMINDER_DAYS = [7, 3, 1] as const
 
 export const FREE_PLAN_SLUG = 'free'
 /** Plans that can be bought, in upgrade order. */

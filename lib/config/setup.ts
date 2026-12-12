@@ -77,12 +77,6 @@ export const SETUP_QUESTION_MAX_CHARS = 300
 export const SETUP_GUIDES_CHECKED_ON = '2026-12-11'
 
 /**
- * Prices on the "सेटअप कसा करायचा?" screen (owner's decisions 10 and 12). DISPLAY ONLY while Automatic setup is
- * "लवकरच": nothing can be bought yet. Stage E stores these as billing data and the screen must read them from there.
- */
-export const AUTOMATIC_SETUP_PREVIEW_PRICES = { setupFeeInr: 1049, yearlyInr: 199 } as const
-
-/**
  * Links the owner gives us. Google Maps link of the shop (Google profile = Done) and the review link (Review QR =
  * Done). Only Google's own hosts; checked on the server (lib/validation/setup.ts).
  */

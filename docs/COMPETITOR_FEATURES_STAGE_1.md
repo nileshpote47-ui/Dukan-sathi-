@@ -28,7 +28,7 @@ Owner's request (2026-12-12): add the features competitors have, starting with s
   row with reference `trial` — so a trial cannot be used to keep Growth credits for the rest of the month. Buying a
   plan after the trial tops up to that plan's full limit as usual.
 - Home shows "X दिवस बाकी" during the trial; Billing shows days left and the end date.
-- Migration `20261211190000_free_trial.sql`; pgTAP `free_trial.test.sql` (22 tests, passed on the remote database in
+- Migration `20261212031302_free_trial.sql`; pgTAP `free_trial.test.sql` (22 tests, passed on the remote database in
   a rolled-back transaction). The code works without the migration (no trial is offered until it is applied).
 
 ## 3. Google profile score
@@ -46,6 +46,6 @@ lint, typecheck, build ✅ · unit 509/509 (18 new) ✅ · pgTAP free trial 22/2
 nothing stayed) · end-to-end: not run here (no test login in this session).
 
 ## Owner to-dos
-- Apply the migration to the database (the trial stays hidden until then).
+- Migration applied to the database on 2026-12-12 (owner's yes); advisors show only the known kinds.
 - Try on the preview: share a poster to WhatsApp Status from a phone; look at the Google score; start a trial on
   a test shop once the migration is applied.

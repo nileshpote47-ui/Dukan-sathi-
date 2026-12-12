@@ -9,7 +9,7 @@ import { PageHeader } from '@/components/layout/page-header'
 import { Card, CardTitle } from '@/components/ui/card'
 import { SeeAll } from '@/components/ui/see-all'
 import { requireOnboardedBusiness } from '@/lib/auth/dal'
-import { isComplimentary, isPaidPlanSlug, isProviderless, isTrial, planRank } from '@/lib/config/billing'
+import { isComplimentary, isFreeMonth, isPaidPlanSlug, isProductSlug, isTrial, isUnpaidSubscription, planRank } from '@/lib/config/billing'
 import { trialDaysLeft } from '@/lib/billing/state'
 import { formatPrice, nextPeriodStartIso } from '@/lib/billing/format'
 import { getBillingOverview } from '@/lib/data/billing'
@@ -37,9 +37,12 @@ export default async function BillingPage({ searchParams }: PageProps<'/dashboar
   const overview = await getBillingOverview()
   const t = getTranslator(profile?.preferred_language)
   const locale = intlLocale(profile?.preferred_language)
-  const { current, currentPlan, state, plans, usage, payments, trialPlans } = overview
+  const { current, currentPlan, state, plans, usage, payments, products, continuing, trialPlans } = overview
   const periodEnd = current?.current_period_end ? formatDate(current.current_period_end, locale) : ''
   const comp = isComplimentary(current)
+  // The free Starter month (Stage E): no price or cancel button; the owner may keep Starter from its last day.
+  const freeMonth = isFreeMonth(current)
+  const unpaid = isUnpaidSubscription(current)
   const trial = isTrial(current)
   const paymentsOnline = isBillingConfigured()
   const expected = typeof activating === 'string' && isPaidPlanSlug(activating) ? plans.find((p) => p.slug === activating) : undefined
@@ -47,11 +50,14 @@ export default async function BillingPage({ searchParams }: PageProps<'/dashboar
 
   const paymentRow = (payment: (typeof payments)[number]) => {
     const plan = plans.find((p) => p.id === payment.plan_id)
+    // One-time payments (Stage E) are named by their product: Automatic setup, Website — 1 year.
+    const productSlug = products.find((p) => p.id === payment.product_id)?.slug
+    const name = productSlug && isProductSlug(productSlug) ? t(`billing.product.${productSlug}`) : (plan?.name ?? '—')
     return (
       <li key={payment.id} className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm">
         <div className="min-w-0">
           <p className="font-medium">
-            {plan?.name ?? '—'} · {formatPrice(payment.amount_paise, payment.currency)}
+            {name} · {formatPrice(payment.amount_paise, payment.currency)}
           </p>
           <p className="text-sm text-muted-foreground">{formatDate(payment.paid_at ?? payment.created_at, locale)}</p>
           {/* The payment number only matters when writing to support; folded away so the list stays plain. */}
@@ -90,7 +96,7 @@ export default async function BillingPage({ searchParams }: PageProps<'/dashboar
               <p>{t('billing.trial.noCharge')}</p>
             </div>
           )}
-          {current && !isProviderless(current) && (
+          {current && !unpaid && (
             <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
               <dt className="text-muted-foreground">{t('billing.period')}</dt>
               <dd>
@@ -111,8 +117,24 @@ export default async function BillingPage({ searchParams }: PageProps<'/dashboar
             {state === 'expired' && t('billing.expiredHint')}
             {state === 'free' && t('billing.freeHint')}
             {state === 'activating' && t('billing.activating')}
+            {state === 'free_month' && t('billing.freeMonthHint', { date: periodEnd })}
           </p>
-          {current && !isProviderless(current) && !current.cancel_at_period_end && current.status === 'ACTIVE' && (
+          {freeMonth && continuing && (
+            <p className="mt-3 rounded-xl bg-success-soft p-3 text-sm">
+              {t('billing.freeMonthContinuing', { date: formatDate(continuing.current_period_start ?? current!.current_period_end!, locale) })}
+            </p>
+          )}
+          {freeMonth && !continuing && paymentsOnline && (
+            <div className="mt-4 flex flex-col gap-2">
+              <CheckoutButton
+                planSlug={currentPlan.slug}
+                priceLabel={formatPrice(currentPlan.price_paise, currentPlan.currency)}
+                label={t('billing.freeMonthContinue', { price: formatPrice(currentPlan.price_paise, currentPlan.currency) })}
+              />
+              <p className="text-sm text-muted-foreground">{t('billing.freeMonthContinueHint', { date: periodEnd })}</p>
+            </div>
+          )}
+          {current && !unpaid && !current.cancel_at_period_end && current.status === 'ACTIVE' && (
             <div className="mt-4">
               <CancelSubscriptionButton until={periodEnd} />
             </div>

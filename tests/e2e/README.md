@@ -98,3 +98,16 @@ The full mobile sign-in test also needs a **Supabase test number** (Authenticati
 Supabase never sends an SMS to a test number. **Never use a real mobile number in tests**: each code sent is a real,
 paid SMS, and the per-number limits (`lib/config/rate-limits.ts`) would block it after three codes.
 Our own code limits count test numbers too, so run the mobile test at most three times in 15 minutes per test number.
+
+## Lite payment, website year, free Starter month (Phase 10, Stage E)
+
+`stage-e-payments.spec.ts` runs against a server with `BILLING_PROVIDER=mock` (no real money):
+
+| Test | Needs |
+|---|---|
+| Choice screen (price from `billing_products`, "own name — लवकरच", the free-month rule), a failed test payment changes nothing, the Manual shop's "move to Automatic" card, owners cannot write orders / the Automatic path / the website year / prices / the free month, the other owner sees nothing | `E2E_USER_*` only |
+| Pay ₹1,049 → signed `order.paid` → Automatic path → website public with a paid year (~365 days, ₹199 not due) → Billing names the one-time payment | `E2E_PAID_WEBHOOKS=1` **and** the test webhook secret in Vault as `mock_webhook_secret` while it runs (as for the billing tests above; delete it afterwards) |
+
+The free Starter month is checked by `supabase/tests/database/lite_payment.test.sql` and the unit tests, because finishing the
+setup needs every step done (real Google, Facebook and Instagram proof). Domains: only the mock registrar exists
+(`DOMAIN_PROVIDER=mock`, never in production); the app shows "own name — लवकरच".

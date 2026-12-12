@@ -47,6 +47,9 @@ export const adminUsage = (range: DateRange) => call<AdminUsage>('admin_usage', 
 export const adminPublishing = (q: { status?: string; channel?: string; page: number }) =>
   call<AdminPublishing>('admin_publishing', { p_status: q.status || null, p_channel: q.channel || null, p_limit: ADMIN_PAGE_SIZE, p_offset: (q.page - 1) * ADMIN_PAGE_SIZE })
 export const adminSystem = (hours: number) => call<AdminSystem>('admin_system', { p_hours: hours })
+/** Shops on the Automatic setup path (Stage E): payment date and how far each step is. */
+export const adminAutomaticSetups = (q: { page: number }) =>
+  call<AdminAutomaticSetups>('admin_automatic_setups', { p_limit: ADMIN_PAGE_SIZE, p_offset: (q.page - 1) * ADMIN_PAGE_SIZE })
 
 type Counts = Record<string, number>
 type Usage = Record<string, { used: number; failed: number; businesses?: number }>
@@ -109,6 +112,21 @@ export interface AdminSubscriptions extends Paged<{ business_id: string; busines
   businesses_total: number
   payments: { captured: number; captured_paise: number; failed: number }
 }
+export type AdminAutomaticSetups = Paged<{
+  business_id: string
+  business: string | null
+  phone: string | null
+  paid_at: string | null
+  website: string | null
+  website_paid_until: string | null
+  google_maps: boolean
+  google_sent: boolean
+  facebook: boolean
+  instagram: boolean
+  review_link: boolean
+  finished_at: string | null
+  free_month_ends: string | null
+}>
 export interface AdminUsage {
   by_feature: Usage
   top_businesses: { business_id: string; business: string | null; used: number }[]

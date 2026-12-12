@@ -440,7 +440,7 @@ What owners see once it is deployed, with `LITE_MODE` still off (Pro for everyon
 
 ### D2 — "सेटअप कसा करायचा?" and true statuses
 - `/dashboard/setup`: two honest cards, with nothing pre-selected:
-  - **Automatic:** ₹1,049 once, then from year 2 the domain renewal + ₹199 a year. Marked "लवकरच": it starts after payment (Stage E). The prices shown are display-only (`AUTOMATIC_SETUP_PREVIEW_PRICES`) and move to billing data in Stage E.
+  - **Automatic:** ₹1,049 once, then from year 2 the domain renewal + ₹199 a year. Marked "लवकरच": it starts after payment (Stage E). The prices shown were display-only at first; since Stage E they come from billing data (`billing_products`) and the card has the pay button.
   - **Manual:** free, works now.
 - Statuses come only from `summarizeSetup()` (`lib/setup/status.ts`, pure, unit-tested):
 
@@ -557,7 +557,7 @@ What owners see once it is deployed, with `LITE_MODE` still off (Pro for everyon
 
 ### Owner to-dos
 1. **When the Meta app is Live:** set `META_APP_LIVE=on` in Vercel so the "works only for some shops" note goes away (decision 17: no code change).
-2. **Stage E:** move the Automatic prices shown on the choice screen (`AUTOMATIC_SETUP_PREVIEW_PRICES`) into billing data, and add the payment that sets the Automatic path.
+2. ~~**Stage E:** move the Automatic prices into billing data and add the payment that sets the Automatic path.~~ Done in Stage E (see below).
 3. **Before `LITE_MODE=on`:** run `grant_pro_switch_to_active_owners()` (from Stage C) so today's owners keep Pro.
 
 ## Stage F — simplify Pro
@@ -629,3 +629,106 @@ The owner answered "हो" to all three questions:
 - **Words approved:** the 4 new and 2 changed strings in [PHASE_10_STAGE_F_MARATHI.md](PHASE_10_STAGE_F_MARATHI.md), including `composer.needWords`.
 - **Inbox off the bottom tabs while "लवकरच":** see the Inbox row above. Checked: unit 464 / 464 (the menu test now also checks that no unbuilt section is a tab and that every section highlights a visible tab); phone e2e (content 7 / 7, Create 7 / 7) with 4 tabs, Inbox under "Coming soon" in My Dukaan and My Dukaan highlighted on the Inbox page; Marathi 360 px screenshot; axe clean on My Dukaan and Inbox in light and dark mode; no sideways scroll.
 - **Deploy to production:** yes. Deployed 2026-12-11: main fast-forwarded to `a230da8` (no other commits were waiting on main), Vercel production READY, dukaansathi.co.in serves it. Checked on production with the e2e test user and a test shop (removed afterwards, verified with SQL): 4 phone tabs, Inbox under "Coming soon" in My Dukaan with My Dukaan highlighted on its page, "Make it" with an empty box shows the new hint, drafts/billing/analytics/My Dukaan/Create answer 200 with no sideways scroll; `/`, `/pricing`, `/login`, `/api/health` 200; no runtime errors. Lite and mobile sign-in are still off in production.
+
+## Stage E — Lite payment, website year, free Starter month, domains
+Built and checked 2026-12-11 (section 8 of the plan). The database part (`20261211152312_lite_payment`) is applied; the app part is on the branch and **not deployed**. Words approved by the owner on 2026-12-11; the paid end-to-end tests ran the same day with the owner's yes.
+
+### Owner's decisions for this stage (2026-12-11)
+1. **Domain:** only `<name>.dukaansathi.co.in` for now. "स्वतःचं नाव (जसं तुमचंदुकान.com)" shows "लवकरच". The registrar interface (`services/domains/`) and a mock are built; a real registrar comes later. No domain cost comes out of the ₹1,049.
+2. **₹199 a year:** the website year counts from the day the website first goes public. The first year is included in the ₹1,049.
+3. **Free Starter month:** only for shops on the Free plan, and the screen says so before payment. Razorpay subscriptions are never touched for it.
+
+### E1 — database (migration `20261211152312_lite_payment`, applied)
+- `billing_products` (public reference data, owners cannot change it): `lite-setup` ₹1,049 (Automatic setup, the first website year, 1 free Starter month) and `website-yearly` ₹199 (one more year).
+- `billing_orders`: paid one-time orders, written only by `billing_process_webhook()` on a signed `order.paid`. The order's notes must match the shop and owner, and the amount must equal the price in the database (otherwise it is ignored). The same order is never applied twice, even under a new event id. `billing_payments` gets a `ONE_TIME` row linked to the order.
+- A paid `lite-setup` order sets `business_setup.setup_path = 'AUTOMATIC'`, which is the only way to reach the Automatic path.
+- `shop_websites.paid_until`: set to 12 months from the day the website first goes public. After it ends, `public_shop_website()` returns only "closed" (no shop details), and the owner cannot change what visitors see until they pay (`website:renew`). A paid `website-yearly` adds 12 months to the end of the paid year (or from today when it has already ended) and reopens a closed site. Owners cannot change `paid_until`.
+- The free month: `billing_grant_free_month(p_secret, p_business_id)`. It is server-only (gated by the server secret) and re-checks, from saved proof:
+  - a paid `lite-setup` order;
+  - the Automatic setup really complete;
+  - the shop on the Free plan;
+  - not given before.
+
+  It writes a `free_month` subscription (Starter, exactly 1 month, `cancel_at_period_end`, nothing ever charged) and an audit row (`billing_free_months`, cascades with the shop). When it ends the shop is on Free at once, with no extra day. Shops on a paid plan get `paid_plan` and nothing changes.
+- `admin_automatic_setups()`: the team's read-only list (admins only).
+- RLS: owners read only their own orders, payments and free months, and cannot insert or update any of them, the prices or the setup path. pgTAP: `lite_payment` 43 checks.
+
+### E2 — server
+- `services/billing/`: `createOrder()` and `verifyOrderCheckout()` on the provider interface.
+  - Razorpay: `POST /v1/orders`; the notes carry the shop, owner, product and price as strings; the amount and currency are checked against the database; the checkout signature is HMAC(order_id|payment_id).
+  - The mock provider does the same with test ids.
+- `app/dashboard/billing/order-actions.ts`:
+  - `startOrderCheckout()`: Lite only while not already paid; the yearly charge only from 30 days before the end.
+  - `confirmOrderCheckout()`: checks the signature, then only waits — the paid state comes from the webhook.
+  - `completeMockOrder()`: mock provider only.
+- `finishSetup()` asks for the free month on the Automatic path. It never fails the finish: if the database says no, it logs the reason and the owner still finishes.
+- Continuing Starter after the free month is a normal Razorpay subscription. Its first charge is set for the day the free month ends (`start_at`). Cancelling works the same way as for any subscription.
+- `lib/billing/products.ts` (pure, unit-tested) works out:
+  - whether the Lite fee can be paid;
+  - the website year: not started / running / closed;
+  - whether the website can be renewed;
+  - the reminders.
+- `services/domains/`: `DomainProvider` (check a name with first-year and renewal prices, register in the owner's name with privacy, renew, transfer code, DNS), name rules and a mock. In production there is no provider until the owner picks a registrar.
+
+### E3 — screens
+- **Choice screen.** Prices come from `billing_products`. The card shows:
+  - "वेबसाइटचा पत्ता: नाव.dukaansathi.co.in";
+  - "स्वतःचं नाव — लवकरच";
+  - the free month "(Free plan वरच्या दुकानांना)" — on a paid plan the card says the month does not apply;
+  - "दुसऱ्या वर्षापासून: दरवर्षी ₹199";
+  - the button "₹1,049 भरा आणि सुरू करा" with "Razorpay मधून UPI किंवा कार्डने सुरक्षित भरा. फक्त एकदाच.".
+
+  Without online payment the button area says "लवकरच".
+- **After paying:** "पैसे मिळाले. ऑटोमॅटिक सेटअप सुरू करत आहोत…" while the page waits for the webhook (checks every 3 s, at most 1 minute), then "ऑटोमॅटिक सेटअप सुरू झाला ✓". While it waits, no pay button is shown (choice card, "move to Automatic" card, renewal), so a payment is never made twice.
+- **Manual journey:** a card at the end, "आम्ही करून देऊ का?", with the same pay button.
+- **Website step:**
+  - Manual path: a link "ऑटोमॅटिक सेटअप पहा".
+  - Automatic path: "पहिलं वर्ष सेटअपमध्ये आहे…" above "लोकांना दाखवा". Once public it shows "{date} पर्यंत चालू", and the renewal note at 30 days or less, tomorrow and today, with "पुढच्या वर्षासाठी ₹199 भरा".
+  - After the end: "तुमची वेबसाइट बंद आहे: तिचं वर्ष {date} ला संपलं. {price} भरा, ती लगेच पुन्हा सुरू होईल." and the pay button.
+  - A closed website shows "लक्ष द्या" in the journey.
+- **Finish screen:** "Pro सुरू करा आणि 1 महिना Starter मोफत मिळवा." when the free month applies; after the tap, "मोफत Starter महिना सुरू झाला — {date} पर्यंत."
+- **Billing page:**
+  - the free month as "मोफत Starter महिना" with its end date;
+  - "Starter चालू ठेवा — ₹199/महिना" (first charge when the free month ends);
+  - one-time payments named "ऑटोमॅटिक सेटअप" / "वेबसाइट — 1 वर्ष".
+- **Reminders:** website 30 / 15 / 7 / 1 / 0 days before the end and after it closes; free month 7 / 3 / 1 days. They show as cards on Home (Pro and Lite) and in the bell.
+- **Team (admin):** "ऑटोमॅटिक सेटअप" list — paid, phone, each step, finished, free month.
+
+### Words
+54 new Marathi (and Hindi) strings and 5 changed, none removed: [PHASE_10_STAGE_E_MARATHI.md](PHASE_10_STAGE_E_MARATHI.md). **Approved by the owner on 2026-12-11.**
+
+### Tests and checks (2026-12-11)
+- `npm run lint`, `npm run typecheck`, `npm run build` ✅.
+- Unit: 509/509 ✅. The new `stage-e-payments.test.ts` has 17 tests: products and prices, the website year and reminders, the closed state in the journey, the free month (no grace day), Razorpay orders against a fake API, mock orders, domains.
+- Database (pgTAP, remote runner on production, everything rolled back):
+  - `lite_payment` 43/43 ✅, before applying and again on the applied database. Three of its checks first looked at every website on the live database; they now look only at the test shop.
+  - `setup_journey` 51/51 ✅ and `plan_channels` 5/5 ✅.
+  - `billing` 36/36 ✅: two old expectations updated for the Premium plan from Phase 9 (plan list, entitlement count).
+  - Security advisors: only the known kinds. The 2 new functions are guarded: `billing_grant_free_month` (server secret, not callable signed-out) and `admin_automatic_setups` (admins only).
+- End-to-end (mock payments, Pro):
+  - `stage-e-payments` 2 passed, 1 skipped — the paid flow needs the Vault test key (owner's decision, as for the billing tests).
+  - `setup-journey` 2/2, `plan-channels` 1/1.
+  - Billing, Home, hardening and sign-in suites without the paid tests: 26 passed. The billing "security" test failed only because it needs the subscription made by the paid test.
+  - `lite.spec` skipped (needs a `LITE_MODE=on` server).
+- Phone check (360 px Android, Marathi): choice, journey with the "move to Automatic" card, website step (Manual), Billing, Home. No sideways scroll, no cut-off text, no axe problems. Choice 1.7 screens, journey 2.4, website 2.4, Billing 3.6.
+- Test data removed and checked with SQL: test shops, setup rows, websites, orders, free months, subscriptions, accounts, posts and files all 0; no `mock_webhook_secret` in Vault. Old test payments from earlier phases (Nov 19 – Dec 5, mock, no shop) are still listed under test user A.
+
+### Paid tests (2026-12-11, owner's yes)
+- The temporary test key was put in Vault as `mock_webhook_secret` through the Supabase Management API (its value never printed) and **deleted right after the run** (checked: 0 left).
+- Billing suite with the paid tests: 6/6 ✅ (checkout → verified → webhook → Starter active; forged webhooks refused, duplicates ignored, renewal, cancel and expiry; the security test that needs the paid subscription).
+- Stage E: 3/3 ✅ — pay ₹1,049 (mock) → signed `order.paid` → "ऑटोमॅटिक सेटअप सुरू झाला ✓" → the pay button is gone (paid once) → website approved and shown to people with its paid year (~365 days, ₹199 not due) → `/site/<name>` 200 → Billing names the payment "Automatic setup · ₹1,049". Setup journey 2/2 ✅ on the same build.
+- **Found and fixed:** "already paid" counted the owner's paid orders of a shop that had been deleted, so an owner who deleted their shop and made a new one could never pay for the new shop's Automatic setup. Paid orders now count only for the owner's current shop (`getPaidOrders()`, `lib/data/billing.ts`). Two test checks were also limited to the test shop (the test user keeps payments of earlier runs).
+- Test data of this run removed and checked with SQL: test shops, setup, websites, subscriptions, files 0; the run's 3 orders, 7 payments and 9 webhook records (mock, test user) deleted. The 18 older test payments from earlier phases are unchanged.
+
+### Deployed (2026-12-11)
+- With the owner's yes, after the owner added `order.paid` to the Razorpay webhook: main fast-forwarded to `08bf863`, Vercel production READY, no runtime errors.
+- Checked on dukaansathi.co.in with the e2e test user and test shop (removed afterwards, checked with SQL: shops, setup, websites, orders, files 0). The pay button was **not** pressed: no Razorpay order was made and no money moved. Choice screen shows ₹1,049 once, `name.dukaansathi.co.in`, "your own name — coming soon", the free-month rule and "from year 2: ₹199"; the real pay button and the Razorpay note show (Razorpay is set up on production); Manual journey shows the "move to Automatic" card; the owner cannot set the Automatic path; website preview + approval stays a draft (`/site/<name>` 404, not in `public_shop_website()`); setup, website, Billing, Home, My Dukaan and Help 200 with no sideways scroll.
+- **Production is on Razorpay live mode (since 2026-12-04)**, so the ₹1,049 and ₹199 buttons take real money from now on. An earlier line here said "still in test mode"; that was wrong and is corrected below.
+
+### Not built / owner to-dos
+1. ~~**Before deploying:** add `order.paid` to the Razorpay webhook events~~ — done by the owner 2026-12-11. (Without it the money is taken but the shop never moves to Automatic; after a minute the page says "तुमचे पैसे जात आहेत, पण नेहमीपेक्षा जास्त वेळ लागत आहे…".)
+2. **Razorpay live mode:** production has used the live keys since 2026-12-04, so these are real payments. The first real ₹1,049 payment is the only full live check of `order.paid` (paid tests used the mock provider); the owner can make one from their own test shop and refund it from the Razorpay dashboard, as was done for the first ₹199 Starter payment.
+3. **Own domain:** pick a registrar later; the interface is ready (`services/domains/`).
+4. **Reminders by email/SMS:** today they are in the app (Home, bell). Sending them needs an email sender and a scheduled job — not built.
+5. **Refund policy:** may need a line on the one-time fees (owner decides).
+6. ~~**Paid end-to-end tests**~~ — done 2026-12-11 with the owner's yes (see "Paid tests" above).

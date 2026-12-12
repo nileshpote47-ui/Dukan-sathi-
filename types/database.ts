@@ -151,6 +151,128 @@ export type Database = {
           },
         ]
       }
+      billing_free_months: {
+        Row: {
+          business_id: string
+          ends_at: string
+          granted_at: string
+          order_id: string
+          owner_id: string
+          plan_id: string
+          starts_at: string
+          subscription_id: string
+        }
+        Insert: {
+          business_id: string
+          ends_at: string
+          granted_at?: string
+          order_id: string
+          owner_id: string
+          plan_id: string
+          starts_at: string
+          subscription_id: string
+        }
+        Update: {
+          business_id?: string
+          ends_at?: string
+          granted_at?: string
+          order_id?: string
+          owner_id?: string
+          plan_id?: string
+          starts_at?: string
+          subscription_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "billing_free_months_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: true
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "billing_free_months_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "billing_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "billing_free_months_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "billing_plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "billing_free_months_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "business_subscriptions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      billing_orders: {
+        Row: {
+          amount_paise: number
+          business_id: string | null
+          created_at: string
+          currency: string
+          id: string
+          owner_id: string | null
+          paid_at: string
+          product_id: string
+          provider: string
+          provider_order_id: string
+          provider_payment_id: string | null
+          status: string
+        }
+        Insert: {
+          amount_paise: number
+          business_id?: string | null
+          created_at?: string
+          currency: string
+          id?: string
+          owner_id?: string | null
+          paid_at?: string
+          product_id: string
+          provider: string
+          provider_order_id: string
+          provider_payment_id?: string | null
+          status?: string
+        }
+        Update: {
+          amount_paise?: number
+          business_id?: string | null
+          created_at?: string
+          currency?: string
+          id?: string
+          owner_id?: string | null
+          paid_at?: string
+          product_id?: string
+          provider?: string
+          provider_order_id?: string
+          provider_payment_id?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "billing_orders_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "billing_orders_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "billing_products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       billing_payments: {
         Row: {
           amount_paise: number
@@ -159,10 +281,12 @@ export type Database = {
           currency: string
           failure_reason: string | null
           id: string
+          order_id: string | null
           owner_id: string | null
           paid_at: string | null
           payment_type: string
           plan_id: string | null
+          product_id: string | null
           provider: string
           provider_invoice_id: string | null
           provider_order_id: string | null
@@ -178,10 +302,12 @@ export type Database = {
           currency: string
           failure_reason?: string | null
           id?: string
+          order_id?: string | null
           owner_id?: string | null
           paid_at?: string | null
           payment_type?: string
           plan_id?: string | null
+          product_id?: string | null
           provider: string
           provider_invoice_id?: string | null
           provider_order_id?: string | null
@@ -197,10 +323,12 @@ export type Database = {
           currency?: string
           failure_reason?: string | null
           id?: string
+          order_id?: string | null
           owner_id?: string | null
           paid_at?: string | null
           payment_type?: string
           plan_id?: string | null
+          product_id?: string | null
           provider?: string
           provider_invoice_id?: string | null
           provider_order_id?: string | null
@@ -218,10 +346,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "billing_payments_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "billing_orders"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "billing_payments_plan_id_fkey"
             columns: ["plan_id"]
             isOneToOne: false
             referencedRelation: "billing_plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "billing_payments_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "billing_products"
             referencedColumns: ["id"]
           },
           {
@@ -295,6 +437,65 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+        ]
+      }
+      billing_products: {
+        Row: {
+          created_at: string
+          currency: string
+          description: string
+          free_plan_months: number
+          free_plan_slug: string | null
+          id: string
+          is_active: boolean
+          is_price_final: boolean
+          name: string
+          price_paise: number
+          slug: string
+          sort_order: number
+          updated_at: string
+          website_months: number
+        }
+        Insert: {
+          created_at?: string
+          currency?: string
+          description?: string
+          free_plan_months?: number
+          free_plan_slug?: string | null
+          id?: string
+          is_active?: boolean
+          is_price_final?: boolean
+          name: string
+          price_paise: number
+          slug: string
+          sort_order?: number
+          updated_at?: string
+          website_months?: number
+        }
+        Update: {
+          created_at?: string
+          currency?: string
+          description?: string
+          free_plan_months?: number
+          free_plan_slug?: string | null
+          id?: string
+          is_active?: boolean
+          is_price_final?: boolean
+          name?: string
+          price_paise?: number
+          slug?: string
+          sort_order?: number
+          updated_at?: string
+          website_months?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "billing_products_free_plan_slug_fkey"
+            columns: ["free_plan_slug"]
+            isOneToOne: false
+            referencedRelation: "billing_plans"
+            referencedColumns: ["slug"]
+          },
         ]
       }
       billing_webhook_events: {
@@ -1357,6 +1558,7 @@ export type Database = {
           business_id: string
           created_at: string
           owner_id: string
+          paid_until: string | null
           published_at: string | null
           slug: string
           snapshot: Json | null
@@ -1369,6 +1571,7 @@ export type Database = {
           business_id: string
           created_at?: string
           owner_id?: string
+          paid_until?: string | null
           published_at?: string | null
           slug: string
           snapshot?: Json | null
@@ -1381,6 +1584,7 @@ export type Database = {
           business_id?: string
           created_at?: string
           owner_id?: string
+          paid_until?: string | null
           published_at?: string | null
           slug?: string
           snapshot?: Json | null
@@ -1480,6 +1684,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_automatic_setups: {
+        Args: { p_limit: number; p_offset: number }
+        Returns: Json
+      }
       auth_rate_hit: {
         Args: {
           p_action: string
@@ -1543,6 +1751,10 @@ export type Database = {
       publishing_save_metrics: { Args: { p_rows: Json; p_secret: string }; Returns: number }
       billing_commit_usage: { Args: { p_usage_id: string }; Returns: undefined }
       billing_mark_cancel_requested: { Args: { p_subscription_id: string }; Returns: undefined }
+      billing_grant_free_month: {
+        Args: { p_business_id: string; p_secret: string }
+        Returns: Json
+      }
       billing_process_webhook: {
         Args: { p_body: string; p_event_id: string; p_provider: string; p_signature: string }
         Returns: Json

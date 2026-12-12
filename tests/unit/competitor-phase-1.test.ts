@@ -90,7 +90,7 @@ describe('free trial (mirrors billing_start_trial and billing_entitling_subscrip
   })
 
   it('the trial migration gives Starter and Growth 7 days, Premium none, and no card or provider', () => {
-    const sql = readFileSync('supabase/migrations/20261211190000_free_trial.sql', 'utf8')
+    const sql = readFileSync('supabase/migrations/20261212031302_free_trial.sql', 'utf8')
     expect(sql).toContain("update public.billing_plans set trial_days = 7 where slug in ('starter', 'growth');")
     expect(sql).toContain("'ACTIVE', 'trial', 'trial_' || v_business::text")
     expect(sql).toMatch(/revoke execute on function public\.billing_settle_trial\(uuid, uuid, text, date\) from public, anon, authenticated/)

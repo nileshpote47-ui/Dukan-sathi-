@@ -57,9 +57,11 @@ update ev set sig = encode(extensions.hmac(convert_to(body, 'UTF8'), convert_to(
 
 -- Plans (public reference data) --------------------------------------------------------
 set local role anon;
-select results_eq($$ select slug from public.billing_plans order by sort_order $$, $$ values ('free'::text), ('starter'), ('growth') $$,
-  'anyone can read the three plans, free first');
-select results_eq($$ select count(*)::int from public.plan_entitlements $$, $$ values (12) $$, 'each plan has the four metered features');
+select results_eq($$ select slug from public.billing_plans order by sort_order $$, $$ values ('free'::text), ('starter'), ('growth'), ('premium') $$,
+  'anyone can read the plans, free first (Premium since Phase 9)');
+select results_eq($$ select count(*)::int from public.plan_entitlements $$,
+  $$ select ((select count(*) from public.billing_plans) * (select count(distinct feature_key) from public.plan_entitlements))::int $$,
+  'each plan has every metered feature');
 select throws_ok($$ update public.billing_plans set price_paise = 1 $$, '42501', null, 'anonymous users cannot change prices');
 reset role;
 

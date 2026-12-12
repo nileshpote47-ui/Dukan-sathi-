@@ -14,6 +14,8 @@ import { SETUP_PATHS, SETUP_QUESTION_TOPICS, SETUP_STEPS } from '@/lib/config/se
 import { RESERVED_SITE_SLUGS, WEBSITE_BUCKET, WEBSITE_STATUSES, WEBSITE_TEMPLATES } from '@/lib/config/website'
 import {
   BILLING_PROVIDERS,
+  PAYMENT_TYPES,
+  PRODUCT_SLUGS,
   SUBSCRIPTION_PROVIDERS,
   FEATURE_KEYS,
   FREE_PLAN_SLUG,
@@ -181,6 +183,16 @@ describe('config matches the database', () => {
     expect(migration).toContain(`>= ${OFFERINGS_MAX} then`)
     const days = /foreach v_day in array array\[([^\]]*)\]/.exec(migration)
     expect([...days![1].matchAll(/'([^']+)'/g)].map((m) => m[1])).toEqual([...WEEKDAYS])
+  })
+
+  it('one-time products and the free month (Phase 10, Stage E)', () => {
+    expect(checkValues('slug', 'lite_payment')).toEqual([...PRODUCT_SLUGS])
+    expect(checkValues('provider', 'lite_payment')).toEqual([...BILLING_PROVIDERS])
+    const types = [...allMigrations.matchAll(/billing_payments_payment_type_check\s+check \(payment_type in \(([^)]*)\)\)/g)].at(-1)
+    expect([...types![1].matchAll(/'([^']+)'/g)].map((m) => m[1])).toEqual([...PAYMENT_TYPES])
+    const migration = read(migrationFiles.filter((f) => f.endsWith('_lite_payment.sql')))
+    for (const slug of PRODUCT_SLUGS) expect(migration).toContain(`'${slug}'`)
+    expect(migration).toContain("provider = 'free_month' then interval '0'")
   })
 
   it('setup journey and website lists (Phase 10, Stage D)', () => {
