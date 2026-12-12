@@ -6,7 +6,7 @@ import { OrderCheckoutButton } from '@/components/billing/order-checkout-button'
 import { OrderWatcher } from '@/components/billing/order-watcher'
 import { AskBox } from '@/components/setup/ask-box'
 import { CopyField } from '@/components/setup/copy-field'
-import { GoogleHealthCard } from '@/components/setup/google-health-card'
+import { GOOGLE_LINK_ANCHOR, GoogleHealthCard } from '@/components/setup/google-health-card'
 import { LinkForm } from '@/components/setup/link-form'
 import { GoogleSubmittedButton, LaterButton } from '@/components/setup/setup-buttons'
 import { statusLabel } from '@/components/setup/setup-journey'
@@ -44,9 +44,9 @@ export const metadata: Metadata = { title: 'Setup step' }
 const CONNECT_ERRORS = ['denied', 'state', 'no_accounts', 'failed', 'not_configured', 'rate_limited', 'plan_channel', 'plan_accounts', 'choose_one'] as const
 
 /** One box on a step page: a heading and what to do. */
-function Block({ title, children, className }: { title: string; children: React.ReactNode; className?: string }) {
+function Block({ title, children, className, id }: { title: string; children: React.ReactNode; className?: string; id?: string }) {
   return (
-    <section className={cn('flex flex-col gap-3 rounded-3xl border border-border bg-card p-4 shadow-card', className)}>
+    <section id={id} className={cn('flex scroll-mt-20 flex-col gap-3 rounded-3xl border border-border bg-card p-4 shadow-card', className)}>
       <h2 className="font-display text-lg font-bold">{title}</h2>
       {children}
     </section>
@@ -207,7 +207,6 @@ function GoogleStep({ state, current, fields, t, lite }: { state: SetupState; cu
   return (
     <>
       {done && <DoneNote text={t('setup.google.done')} />}
-      <GoogleHealthCard health={health} t={t} lite={lite} />
       <CopyList fields={fields} keys={['name', 'category', 'address', 'phone', 'hours', 'description']} t={t} />
       {!done && (
         <Block title={t('setup.google.sentTitle')}>
@@ -215,9 +214,11 @@ function GoogleStep({ state, current, fields, t, lite }: { state: SetupState; cu
           <GoogleSubmittedButton submitted={submitted} />
         </Block>
       )}
-      <Block title={t('setup.google.linkTitle')}>
+      <Block title={t('setup.google.linkTitle')} id={GOOGLE_LINK_ANCHOR}>
         <LinkForm kind="google" initial={state.business.google_business_url ?? ''} label={t('setup.google.linkLabel')} hint={t('setup.google.linkHint')} saved="setup.link.saved" />
       </Block>
+      {/* After the step's own work (one primary action first): how ready the shop's details are for Google. */}
+      <GoogleHealthCard health={health} t={t} lite={lite} here="GOOGLE_PROFILE" />
     </>
   )
 }

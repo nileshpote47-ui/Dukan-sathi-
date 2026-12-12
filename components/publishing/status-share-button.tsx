@@ -32,7 +32,10 @@ async function statusPicture(blob: Blob): Promise<Blob> {
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('no picture'))), 'image/jpeg', 0.9))
 }
 
-async function prepareFile(media: PublishMediaOption, title: string): Promise<File> {
+/** Only what the share needs: the signed link and whether it is a picture or the reel's video. */
+type StatusMedia = Pick<PublishMediaOption, 'url' | 'kind'>
+
+async function prepareFile(media: StatusMedia, title: string): Promise<File> {
   const response = await fetch(media.url)
   if (!response.ok) throw new Error('download failed')
   const blob = await response.blob()
@@ -47,7 +50,7 @@ async function prepareFile(media: PublishMediaOption, title: string): Promise<Fi
  * status, so the owner picks WhatsApp → "My status" in the menu; nothing is posted by the app and no credit is used.
  * On a computer (no share menu for files) the status picture is downloaded instead.
  */
-export function StatusShareButton({ media, title, text, className }: { media: PublishMediaOption; title: string; text: string; className?: string }) {
+export function StatusShareButton({ media, title, text, className }: { media: StatusMedia; title: string; text: string; className?: string }) {
   const { t } = useI18n()
   const [state, setState] = useState<State>('idle')
   const file = useRef<File | null>(null)

@@ -2,7 +2,7 @@ import { AlertTriangle, CheckCircle2, ChevronRight, Circle, Info, ThumbsUp } fro
 import Link from 'next/link'
 import { Progress } from '@/components/ui/progress'
 import { GOOGLE_HAND_CHECKS, GOOGLE_HEALTH_FIX, type GoogleHealthBand, type GoogleHealthCheck } from '@/lib/config/google-health'
-import { setupStepPath } from '@/lib/config/setup'
+import { setupStepPath, type SetupStep } from '@/lib/config/setup'
 import type { MessageKey, Translate } from '@/lib/i18n'
 import type { GoogleHealth } from '@/lib/setup/google-health'
 import { cn } from '@/lib/utils/cn'
@@ -13,13 +13,17 @@ const BAND_STYLE: Record<GoogleHealthBand, { icon: typeof ThumbsUp; className: s
   weak: { icon: AlertTriangle, className: 'bg-destructive-soft text-destructive' },
 }
 
+/** The Google Maps link box on the Google step (the score card's "भरा" for the link jumps there). */
+export const GOOGLE_LINK_ANCHOR = 'google-link'
+
 /**
  * Where the owner fixes one check. Profile questions open their own screen in Lite; in Pro they are on the
- * business edit page (the logo on the Brand Kit).
+ * business edit page (the logo on the Brand Kit). A setup step the owner is already on is not linked to itself:
+ * the link jumps to its box on the same page.
  */
-export function googleHealthFixHref(check: GoogleHealthCheck, lite: boolean): string {
+export function googleHealthFixHref(check: GoogleHealthCheck, lite: boolean, here?: SetupStep): string {
   const fix = GOOGLE_HEALTH_FIX[check]
-  if ('setup' in fix) return setupStepPath(fix.setup)
+  if ('setup' in fix) return fix.setup === here && fix.setup === 'GOOGLE_PROFILE' ? `#${GOOGLE_LINK_ANCHOR}` : setupStepPath(fix.setup)
   if (lite) return `/profile/${fix.profile}`
   return fix.profile === 'photo' ? '/dashboard/my-dukaan#brand-kit' : '/dashboard/business/edit'
 }
@@ -43,7 +47,7 @@ export function GoogleHealthLine({ health, t }: { health: GoogleHealth; t: Trans
  * a link to fix each open part, and the things only the owner can check on Google itself. Built only from what the
  * shop saved in DukaanSathi; the card says so.
  */
-export function GoogleHealthCard({ health, t, lite }: { health: GoogleHealth; t: Translate; lite: boolean }) {
+export function GoogleHealthCard({ health, t, lite, here }: { health: GoogleHealth; t: Translate; lite: boolean; here?: SetupStep }) {
   const { icon: BandIcon, className: bandClass } = BAND_STYLE[health.band]
   return (
     <section aria-labelledby="google-health-title" className="flex flex-col gap-3 rounded-3xl border border-border bg-card p-4 shadow-card">
@@ -81,7 +85,7 @@ export function GoogleHealthCard({ health, t, lite }: { health: GoogleHealth; t:
             </span>
             {!item.done && (
               <Link
-                href={googleHealthFixHref(item.check, lite)}
+                href={googleHealthFixHref(item.check, lite, here)}
                 className={cn(
                   'inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xl px-3 text-sm font-semibold',
                   item.check === health.next ? 'bg-primary text-primary-foreground' : 'text-primary hover:bg-primary-soft',

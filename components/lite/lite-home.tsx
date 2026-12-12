@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { RenewalCards } from '@/components/billing/renewal-cards'
 import { IdeaActions } from '@/components/home/idea-actions'
 import { SharePostActions } from '@/components/lite/share-post-actions'
+import { StatusShareButton } from '@/components/publishing/status-share-button'
 import { SetupCount, SetupNext } from '@/components/setup/setup-journey'
 import { buttonVariants } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
@@ -29,7 +30,7 @@ const KIND_ICONS: Record<ReadyPostKind, LucideIcon> = { festival: CalendarHeart,
 /**
  * Lite home, "माझा सेटअप" (Phase 10, Stages C–D; master prompt 6–7): a greeting, ONE next step under
  * "आता हे करूया" (the profile, then the setup journey's next step with its true status), and the simple
- * "आजची पोस्ट" (copy or send on WhatsApp). Every number is real.
+ * "आजची पोस्ट" (copy, send on WhatsApp, or put on WhatsApp Status). Every number is real.
  */
 export async function LiteHome({ business, profile }: { business: Tables<'businesses'>; profile: Tables<'profiles'> | null }) {
   const now = new Date()
@@ -172,6 +173,8 @@ export async function LiteHome({ business, profile }: { business: Tables<'busine
               </div>
             </div>
             <SharePostActions text={ready.shareText} />
+            {/* WhatsApp Status (owner's decision 2026-12-12): the picture as a full-screen status, nothing posted by the app. */}
+            {ready.pictureUrl && <StatusShareButton media={{ url: ready.pictureUrl, kind: 'image' }} title={ready.title} text={ready.shareText} />}
             <p className="text-xs text-muted-foreground">{t('liteHome.today.hint')}</p>
           </div>
         ) : idea ? (

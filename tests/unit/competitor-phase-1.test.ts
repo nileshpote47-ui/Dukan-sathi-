@@ -171,4 +171,10 @@ describe('Google profile score', () => {
     expect(googleHealthFixHref('address', false)).toBe('/dashboard/business/edit')
     expect(googleHealthFixHref('photo', false)).toBe('/dashboard/my-dukaan#brand-kit')
   })
+
+  it('on the Google step itself, the Maps link jumps to its box instead of reloading the same page', () => {
+    expect(googleHealthFixHref('mapsLink', true, 'GOOGLE_PROFILE')).toBe('#google-link')
+    expect(googleHealthFixHref('reviewLink', true, 'GOOGLE_PROFILE')).toBe('/dashboard/setup/review-qr')
+    expect(googleHealthFixHref('address', true, 'GOOGLE_PROFILE')).toBe('/profile/address')
+  })
 })
