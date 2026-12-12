@@ -54,8 +54,9 @@ export default async function DashboardLayout({ children }: { children: ReactNod
 
         <div className="flex min-w-0 flex-col">
           {/* Phone header in the logo's green: matches the installed app's status bar (theme colour). */}
-          <header className="sticky top-0 z-30 flex items-center justify-between gap-3 bg-brand px-4 py-2 text-brand-foreground shadow-[0_6px_20px_-12px_rgb(2_63_46/0.7)] md:hidden">
-            <Logo href="/dashboard" onDark />
+          <header className="sticky top-0 z-30 flex items-center justify-between gap-2 bg-brand px-4 py-2 text-brand-foreground shadow-[0_6px_20px_-12px_rgb(2_63_46/0.7)] md:hidden">
+            {/* With the switch and the bell, the full-size logo pushed the bell off a 360 px phone. */}
+            <Logo href="/dashboard" onDark compact={mode.switchAvailable} />
             {/* The shop's name is on Home and My Dukaan; here it was always cut off ("Shree Ganes…"). */}
             <div className="flex items-center gap-2">
               {modeSwitch(true)}

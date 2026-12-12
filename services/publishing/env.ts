@@ -31,10 +31,14 @@ export function isBusinessProfileApproved(): boolean {
 
 /**
  * The Meta app is Live (after Business Verification and App Review; owner's decision 17). Until META_APP_LIVE=on,
- * only the app's testers can connect, so the setup steps say so honestly. Connecting itself is not blocked.
+ * only the app's testers can connect, so the setup steps say so honestly and (owner's decision 2026-12-11) the
+ * Facebook and Instagram steps do not hold back "setup complete". Connecting itself is not blocked.
+ * META_APP_LIVE=off forces "not Live" even with mock publishing (tests of that path).
  */
 export function isMetaAppLive(): boolean {
-  return isMockPublishing() || env('META_APP_LIVE') === 'on'
+  const value = env('META_APP_LIVE')
+  if (value === 'off') return false
+  return isMockPublishing() || value === 'on'
 }
 
 /** Publishing can run at all: server secret + encryption key present. */

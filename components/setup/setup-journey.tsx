@@ -76,7 +76,7 @@ export function StepList({ summary, t }: { summary: SetupSummary; t: Translate }
             icon={SETUP_STEP_ICONS[state.step]}
             title={stepTitle(state, t)}
             why={stepBody(state, t)}
-            meta={state.required || statusLabel(state, t) === t('setup.optional') ? undefined : t('setup.optional')}
+            meta={state.required || state.detail === 'metaPending' || statusLabel(state, t) === t('setup.optional') ? undefined : t('setup.optional')}
             status={state.status}
             statusLabel={statusLabel(state, t)}
             action={
@@ -148,7 +148,8 @@ export function SetupFinish({
         ))}
       </ul>
       <div className="flex flex-col gap-2 border-t border-border p-4">
-        {summary.celebrated ? (
+        {/* A Manual shop that finished, then paid for Automatic, still gets the free month it was promised. */}
+        {summary.celebrated && !freeMonth ? (
           <p className="text-center text-sm text-muted-foreground">{t('setup.finish.inPro')}</p>
         ) : (
           <>

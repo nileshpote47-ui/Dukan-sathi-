@@ -5,7 +5,7 @@ import { getSetupState } from '@/lib/data/setup'
 import { log } from '@/lib/observability/log'
 import { createClient } from '@/lib/supabase/server'
 import type { TablesUpdate } from '@/types/database'
-import { serverSecret } from '@/services/publishing/env'
+import { isMetaAppLive, serverSecret } from '@/services/publishing/env'
 import { updateProfile } from './business'
 import { dbError, type ServiceResult } from './errors'
 
@@ -15,7 +15,7 @@ import { dbError, type ServiceResult } from './errors'
  * same rules in the database (owners may choose only MANUAL; AUTOMATIC comes only from the Stage E payment).
  */
 
-type SetupChanges = Pick<TablesUpdate<'business_setup'>, 'setup_path' | 'later_steps' | 'google_submitted_at' | 'google_review_url' | 'completed_at'>
+type SetupChanges = Pick<TablesUpdate<'business_setup'>, 'setup_path' | 'later_steps' | 'google_submitted_at' | 'google_review_url'>
 
 /** Writes to the owner's setup row, creating it first when needed. */
 async function writeSetup(changes: SetupChanges): Promise<ServiceResult> {
@@ -75,19 +75,32 @@ export async function saveReviewLink(link: string | null): Promise<ServiceResult
 
 /**
  * The owner saw "सगळं तयार!" and moves to Pro (master prompt 6). Only when the setup is really complete
- * (checked here again, from saved state).
+ * (checked here again, from saved state). The finish mark keeps the Lite | Pro switch for good (decision 4), so
+ * owners cannot write it: only setup_mark_finished() with the server secret, after this check.
  */
 export async function finishSetup(): Promise<ServiceResult<{ freeMonthEndsAt: string | null }>> {
   const state = await getSetupState()
   if (!state?.summary.complete) return { ok: false, error: 'setup.finish.notYet' }
   if (!state.summary.celebrated) {
-    const saved = await writeSetup({ completed_at: new Date().toISOString() })
-    if (!saved.ok) return saved
+    const marked = await markFinished()
+    if (!marked.ok) return marked
   }
   const mode = await updateProfile({ preferred_mode: 'PRO' })
   if (!mode.ok) log.error('[setup] Pro not saved after finishing', mode.error)
   const freeMonthEndsAt = state.summary.path === 'AUTOMATIC' ? await grantFreeMonth(state.business.id) : null
   return { ok: true, data: { freeMonthEndsAt } }
+}
+
+/** Writes business_setup.completed_at through the server-only database function (owners cannot write it). */
+async function markFinished(): Promise<ServiceResult> {
+  const secret = serverSecret()
+  if (!secret) {
+    log.error('[setup] finish skipped: server secret not set')
+    return { ok: false, error: 'errors.saveFailed' }
+  }
+  const supabase = await createClient()
+  const { error } = await supabase.rpc('setup_mark_finished', { p_secret: secret })
+  return error ? dbError(error) : { ok: true }
 }
 
 /**
@@ -104,7 +117,8 @@ async function grantFreeMonth(businessId: string): Promise<string | null> {
     return null
   }
   const supabase = await createClient()
-  const { data, error } = await supabase.rpc('billing_grant_free_month', { p_secret: secret, p_business_id: businessId })
+  // While the Meta app is not Live, Facebook and Instagram are not required (owner's decision 2026-12-11).
+  const { data, error } = await supabase.rpc('billing_grant_free_month', { p_secret: secret, p_business_id: businessId, p_social_required: isMetaAppLive() })
   if (error || !data || typeof data !== 'object' || Array.isArray(data)) {
     log.error('[billing] free month grant', error?.code)
     return null

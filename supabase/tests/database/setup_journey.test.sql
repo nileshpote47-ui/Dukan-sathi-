@@ -73,7 +73,7 @@ select throws_ok(
   '42501', null, 'the owner cannot leave Automatic setup'
 );
 select lives_ok(
-  $$ update public.business_setup set later_steps = '{}', completed_at = now() $$,
+  $$ update public.business_setup set later_steps = '{}' $$,
   'the owner can still change the rest on Automatic'
 );
 reset role;

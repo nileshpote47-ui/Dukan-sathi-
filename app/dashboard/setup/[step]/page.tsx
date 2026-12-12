@@ -243,7 +243,9 @@ async function MetaStep({ channel, current, fields, t, notice }: { channel: 'FAC
           {!isMetaAppLive() && (
             <p className="flex items-start gap-2 rounded-2xl bg-accent-soft p-3 text-sm">
               <Info aria-hidden className="mt-0.5 size-4 shrink-0" />
-              {t('setup.meta.reviewNote')}
+              <span>
+                {t('setup.meta.reviewNote')} {t('setup.meta.notNeeded')}
+              </span>
             </p>
           )}
           {canConnect ? (

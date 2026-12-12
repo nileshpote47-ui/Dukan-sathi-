@@ -20,6 +20,9 @@ import { isGoogleMapsLink, isGoogleReviewLink } from '@/lib/validation/setup'
  * - Facebook / Instagram: Done = a CONNECTED account of that channel; expired, revoked or failing = needs attention.
  * - Review QR: Done = a Google review link is saved (the QR is made from it).
  * "Later" and "being checked" never count as done.
+ * While the Meta app is not Live (owner's decision 2026-12-11) only Meta's testers can connect, so Facebook and
+ * Instagram are not required: they say "Facebook ची मंजुरी बाकी" (never Done without a connected account) and do
+ * not hold back "setup complete". Once the app is Live they are required again.
  */
 
 export interface SetupFacts {
@@ -36,6 +39,8 @@ export interface SetupFacts {
   website: { status: string; approved_at: string | null; paid_until?: string | null } | null
   googleMapsUrl: string | null
   accounts: { channel: string; status: string }[]
+  /** The Meta app is Live (isMetaAppLive()); unset = Live, i.e. Facebook and Instagram are required. */
+  metaLive?: boolean
 }
 
 /** What the card says beyond the plain status word (a more exact message key suffix). */
@@ -46,7 +51,10 @@ export type StepDetail =
   | 'closed'
   | 'googleChecking'
   | 'reconnect'
+  | 'metaPending'
   | null
+
+const META_STEPS: readonly SetupStep[] = ['FACEBOOK', 'INSTAGRAM']
 
 export interface StepState {
   step: SetupStep
@@ -77,7 +85,8 @@ function accountStatus(accounts: SetupFacts['accounts'], channel: string): { sta
 }
 
 function stepState(step: SetupStep, facts: SetupFacts, path: SetupPath | null, now: Date): StepState {
-  const required = path ? REQUIRED_STEPS[path].includes(step) : step !== 'WEBSITE'
+  const metaPending = facts.metaLive === false && META_STEPS.includes(step)
+  const required = !metaPending && (path ? REQUIRED_STEPS[path].includes(step) : step !== 'WEBSITE')
   const later = (facts.setup?.later_steps ?? []).filter(isSetupStep).includes(step)
   const make = (status: SetupStatus, detail: StepDetail = null): StepState => ({ step, status, required, detail })
   const otherwise = () => (later ? make('LATER') : make('NOT_STARTED'))
@@ -100,6 +109,7 @@ function stepState(step: SetupStep, facts: SetupFacts, path: SetupPath | null, n
     case 'INSTAGRAM': {
       const account = accountStatus(facts.accounts, step)
       if (account) return make(account.status, account.detail)
+      if (metaPending) return make(later ? 'LATER' : 'NOT_STARTED', 'metaPending')
       return otherwise()
     }
     case 'REVIEW_QR':

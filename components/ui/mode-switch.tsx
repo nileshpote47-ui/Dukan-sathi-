@@ -42,7 +42,7 @@ export function ModeSwitch({ current, action, liteLabel, proLabel, label, next, 
             value={item.mode}
             aria-pressed={active}
             className={cn(
-              'inline-flex min-h-11 min-w-14 items-center justify-center rounded-full px-3.5 text-sm font-semibold transition',
+              'inline-flex min-h-11 min-w-12 items-center justify-center rounded-full px-3 text-sm font-semibold transition',
               'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
               active
                 ? 'bg-primary gradient-primary text-primary-foreground shadow-primary'

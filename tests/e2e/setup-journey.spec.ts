@@ -14,6 +14,7 @@ import { apiClientFor, cleanupBusinesses, hasTestUsers, login, resetBusiness, tr
  */
 test.describe.configure({ mode: 'serial', timeout: 240_000 })
 test.skip(!hasTestUsers || !process.env.PUBLISHING_SERVER_SECRET, 'Set E2E_USER_* and PUBLISHING_SERVER_SECRET (see tests/e2e/README.md)')
+test.skip(Boolean(process.env.E2E_META_PENDING), 'Counts Facebook and Instagram as steps: run against a server with the Meta app Live or mock publishing')
 
 const SHOP = 'Shree Ganesh Kirana'
 const MAPS = 'https://maps.app.goo.gl/e2eShreeGanesh'

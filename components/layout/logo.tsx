@@ -9,7 +9,9 @@ import wordmark from '@/public/brand/logo-wordmark.png'
 const HEIGHT = 40
 const common = { alt: siteConfig.name, height: HEIGHT, width: Math.round((HEIGHT * wordmark.width) / wordmark.height) }
 
-export function Logo({ href = '/', onDark = false }: { href?: string; onDark?: boolean }) {
+/** compact: a smaller wordmark on narrow phones, for headers that also hold the Lite | Pro switch and the bell. */
+export function Logo({ href = '/', onDark = false, compact = false }: { href?: string; onDark?: boolean; compact?: boolean }) {
+  const size = compact ? 'h-8 w-auto min-[400px]:h-10' : 'h-10 w-auto'
   const {
     props: { srcSet: darkSrcSet },
   } = getImageProps({ ...common, src: wordmarkDark })
@@ -18,11 +20,11 @@ export function Logo({ href = '/', onDark = false }: { href?: string; onDark?: b
   return (
     <Link href={href} className="inline-flex min-h-11 shrink-0 items-center rounded-xl focus-visible:outline-2 focus-visible:outline-ring">
       {onDark ? (
-        <Image {...common} src={wordmarkDark} alt={siteConfig.name} className="h-10 w-auto" />
+        <Image {...common} src={wordmarkDark} alt={siteConfig.name} className={size} />
       ) : (
         <picture>
           <source media="(prefers-color-scheme: dark)" srcSet={darkSrcSet} />
-          <img {...light} alt={siteConfig.name} className="h-10 w-auto" />
+          <img {...light} alt={siteConfig.name} className={size} />
         </picture>
       )}
     </Link>

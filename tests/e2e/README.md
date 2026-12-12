@@ -89,6 +89,7 @@ Two server switches change what the app shows, so some suites need a matching se
 | Every suite above, incl. `foundation.spec.ts` (old onboarding) | `LITE_MODE` unset (as in production) | — |
 | `lite.spec.ts` (profile one question per screen, three tabs, Pro gate, offerings RLS) | `LITE_MODE=on`, `AI_PROVIDER=mock`, `MEDIA_PROVIDER=mock` | `E2E_LITE=1` (skipped without it) |
 | `setup-journey.spec.ts` (choice, Google, Review QR, Facebook/Instagram, website preview/approval, "All done!", ask box, isolation) | either; `PUBLISHING_PROVIDER=mock`, `AI_PROVIDER=mock`. Pro: starts from My Dukaan and uploads a logo for the website; Lite: starts from the Lite home and ends with "Start Pro" | `E2E_LITE=1` when the server has `LITE_MODE=on` |
+| `setup-meta-pending.spec.ts` (Meta app not Live: Facebook/Instagram "Waiting for Facebook's approval", never Done; Google + Review QR finish a Manual setup; "Start Pro" gives the switch) | `META_APP_LIVE=off`, `PUBLISHING_PROVIDER=mock`, `AI_PROVIDER=mock`; Lite or Pro | `E2E_META_PENDING=1` (skipped without it; `setup-journey.spec.ts` is skipped with it), plus `E2E_LITE=1` when the server has `LITE_MODE=on` |
 | `phone-sign-in.spec.ts` | either; with `PHONE_LOGIN=on` and the server secret (`PUBLISHING_SERVER_SECRET`) it also checks the mobile steps | `E2E_PHONE_LOGIN=1` when the server has `PHONE_LOGIN=on` |
 
 The helpers sign in through `/login?with=email`, so every suite works whether or not mobile sign-in is on.

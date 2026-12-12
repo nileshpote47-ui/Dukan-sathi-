@@ -732,3 +732,52 @@ Built and checked 2026-12-11 (section 8 of the plan). The database part (`202612
 4. **Reminders by email/SMS:** today they are in the app (Home, bell). Sending them needs an email sender and a scheduled job — not built.
 5. **Refund policy:** may need a line on the one-time fees (owner decides).
 6. ~~**Paid end-to-end tests**~~ — done 2026-12-11 with the owner's yes (see "Paid tests" above).
+
+## Lite launch — getting Lite ready for production and checking Phase 10 (2026-12-11/12)
+
+Owner's choice (2026-12-11): "Lite सुरू करणे + Phase 10 ची पूर्ण तपासणी". Lite goes on in production only after the owner's "हो"; mobile sign-in stays off (SMS provider + TRAI DLT are the owner's job).
+
+### Owner's decision: Meta not Live must not block the setup (2026-12-11)
+"Meta Live होईपर्यंत FB/IG ने setup अडवू नये." Facebook's Business Verification and App Review are not done, so most shops cannot connect Facebook or Instagram yet. Until `META_APP_LIVE=on`:
+- the Facebook Page and Instagram cards say **"Facebook ची मंजुरी बाकी"** (`metaPending`), are not counted ("0 / 2 पायऱ्या पूर्ण" on Manual, 3 on Automatic) and are never shown as Done unless an account really is connected;
+- setup complete = profile + Google profile + Review QR (+ website on Automatic), then "सगळं तयार!" → "Pro सुरू करा" → the Lite | Pro switch;
+- the step pages say that approval is pending and the setup can finish without this step; connecting is not blocked (testers of the Meta app can still connect);
+- the free Starter month is granted without Facebook/Instagram (`billing_grant_free_month(..., p_social_required => false)`);
+- `META_APP_LIVE=off` forces this even with mock publishing (used by the tests). With `META_APP_LIVE=on`, Facebook and Instagram are required again for new owners; owners who already finished keep the switch.
+
+### What changed
+- `isMetaAppLive()` (`services/publishing/env.ts`): `off` forces false.
+- `summarizeSetup()` (`lib/setup/status.ts`): new fact `metaLive`; Facebook/Instagram not required while it is false, status `metaPending`.
+- The switch stays after "सगळं तयार!" (decision 4): `setupFinished()` is now the finish mark alone, so an expired Facebook connection later does not take the switch away.
+- The finish mark is server-only: `business_setup.completed_at` is written by `setup_mark_finished(p_secret)` (server secret, the owner's own row, keeps the first time) from `finishSetup()`; the owners' column grants on it are revoked by migration part 2 (below).
+- **Found and fixed — free month:** a Manual shop that finished, then paid ₹1,049 for Automatic, never saw "Pro सुरू करा" again and so never got the free month the Automatic card promises. The finish card now shows the free-month line and the button again while the month is still available (Automatic, Free plan, not given yet).
+- **Found and fixed — phone header:** in Pro, the logo + Lite | Pro switch + bell were 361 px wide on a 360 px phone, so the bell was cut off and the page scrolled sideways. The logo is smaller below 400 px when the switch shows, and the switch buttons are a little narrower (still 44 px tall).
+
+### Database
+- `20261211192948_lite_launch` — **applied**: `setup_mark_finished(p_secret)`; `billing_grant_free_month(p_secret, p_business_id, p_social_required default true)`. Safe with the app now in production (old code does not call them).
+- `20261211193100_setup_finish_server_only` — **not applied yet**: revokes owners' insert/update of `business_setup.completed_at` and runs `grant_pro_switch_to_active_owners()` once more. Apply **after** the new app is deployed (the production app of 2026-12-11 still writes `completed_at` itself) and **before** `LITE_MODE=on`; then rename the file to the version it gets.
+- pgTAP `lite_launch` (16): column grants, owners cannot write the finish mark, the function needs the secret, keeps the first time, refuses a shop without a path, free month without Facebook/Instagram only when asked, wrong secret refused, website still required on Automatic, visitors cannot run either function.
+
+### Production owners when Lite turns on (read-only count, 2026-12-11)
+11 real accounts: 6 have posts (3 of them on a paid plan) and already have the switch (Pro stays as it is); 4 have no shop yet (they start in Lite); 1 has a shop but no posts (starts in Lite, can finish the setup to get Pro). Running the grant again now adds nobody.
+
+### Tests and checks (2026-12-12)
+- lint, typecheck, build ✅; unit 511/511 ✅.
+- pgTAP (dry run with both migrations, rolled back): `lite_launch` 16/16, `setup_journey` 51/51, `lite_payment` 43/43, `lite_profile` 37/37 ✅.
+- Security advisors: only the known kinds (server-secret functions callable by signed-in users, server-only tables without policies); `setup_mark_finished` is like the other secret-gated functions (signed-in only, not visitors).
+- End-to-end, Lite off (as production today): setup journey, Stage E, foundation, hardening, Free-plan channels, sign-in 25 passed (8 skipped: need other switches); Home/Create/content/publishing/AI/analytics/Autopilot/direct poster 25 passed (16 skipped: Premium or other switches).
+- End-to-end, Lite on: Lite profile, setup journey (from the Lite home, ends with "Start Pro"), Stage E, sign-in 12 passed (3 skipped). Hardening and Free-plan channels are Pro-only suites: on a Lite server a new owner sees the Pro gate on those pages, as designed.
+- New `setup-meta-pending.spec.ts` (server with `META_APP_LIVE=off`): 1/1 in Lite and 1/1 in Pro — "Waiting for Facebook's approval", "0 / 2", Google first, Google + Review QR → "All done!" without Facebook → "Start Pro" → the switch.
+- Not run: the paid billing tests (need the temporary Vault test key; billing is not changed in this work).
+- Phone check (360 px Android, Lite on, Meta not Live), 14 screens in Marathi, Hindi and English — new owner, Lite home, Pro gate, choice, journey, Facebook, Instagram, Google, Review QR, "सगळं तयार!", Pro home, switch to Lite, setup in Lite, back to Pro: no sideways scroll (after the header fix), every button at least 44 px, no axe problems.
+- Test data removed after every run, checked with SQL (test shops, setup, websites, accounts, orders, free months, files: 0; no orders in the last 3 hours; no test key in Vault).
+
+### Words
+2 new strings (en/mr/hi), **waiting for the owner's approval**: [PHASE_10_LITE_LAUNCH_MARATHI.md](PHASE_10_LITE_LAUNCH_MARATHI.md). The Stage C words (141 new, 4 changed) are still waiting too and show to new owners once Lite is on.
+
+### To turn Lite on (each step needs the owner's yes)
+1. Approve the words (2 new + Stage C).
+2. Deploy this branch to main.
+3. When the deploy is READY: apply `20261211193100_setup_finish_server_only`.
+4. Set `LITE_MODE=on` in Vercel production and redeploy. Leave `META_APP_LIVE` unset until the Meta app is Live, and `PHONE_LOGIN` off until SMS is ready.
+5. Check production with the e2e test user (new owner → Lite → Manual setup → "सगळं तयार!" → Pro), then remove the test data.

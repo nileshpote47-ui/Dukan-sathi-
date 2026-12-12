@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { isBusinessProfileApproved } from '@/services/publishing/env'
+import { isBusinessProfileApproved, isMetaAppLive } from '@/services/publishing/env'
 import { acceptNewAccounts, allowedChannels, freeSlots, limitsPerChannel, planAllowsChannel, usableAccountIds } from '@/lib/billing/channels'
 import { CHANNELS, type Channel } from '@/lib/config/publishing'
 import { en } from '@/lib/i18n/messages/en'
@@ -113,5 +113,22 @@ describe('Google Business Profile availability', () => {
     vi.stubEnv('PUBLISHING_PROVIDER', 'mock')
     vi.stubEnv('VERCEL_ENV', 'preview')
     expect(isBusinessProfileApproved()).toBe(true)
+  })
+})
+
+describe('Meta app Live switch (owner\'s decision 2026-12-11)', () => {
+  afterEach(() => vi.unstubAllEnvs())
+  it('is Live only with META_APP_LIVE=on (or mock publishing), and "off" forces not Live for tests of that path', () => {
+    vi.stubEnv('PUBLISHING_PROVIDER', '')
+    vi.stubEnv('META_APP_LIVE', '')
+    expect(isMetaAppLive()).toBe(false)
+    vi.stubEnv('META_APP_LIVE', 'on')
+    expect(isMetaAppLive()).toBe(true)
+    vi.stubEnv('META_APP_LIVE', '')
+    vi.stubEnv('PUBLISHING_PROVIDER', 'mock')
+    vi.stubEnv('VERCEL_ENV', 'preview')
+    expect(isMetaAppLive()).toBe(true)
+    vi.stubEnv('META_APP_LIVE', 'off')
+    expect(isMetaAppLive()).toBe(false)
   })
 })

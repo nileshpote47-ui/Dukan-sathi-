@@ -14,9 +14,10 @@ export interface ModeState {
   mode: AppMode
   switchAvailable: boolean
   /**
-   * The owner's rule (decision 15), computed from real state, AND the owner has seen "सगळं तयार!" — so the move
-   * to Pro happens from the celebration screen, never behind their back (master prompt 6). Not computed (false)
-   * when the switch is already offered for another reason.
+   * The owner finished the setup and saw "सगळं तयार!" (business_setup.completed_at, written only by the server
+   * after it checked the owner's rule, decision 15) — so the move to Pro happens from the celebration screen, never
+   * behind their back (master prompt 6), and the switch stays from then on (decision 4), even if a step later needs
+   * attention. Not computed (false) when the switch is already offered for another reason.
    */
   setupComplete: boolean
 }
@@ -41,11 +42,14 @@ async function hasPaidPlan(userId: string): Promise<boolean> {
   return Boolean(current && current.billing_plans?.slug !== FREE_PLAN_SLUG)
 }
 
-/** Setup complete and celebrated. An unreadable setup counts as not finished (the owner stays where they are). */
+/**
+ * The setup was finished and celebrated once (decision 4: the switch is always there from then on, even when a
+ * connection later expires or a new step is added). An unreadable setup counts as not finished.
+ */
 async function setupFinished(): Promise<boolean> {
   try {
     const state = await getSetupState()
-    return Boolean(state?.summary.complete && state.summary.celebrated)
+    return Boolean(state?.summary.celebrated)
   } catch {
     return false
   }

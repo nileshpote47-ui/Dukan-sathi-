@@ -8,6 +8,7 @@ import { profileProgress } from '@/lib/profile/progress'
 import { summarizeSetup, type SetupFacts, type SetupSummary } from '@/lib/setup/status'
 import { createClient } from '@/lib/supabase/server'
 import type { Tables } from '@/types/database'
+import { isMetaAppLive } from '@/services/publishing/env'
 
 /*
  * The signed-in owner's setup journey (Phase 10, Stage D). Owner-only through RLS; statuses are computed from
@@ -57,6 +58,7 @@ export const getSetupState = cache(async (): Promise<SetupState | null> => {
     website,
     googleMapsUrl: business.google_business_url,
     accounts: accounts.map((a) => ({ channel: a.channel, status: a.status })),
+    metaLive: isMetaAppLive(),
   }
   return { business, setup, website, summary: summarizeSetup(facts) }
 })

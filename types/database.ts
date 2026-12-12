@@ -1749,7 +1749,7 @@ export type Database = {
       billing_commit_usage: { Args: { p_usage_id: string }; Returns: undefined }
       billing_mark_cancel_requested: { Args: { p_subscription_id: string }; Returns: undefined }
       billing_grant_free_month: {
-        Args: { p_business_id: string; p_secret: string }
+        Args: { p_business_id: string; p_secret: string; p_social_required?: boolean }
         Returns: Json
       }
       billing_process_webhook: {
@@ -1873,6 +1873,7 @@ export type Database = {
         Args: { p_slug: string }
         Returns: { published_at: string | null; snapshot: Json | null; status: string; template: string | null }[]
       }
+      setup_mark_finished: { Args: { p_secret: string }; Returns: string }
       setup_question_begin: {
         Args: { p_day_limit: number; p_minute_limit: number; p_step: string }
         Returns: Json

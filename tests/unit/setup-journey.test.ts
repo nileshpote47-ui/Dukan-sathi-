@@ -93,6 +93,25 @@ describe('setup statuses are true or nothing (master prompt 11, decision 15)', (
     expect(summarizeSetup({ ...automatic, website: { status: 'PUBLISHED', approved_at: '2026-12-11T05:00:00Z' } }).complete).toBe(true)
     expect(summarizeSetup({ ...automatic, website: { status: 'CLOSED', approved_at: null } }).steps[0]).toMatchObject({ status: 'NEEDS_ATTENTION', detail: 'closed' })
   })
+
+  it('while the Meta app is not Live, Facebook and Instagram say so and do not hold back "setup complete"', () => {
+    const pending = facts({ googleMapsUrl: MAPS, metaLive: false }, { google_review_url: REVIEW })
+    const summary = summarizeSetup(pending)
+    expect(status(summary, 'FACEBOOK')).toMatchObject({ required: false, status: 'NOT_STARTED', detail: 'metaPending' })
+    expect(status(summary, 'INSTAGRAM')).toMatchObject({ required: false, status: 'NOT_STARTED', detail: 'metaPending' })
+    expect(summary).toMatchObject({ complete: true, doneCount: 2, requiredCount: 2, next: null })
+    // Never shown as Done without a connected account; a tester's connection still counts as Done.
+    expect(status(summarizeSetup({ ...pending, accounts: [{ channel: 'FACEBOOK', status: 'CONNECTED' }] }), 'FACEBOOK').status).toBe('DONE')
+    expect(status(summarizeSetup(facts({ metaLive: false }, { later_steps: ['INSTAGRAM'] })), 'INSTAGRAM')).toMatchObject({ status: 'LATER', detail: 'metaPending' })
+    // The next step skips them; Automatic still needs the website.
+    expect(summarizeSetup(facts({ metaLive: false })).next?.step).toBe('GOOGLE_PROFILE')
+    const automatic = { ...pending, setup: { ...pending.setup!, setup_path: 'AUTOMATIC' } }
+    expect(summarizeSetup(automatic)).toMatchObject({ complete: false, requiredCount: 3 })
+    expect(summarizeSetup({ ...automatic, website: { status: 'PUBLISHED', approved_at: '2026-12-11T05:00:00Z' } }).complete).toBe(true)
+    // Once the app is Live they are required again.
+    expect(summarizeSetup({ ...pending, metaLive: true })).toMatchObject({ complete: false, requiredCount: 4 })
+    expect(summarizeSetup({ ...pending, metaLive: undefined }).requiredCount).toBe(4)
+  })
 })
 
 describe('Google links: only Google\'s own', () => {
