@@ -51,12 +51,23 @@ test.beforeAll(async () => {
   }
 })
 
+/** Every stored file under a folder, including sub-folders (voiceovers live in `<owner>/voiceovers/<reel>/`). */
+async function storedFiles(client: Awaited<ReturnType<typeof apiClientFor>>['client'], prefix: string): Promise<string[]> {
+  const { data } = await client.storage.from('business-media').list(prefix, { limit: 1000 })
+  const files: string[] = []
+  for (const f of data ?? []) {
+    if (f.id) files.push(`${prefix}/${f.name}`)
+    else files.push(...(await storedFiles(client, `${prefix}/${f.name}`)))
+  }
+  return files
+}
+
 test.afterAll(async () => {
   // Remove stored files too (rows go with the business).
   for (const user of [users.a, users.b]) {
     const { client, userId } = await apiClientFor(user)
-    const { data } = await client.storage.from('business-media').list(userId)
-    if (data?.length) await client.storage.from('business-media').remove(data.map((f) => `${userId}/${f.name}`))
+    const files = await storedFiles(client, userId)
+    if (files.length) await client.storage.from('business-media').remove(files)
   }
   await cleanupBusinesses(users.a, users.b)
 })
