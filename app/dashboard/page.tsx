@@ -5,6 +5,7 @@ import { IdeaActions } from '@/components/home/idea-actions'
 import { RenewalCards } from '@/components/billing/renewal-cards'
 import { LiteHome } from '@/components/lite/lite-home'
 import { PublishSheet } from '@/components/publishing/publish-sheet'
+import { BirthdaysHomeCard } from '@/components/customers/birthdays-home-card'
 import { CustomersHomeCard } from '@/components/customers/customers-home-card'
 import { ReadyHomeCard } from '@/components/ready/ready-tiles'
 import { StatusShareButton } from '@/components/publishing/status-share-button'
@@ -203,6 +204,9 @@ export default async function HomePage() {
           <ArrowRight aria-hidden className="size-5" />
         </Link>
       )}
+
+      {/* Competitor features stage 4: customers' birthdays today (shown only on the day). */}
+      <BirthdaysHomeCard t={t} />
 
       {/* Competitor features stage 2: rate card, visiting card, greetings, review message (no credits). */}
       <ReadyHomeCard t={t} />

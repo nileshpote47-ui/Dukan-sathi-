@@ -334,6 +334,30 @@ export function layoutUpiCard(input: {
   hasLogo: boolean
   measure: MeasureText
 }): PosterLayoutResult {
+  const { upiId, appsLine, ...rest } = input
+  return layoutQrCard({ ...rest, codeLine: upiId, helpLine: appsLine })
+}
+
+/**
+ * A counter QR picture (competitor features stages 3 and 4: UPI "scan and pay", "ऑफरसाठी जोडा"): logo and shop name
+ * at the top, the title in a pill, a big QR on a white card with one bold line (the UPI ID, the WhatsApp number) and
+ * one help line under it, and the shop's phone/place at the bottom. Works for the post, status and A4 print sizes.
+ */
+export function layoutQrCard(input: {
+  width: number
+  height: number
+  shopName: string
+  title: string
+  /** Written in bold under the QR (what the QR points to). */
+  codeLine: string
+  /** Under it, in grey: how to use the QR. */
+  helpLine: string
+  footerLine: string
+  qr: QrMatrix
+  colors: ReadyColors
+  hasLogo: boolean
+  measure: MeasureText
+}): PosterLayoutResult {
   const { width: W, height: H, colors, measure } = input
   const u = W / 100
   const pad = 7 * u
@@ -367,12 +391,12 @@ export function layoutUpiCard(input: {
   const footTop = H - pad * 0.8 - (hasFoot ? footSize * 1.3 : 0)
   if (hasFoot) ops.push({ kind: 'text', lines: [oneLine(input.footerLine, maxWidth, footSize, 600, measure)], x: W / 2, y: footTop, size: footSize, lineHeight: 1.3, weight: 600, color: ink, align: 'center' })
 
-  // The white card: QR, UPI ID, any app.
+  // The white card: QR, the bold line, the help line.
   const cardTop = y
   const cardBottom = footTop - 4 * u
   const inner = 6 * u
-  const idSize = fitSize(input.upiId, maxWidth - inner * 2, 5 * u, 3 * u, 700, measure)
-  const apps = fitBlock(input.appsLine, maxWidth - inner * 2, [3.8 * u, 3.3 * u], 600, 2, measure)
+  const idSize = fitSize(input.codeLine, maxWidth - inner * 2, 5 * u, 3 * u, 700, measure)
+  const apps = fitBlock(input.helpLine, maxWidth - inner * 2, [3.8 * u, 3.3 * u], 600, 2, measure)
   const textH = idSize * 1.3 + 1.5 * u + apps.lines.length * apps.size * 1.3
   const qrSize = Math.max(20 * u, Math.min(maxWidth - inner * 2, cardBottom - cardTop - inner * 2 - 3 * u - textH))
   const cardH = inner * 2 + qrSize + 3 * u + textH
@@ -380,7 +404,7 @@ export function layoutUpiCard(input: {
   ops.push({ kind: 'rect', x: pad, y: top, w: maxWidth, h: cardH, radius: 5 * u, fill: WHITE })
   ops.push(...qrOps(input.qr, (W - qrSize) / 2, top + inner, qrSize))
   let ty = top + inner + qrSize + 3 * u
-  ops.push({ kind: 'text', lines: [input.upiId], x: W / 2, y: ty, size: idSize, lineHeight: 1.3, weight: 700, color: INK, align: 'center' })
+  ops.push({ kind: 'text', lines: [input.codeLine], x: W / 2, y: ty, size: idSize, lineHeight: 1.3, weight: 700, color: INK, align: 'center' })
   ty += idSize * 1.3 + 1.5 * u
   ops.push({ kind: 'text', lines: apps.lines, x: W / 2, y: ty, size: apps.size, lineHeight: 1.3, weight: 600, color: MUTED, align: 'center' })
   return { width: W, height: H, ops }

@@ -1,11 +1,11 @@
-import { ArrowLeft, ArrowRight, IdCard, MessageSquareHeart, QrCode, Sunrise, Tags, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, ArrowRight, IdCard, MessageSquareHeart, QrCode, Sunrise, Tags, UserPlus, type LucideIcon } from 'lucide-react'
 import Link from 'next/link'
 import { READY_TOOLS, readyToolPath, type ReadyTool } from '@/lib/config/ready'
 import type { MessageKey, Translate } from '@/lib/i18n'
 import { cn } from '@/lib/utils/cn'
 
-const ICONS: Record<ReadyTool, LucideIcon> = { 'rate-card': Tags, 'visiting-card': IdCard, greeting: Sunrise, review: MessageSquareHeart, upi: QrCode }
-const KEYS: Record<ReadyTool, string> = { 'rate-card': 'rate', 'visiting-card': 'card', greeting: 'greet', review: 'review', upi: 'upi' }
+const ICONS: Record<ReadyTool, LucideIcon> = { 'rate-card': Tags, 'visiting-card': IdCard, greeting: Sunrise, review: MessageSquareHeart, upi: QrCode, join: UserPlus }
+const KEYS: Record<ReadyTool, string> = { 'rate-card': 'rate', 'visiting-card': 'card', greeting: 'greet', review: 'review', upi: 'upi', join: 'join' }
 const toolKey = (tool: ReadyTool) => KEYS[tool]
 
 /** The ready tools as big tiles (two across on a phone; an odd last tile spans both). `compact` = the Home card (titles only). */

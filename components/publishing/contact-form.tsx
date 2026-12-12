@@ -6,6 +6,7 @@ import { useState, useTransition } from 'react'
 import { useForm } from 'react-hook-form'
 import { addContactAction } from '@/app/dashboard/accounts/actions'
 import { ActionError } from '@/components/billing/action-error'
+import { BirthdayFields } from '@/components/customers/birthday-fields'
 import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
 import { Checkbox, Input, Select } from '@/components/ui/input'
@@ -16,7 +17,7 @@ import { useI18n } from '@/lib/i18n/provider'
 import { decodeMessage } from '@/lib/validation/fields'
 import { contactInputSchema, type ContactInput } from '@/lib/validation/publishing'
 
-/** Add a customer who agreed to receive WhatsApp messages (consent must be confirmed). */
+/** Add a customer who agreed to receive WhatsApp messages (consent must be confirmed); the birthday is optional. */
 export function ContactForm({ businessName }: { businessName: string }) {
   const { t } = useI18n()
   const toast = useToast()
@@ -25,7 +26,7 @@ export function ContactForm({ businessName }: { businessName: string }) {
   const [pending, startTransition] = useTransition()
   const form = useForm<ContactInput>({
     resolver: zodResolver(contactInputSchema),
-    defaultValues: { name: '', phone: '', optInSource: 'in_person', consent: false as unknown as true },
+    defaultValues: { name: '', phone: '', optInSource: 'in_person', consent: false as unknown as true, birthdayMonth: '', birthdayDay: '' },
   })
   const errors = form.formState.errors
 
@@ -53,6 +54,8 @@ export function ContactForm({ businessName }: { businessName: string }) {
       <FormField label={t('publishing.contacts.phone')} hint={t('publishing.contacts.phoneHint')} error={errors.phone?.message}>
         <Input inputMode="tel" autoComplete="off" {...form.register('phone')} />
       </FormField>
+      {/* Competitor features stage 4: the birthday, optional (day and month only). */}
+      <BirthdayFields day={form.register('birthdayDay')} month={form.register('birthdayMonth')} error={errors.birthdayDay?.message ?? errors.birthdayMonth?.message} />
       <FormField label={t('publishing.contacts.source')} error={errors.optInSource?.message}>
         <Select {...form.register('optInSource')}>
           {OPT_IN_SOURCES.map((source) => (

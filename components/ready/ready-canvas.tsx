@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { drawPoster, loadImage } from '@/components/media/poster-canvas'
+import { QR_PRINT_SIZE } from '@/lib/config/ready'
 import { POSTER_FONT_FAMILY, type MeasureText, type PosterLayoutResult } from '@/lib/media/poster-layout'
 import { cn } from '@/lib/utils/cn'
 
@@ -43,6 +44,35 @@ export async function drawReady(canvas: HTMLCanvasElement, width: number, height
     return ctx.measureText(text).width
   }
   drawPoster(ctx, build(measure, Boolean(logo)), null, logo)
+}
+
+/**
+ * One A4 page with a counter QR picture (UPI, "ऑफरसाठी जोडा"), for the phone's print menu ("Save as PDF" works there
+ * too). Drawn in this browser at print size; shown only while printing.
+ */
+export function A4Sheet({ build, logoUrl, alt, preparing }: { build: BuildLayout; logoUrl: string | null; alt: string; preparing: string }) {
+  const logo = useLogo(logoUrl)
+  const canvas = useRef<HTMLCanvasElement | null>(null)
+  const [src, setSrc] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (logo === undefined) return
+    let active = true
+    canvas.current ??= document.createElement('canvas')
+    const c = canvas.current
+    drawReady(c, QR_PRINT_SIZE.width, QR_PRINT_SIZE.height, build, logo)
+      .then(() => active && setSrc(c.toDataURL('image/png')))
+      .catch(() => active && setSrc(null))
+    return () => {
+      active = false
+    }
+  }, [build, logo])
+
+  if (!src) return <p className="text-sm text-muted-foreground">{preparing}</p>
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- drawn in this browser from the shop's own details
+    <img src={src} alt={alt} className="print-only print-sheet mx-auto block h-auto w-full max-w-[190mm] bg-white" />
+  )
 }
 
 export function ReadyCanvas({

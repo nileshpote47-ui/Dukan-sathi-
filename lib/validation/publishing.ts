@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { CUSTOMER_BATCH_MAX } from '@/lib/config/customers'
 import { CHANNELS, OPT_IN_SOURCES, PUBLISHING_LIMITS } from '@/lib/config/publishing'
+import { isValidBirthday } from '@/lib/customers/birthdays'
 import { msg } from './fields'
 
 /*
@@ -46,17 +47,61 @@ export function normalizePhone(raw: string): string | null {
   return null
 }
 
-export const contactInputSchema = z.object({
-  name: z.string().trim().min(1, msg('validation.required')).max(80, msg('validation.tooLong', { max: 80 })),
-  phone: z
-    .string()
-    .trim()
-    .max(20)
-    .refine((v) => normalizePhone(v) !== null, msg('publishing.contacts.invalidPhone')),
-  optInSource: z.enum(OPT_IN_SOURCES),
-  consent: z.literal(true, { error: msg('publishing.contacts.consentRequired') }),
-})
+/*
+ * A customer's birthday as the two pickers send it (competitor features stage 4): month and day as text, both empty
+ * for "not known". Checked again by the database (whatsapp_contacts_birthday_*).
+ */
+const birthdayPart = z
+  .string()
+  .trim()
+  .regex(/^\d{0,2}$/, msg('customers.bday.invalid'))
+  .optional()
+
+/** The saved birthday, or null when the owner left both pickers empty. Call only on parsed input. */
+export function parseBirthday(input: { birthdayMonth?: string; birthdayDay?: string }): { month: number; day: number } | null {
+  if (!input.birthdayMonth || !input.birthdayDay) return null
+  return { month: Number(input.birthdayMonth), day: Number(input.birthdayDay) }
+}
+
+function checkBirthday(value: { birthdayMonth?: string; birthdayDay?: string }, ctx: z.RefinementCtx) {
+  const month = value.birthdayMonth ?? ''
+  const day = value.birthdayDay ?? ''
+  if (!month && !day) return
+  if (!month || !day) {
+    ctx.addIssue({ code: 'custom', path: [month ? 'birthdayDay' : 'birthdayMonth'], message: msg('customers.bday.both') })
+    return
+  }
+  if (!isValidBirthday(Number(month), Number(day))) ctx.addIssue({ code: 'custom', path: ['birthdayDay'], message: msg('customers.bday.invalid') })
+}
+
+const contactName = z.string().trim().min(1, msg('validation.required')).max(80, msg('validation.tooLong', { max: 80 }))
+
+export const contactInputSchema = z
+  .object({
+    name: contactName,
+    phone: z
+      .string()
+      .trim()
+      .max(20)
+      .refine((v) => normalizePhone(v) !== null, msg('publishing.contacts.invalidPhone')),
+    optInSource: z.enum(OPT_IN_SOURCES),
+    consent: z.literal(true, { error: msg('publishing.contacts.consentRequired') }),
+    birthdayMonth: birthdayPart,
+    birthdayDay: birthdayPart,
+  })
+  .superRefine(checkBirthday)
 export type ContactInput = z.infer<typeof contactInputSchema>
+
+/** Changing a customer's name or birthday on "माझे ग्राहक" (competitor features stage 4). The number never changes. */
+export const contactUpdateSchema = z
+  .object({
+    id: uuid,
+    name: contactName,
+    birthdayMonth: birthdayPart,
+    birthdayDay: birthdayPart,
+  })
+  .superRefine(checkBirthday)
+export type ContactUpdateInput = z.infer<typeof contactUpdateSchema>
 
 /**
  * Many customers at once, picked from the phone's contacts (competitor features stage 3): one consent tick and one

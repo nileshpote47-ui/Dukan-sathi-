@@ -6,18 +6,19 @@ import { PROFILE_PREVIEW, PROFILE_STEPS, isRequiredProfileStep, type ProfileStep
  * Next then go straight back there, and there is no "नंतर करतो".
  */
 
-export const PROFILE_RETURN_TARGETS = ['preview', 'shop', 'rates', 'card'] as const
+export const PROFILE_RETURN_TARGETS = ['preview', 'shop', 'rates', 'card', 'join'] as const
 export type ProfileReturnTo = (typeof PROFILE_RETURN_TARGETS)[number]
 
 export const parseReturnTo = (value: unknown): ProfileReturnTo | null =>
   typeof value === 'string' && (PROFILE_RETURN_TARGETS as readonly string[]).includes(value) ? (value as ProfileReturnTo) : null
 
-/** Where Back/Next go after changing one answer: the preview, My Dukaan, or a ready picture (competitor stage 2). */
+/** Where Back/Next go after changing one answer: the preview, My Dukaan, or a ready picture (competitor stages 2 and 4). */
 const RETURN_HREFS: Record<ProfileReturnTo, string> = {
   preview: `/profile/${PROFILE_PREVIEW}`,
   shop: '/dashboard/my-dukaan',
   rates: '/dashboard/ready/rate-card',
   card: '/dashboard/ready/visiting-card',
+  join: '/dashboard/ready/join',
 }
 
 export const returnHref = (to: ProfileReturnTo) => RETURN_HREFS[to]

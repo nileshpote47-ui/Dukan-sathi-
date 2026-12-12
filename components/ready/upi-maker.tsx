@@ -3,15 +3,15 @@
 import { Printer } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useCallback, useEffect, useId, useMemo, useRef, useState, useTransition } from 'react'
+import { useCallback, useId, useMemo, useState, useTransition } from 'react'
 import { saveUpiIdAction } from '@/app/dashboard/ready/actions'
 import { ActionError } from '@/components/billing/action-error'
-import { drawReady, ReadyCanvas, useLogo, type BuildLayout } from '@/components/ready/ready-canvas'
+import { A4Sheet, ReadyCanvas, type BuildLayout } from '@/components/ready/ready-canvas'
 import { ShareImageActions, SizeChips } from '@/components/ready/share-image-actions'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useToast } from '@/components/ui/toast'
-import { READY_PICTURE_SIZES, UPI_PRINT_SIZE, type ReadyPictureSize } from '@/lib/config/ready'
+import { READY_PICTURE_SIZES, QR_PRINT_SIZE, type ReadyPictureSize } from '@/lib/config/ready'
 import type { ReadyBrand } from '@/lib/data/ready'
 import type { MessageKey } from '@/lib/i18n'
 import { useI18n } from '@/lib/i18n/provider'
@@ -73,29 +73,8 @@ export function UpiMaker({ card, brand, printHref }: { card: UpiCardData; brand:
 /** One A4 page with the QR, for the print menu (save as PDF works there too). */
 export function UpiSheet({ card, brand }: { card: UpiCardData; brand: ReadyBrand }) {
   const { t } = useI18n()
-  const build = useUpiLayout(card, brand, UPI_PRINT_SIZE.width, UPI_PRINT_SIZE.height)
-  const logo = useLogo(brand.logoUrl)
-  const canvas = useRef<HTMLCanvasElement | null>(null)
-  const [src, setSrc] = useState<string | null>(null)
-
-  useEffect(() => {
-    if (logo === undefined) return
-    let active = true
-    canvas.current ??= document.createElement('canvas')
-    const c = canvas.current
-    drawReady(c, UPI_PRINT_SIZE.width, UPI_PRINT_SIZE.height, build, logo)
-      .then(() => active && setSrc(c.toDataURL('image/png')))
-      .catch(() => active && setSrc(null))
-    return () => {
-      active = false
-    }
-  }, [build, logo])
-
-  if (!src) return <p className="text-sm text-muted-foreground">{t('ready.share.preparing')}</p>
-  return (
-    // eslint-disable-next-line @next/next/no-img-element -- drawn in this browser from the shop's own UPI ID
-    <img src={src} alt={t('ready.upi.alt', { id: card.upiId })} className="print-only print-sheet mx-auto block h-auto w-full max-w-[190mm] bg-white" />
-  )
+  const build = useUpiLayout(card, brand, QR_PRINT_SIZE.width, QR_PRINT_SIZE.height)
+  return <A4Sheet build={build} logoUrl={brand.logoUrl} alt={t('ready.upi.alt', { id: card.upiId })} preparing={t('ready.share.preparing')} />
 }
 
 /** Save, change or remove the shop's UPI ID (checked again on the server and in the database). */

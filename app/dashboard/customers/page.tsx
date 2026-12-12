@@ -1,31 +1,41 @@
-import { ArrowLeft, Send, ShieldCheck, Users } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Cake, QrCode, Send, ShieldCheck, Users } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { ContactEdit } from '@/components/customers/contact-edit'
 import { PickContacts } from '@/components/customers/pick-contacts'
 import { ContactActions } from '@/components/publishing/contact-actions'
 import { ContactForm } from '@/components/publishing/contact-form'
 import { buttonVariants } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/states'
 import { requireOnboardedBusiness } from '@/lib/auth/dal'
-import { CUSTOMERS_SEND_PATH } from '@/lib/config/customers'
+import { BIRTHDAYS_PATH, CUSTOMERS_SEND_PATH } from '@/lib/config/customers'
+import { readyToolPath } from '@/lib/config/ready'
+import { birthdayOf, birthdaysToday, formatBirthday } from '@/lib/customers/birthdays'
 import { listWhatsAppContacts } from '@/lib/data/publishing'
 import { getTranslator, type MessageKey } from '@/lib/i18n'
 import { getModeState } from '@/lib/modes/mode'
 import { cn } from '@/lib/utils/cn'
-import { formatDate, intlLocale } from '@/lib/utils/datetime'
+import { formatDate, intlLocale, istDateKey } from '@/lib/utils/datetime'
 
 export const metadata: Metadata = { title: 'My customers' }
 
 /**
  * "माझे ग्राहक" (competitor features stage 3; Lite and Pro, owner's decision 2026-12-12): customers who agreed to get
  * the shop's offers on WhatsApp. Picked from the phone's contacts (with one consent tick) or added one by one; a
- * customer who says "नको" is marked so and never offered a send button again.
+ * customer who says "नको" is marked so and never offered a send button again. Stage 4: each customer's name and
+ * birthday can be changed, today's birthdays link to the wishes page, and the "ऑफरसाठी जोडा" QR brings new customers.
  */
 export default async function CustomersPage() {
   const [{ business, profile }, mode, contacts] = await Promise.all([requireOnboardedBusiness(), getModeState(), listWhatsAppContacts()])
   const t = getTranslator(profile?.preferred_language)
   const locale = intlLocale(profile?.preferred_language)
   const active = contacts.filter((c) => !c.opted_out_at).length
+  // Competitor features stage 4: customers (who still want messages) with a birthday today, in India time.
+  const withBirthday = contacts.flatMap((c) => {
+    const birthday = c.opted_out_at ? null : birthdayOf(c)
+    return birthday ? [{ id: c.id, name: c.name ?? c.phone_e164, phone: c.phone_e164, birthday }] : []
+  })
+  const today = birthdaysToday(withBirthday, istDateKey(new Date()))
 
   return (
     <div className="flex flex-col gap-5">
@@ -50,6 +60,33 @@ export default async function CustomersPage() {
         {t('customers.policy')}
       </p>
 
+      {today.length > 0 && (
+        <Link
+          href={BIRTHDAYS_PATH}
+          className="flex min-h-14 items-center gap-3 rounded-2xl border border-accent/50 bg-accent-soft px-4 py-3 font-semibold transition hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          <Cake aria-hidden className="size-6 shrink-0" />
+          <span className="flex-1">{t('customers.bday.todayBanner', { names: today.map((c) => c.name).join(', ') })}</span>
+          <ArrowRight aria-hidden className="size-5" />
+        </Link>
+      )}
+
+      <section aria-labelledby="grow-title" className="flex items-start gap-3 rounded-3xl border border-border bg-card p-4 shadow-card">
+        <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
+          <QrCode className="size-5" />
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <h2 id="grow-title" className="font-display text-lg leading-snug font-bold">
+            {t('customers.grow.title')}
+          </h2>
+          <p className="text-sm text-muted-foreground">{t('customers.grow.help')}</p>
+          <Link href={readyToolPath('join')} className={cn(buttonVariants({ variant: 'secondary', size: 'lg' }), 'w-full rounded-2xl')}>
+            {t('customers.grow.open')}
+            <ArrowRight aria-hidden className="size-5" />
+          </Link>
+        </div>
+      </section>
+
       <section aria-labelledby="pick-title" className="flex flex-col gap-3 rounded-3xl border border-border bg-card p-4 shadow-card">
         <h2 id="pick-title" className="font-display text-lg font-bold">
           {t('customers.pick.title')}
@@ -66,9 +103,15 @@ export default async function CustomersPage() {
       </details>
 
       <section aria-labelledby="list-title" className="flex flex-col gap-2">
-        <h2 id="list-title" className="font-display text-lg font-bold">
-          {t('customers.list', { n: active })}
-        </h2>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="list-title" className="font-display text-lg font-bold">
+            {t('customers.list', { n: active })}
+          </h2>
+          <Link href={BIRTHDAYS_PATH} className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary hover:underline">
+            <Cake aria-hidden className="size-4" />
+            {t('customers.bday.link')}
+          </Link>
+        </div>
         {contacts.length === 0 ? (
           <EmptyState icon={Users} title={t('publishing.contacts.empty')} body={t('customers.emptyHelp')} />
         ) : (
@@ -84,7 +127,14 @@ export default async function CustomersPage() {
                       : t('publishing.contacts.optedIn', { date: formatDate(contact.opt_in_at, locale) })}{' '}
                     · {t(`publishing.contacts.source.${contact.opt_in_source}` as MessageKey)}
                   </p>
+                  {birthdayOf(contact) && (
+                    <p className="mt-0.5 flex items-center gap-1.5 text-sm">
+                      <Cake aria-hidden className="size-4 shrink-0 text-primary" />
+                      {t('customers.bday.on', { date: formatBirthday(birthdayOf(contact)!, locale) })}
+                    </p>
+                  )}
                 </div>
+                <ContactEdit id={contact.id} name={contact.name ?? contact.phone_e164} birthdayMonth={contact.birthday_month ?? null} birthdayDay={contact.birthday_day ?? null} />
                 <ContactActions contactId={contact.id} optedOut={Boolean(contact.opted_out_at)} />
               </li>
             ))}

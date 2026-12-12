@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { requireOnboardedBusiness } from '@/lib/auth/dal'
-import { CUSTOMERS_PATH, CUSTOMERS_SEND_PATH } from '@/lib/config/customers'
+import { BIRTHDAYS_PATH, CUSTOMERS_PATH, CUSTOMERS_SEND_PATH } from '@/lib/config/customers'
 import { allowRequest } from '@/lib/security/rate-limit'
 import {
   addWhatsAppContact,
@@ -11,19 +11,21 @@ import {
   deleteWhatsAppContact,
   disconnectAccount,
   optOutWhatsAppContact,
+  updateWhatsAppContact,
 } from '@/lib/services/publishing'
 import { validationFailure, type ActionResult } from '@/lib/validation/result'
-import { contactBatchSchema, contactInputSchema, idSchema, whatsappSignupSchema } from '@/lib/validation/publishing'
+import { contactBatchSchema, contactInputSchema, contactUpdateSchema, idSchema, whatsappSignupSchema } from '@/lib/validation/publishing'
 
 /*
  * Accounts and WhatsApp customers. Every action re-checks the session; ownership comes from it. The customer list is
- * used by the Pro WhatsApp page and by "माझे ग्राहक" (competitor features stage 3, Lite and Pro).
+ * used by the Pro WhatsApp page and by "माझे ग्राहक" (competitor features stage 3, Lite and Pro; birthdays: stage 4).
  */
 
 function revalidateCustomers() {
   revalidatePath('/dashboard/accounts/whatsapp')
   revalidatePath(CUSTOMERS_PATH)
   revalidatePath(CUSTOMERS_SEND_PATH)
+  revalidatePath(BIRTHDAYS_PATH)
 }
 
 export async function disconnectAccountAction(accountId: unknown): Promise<ActionResult> {
@@ -64,6 +66,17 @@ export async function addContactsAction(input: unknown): Promise<ActionResult<{ 
   const result = await addWhatsAppContacts(parsed.data)
   revalidateCustomers()
   return result.ok ? { ok: true, data: { added: result.added, existing: result.existing } } : result
+}
+
+/** A customer's name or birthday changed on "माझे ग्राहक" (competitor features stage 4). */
+export async function updateContactAction(input: unknown): Promise<ActionResult> {
+  await requireOnboardedBusiness()
+  const parsed = contactUpdateSchema.safeParse(input)
+  if (!parsed.success) return validationFailure(parsed.error)
+  if (!(await allowRequest('customer_edit'))) return { ok: false, error: 'errors.rateLimited' }
+  const result = await updateWhatsAppContact(parsed.data)
+  revalidateCustomers()
+  return result.ok ? { ok: true, message: 'customers.edit.saved' } : result
 }
 
 export async function optOutContactAction(contactId: unknown): Promise<ActionResult> {

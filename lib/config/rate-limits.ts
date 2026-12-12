@@ -31,6 +31,8 @@ export const RATE_LIMITS = {
   customers_save: { limit: 30, windowSeconds: 10 * 60 },
   upi_save: { limit: 20, windowSeconds: 10 * 60 },
   referral_claim: { limit: 10, windowSeconds: 10 * 60 },
+  // Competitor features stage 4: changing a customer's name or birthday (an owner may fill in many birthdays in one go).
+  customer_edit: { limit: 120, windowSeconds: 10 * 60 },
   // Website address check while the owner types (Phase 10, Stage D); saving checks again.
   site_slug_check: { limit: 30, windowSeconds: 60 },
 } as const satisfies Record<string, { limit: number; windowSeconds: number }>

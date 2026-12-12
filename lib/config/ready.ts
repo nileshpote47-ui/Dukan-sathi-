@@ -5,8 +5,8 @@
  * shared from the owner's phone (WhatsApp, Status) or downloaded (owner's decision 2026-12-12: phone share only).
  */
 
-// Competitor features stage 3 adds the counter UPI QR ('upi').
-export const READY_TOOLS = ['rate-card', 'visiting-card', 'greeting', 'review', 'upi'] as const
+// Competitor features stage 3 adds the counter UPI QR ('upi'); stage 4 the "ऑफरसाठी जोडा" QR ('join').
+export const READY_TOOLS = ['rate-card', 'visiting-card', 'greeting', 'review', 'upi', 'join'] as const
 export type ReadyTool = (typeof READY_TOOLS)[number]
 
 export const readyToolPath = (tool: ReadyTool) => `/dashboard/ready/${tool}`
@@ -38,6 +38,6 @@ export const GREETING_LOOKAHEAD_DAYS = 10
 /** At most this many upcoming days are listed. */
 export const GREETING_UPCOMING_MAX = 3
 
-/** The UPI QR printed on one A4 page (about 150 dots per inch: sharp from a phone's print menu). */
-export const UPI_PRINT_SIZE = { width: 1240, height: 1754 } as const
+/** A counter QR (UPI, "ऑफरसाठी जोडा") printed on one A4 page (about 150 dots per inch: sharp from a phone's print menu). */
+export const QR_PRINT_SIZE = { width: 1240, height: 1754 } as const
 

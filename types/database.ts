@@ -1386,6 +1386,8 @@ export type Database = {
       }
       whatsapp_contacts: {
         Row: {
+          birthday_day: number | null
+          birthday_month: number | null
           business_id: string
           created_at: string
           id: string
@@ -1399,6 +1401,8 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          birthday_day?: number | null
+          birthday_month?: number | null
           business_id: string
           created_at?: string
           id?: string
@@ -1412,6 +1416,8 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          birthday_day?: number | null
+          birthday_month?: number | null
           business_id?: string
           created_at?: string
           id?: string

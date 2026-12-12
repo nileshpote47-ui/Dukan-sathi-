@@ -11,7 +11,7 @@ import { validateDraft, type MediaInfo, type ValidationIssue } from '@/lib/publi
 import { preparePublishingMedia, preparePublishingVideo, removePublishingMedia, resignPublishingMedia } from '@/lib/publishing/prepare-media'
 import { createClient } from '@/lib/supabase/server'
 import { istInputToIso } from '@/lib/utils/datetime'
-import { normalizePhone, type ContactBatchInput, type ContactInput, type PublishInput } from '@/lib/validation/publishing'
+import { normalizePhone, parseBirthday, type ContactBatchInput, type ContactInput, type ContactUpdateInput, type PublishInput } from '@/lib/validation/publishing'
 import type { Json } from '@/types/database'
 import { saveConnectedAccounts } from '@/services/publishing/connect'
 import { decryptCredentials } from '@/services/publishing/crypto'
@@ -435,6 +435,8 @@ export async function addWhatsAppContact(input: ContactInput): Promise<{ ok: tru
   const phone = normalizePhone(input.phone)
   if (!phone) return { ok: false, error: 'publishing.contacts.invalidPhone' }
   const supabase = await createClient()
+  // Competitor features stage 4: the birthday (day and month only) when the owner filled it in.
+  const birthday = parseBirthday(input)
   const { error } = await supabase.from('whatsapp_contacts').insert({
     business_id: ctx.business.id,
     owner_id: ctx.user.id,
@@ -442,6 +444,7 @@ export async function addWhatsAppContact(input: ContactInput): Promise<{ ok: tru
     name: input.name.trim(),
     opt_in_source: input.optInSource,
     opt_in_at: new Date().toISOString(),
+    ...(birthday ? { birthday_month: birthday.month, birthday_day: birthday.day } : {}),
   })
   if (error) {
     if (error.code === '23505') return { ok: false, error: 'publishing.contacts.duplicate' }
@@ -479,6 +482,28 @@ export async function addWhatsAppContacts(
   }
   const added = data?.length ?? 0
   return { ok: true, added, existing: rows.size - added }
+}
+
+/**
+ * The owner changes a customer's name or birthday (competitor features stage 4). The number and the consent record
+ * never change here; the update is limited to the owner's own customers (and RLS checks it again).
+ */
+export async function updateWhatsAppContact(input: ContactUpdateInput): Promise<{ ok: true } | { ok: false; error: MessageKey }> {
+  const ctx = await ownerContext()
+  if (!ctx) return { ok: false, error: 'errors.saveFailed' }
+  const birthday = parseBirthday(input)
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('whatsapp_contacts')
+    .update({ name: input.name.trim(), birthday_month: birthday?.month ?? null, birthday_day: birthday?.day ?? null })
+    .eq('owner_id', ctx.user.id)
+    .eq('id', input.id)
+    .select('id')
+  if (error) {
+    log.error('[publishing] update contact', error.code)
+    return { ok: false, error: 'errors.saveFailed' }
+  }
+  return data && data.length > 0 ? { ok: true } : { ok: false, error: 'errors.saveFailed' }
 }
 
 /** The owner records that a customer no longer wants messages (or removes them). */
