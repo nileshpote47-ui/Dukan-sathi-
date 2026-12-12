@@ -30,7 +30,8 @@ export interface SetupOffer {
 async function freeMonthUsed(): Promise<boolean> {
   const user = await requireUser()
   const supabase = await createClient()
-  const { count, error } = await supabase.from('billing_free_months').select('id', { count: 'exact', head: true }).eq('owner_id', user.id)
+  // The table's key is business_id (one free month per shop); it has no id column.
+  const { count, error } = await supabase.from('billing_free_months').select('business_id', { count: 'exact', head: true }).eq('owner_id', user.id)
   if (error) log.error('[billing] free month read', error.code)
   return Boolean(error) || (count ?? 0) > 0
 }

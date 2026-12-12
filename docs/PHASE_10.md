@@ -775,9 +775,12 @@ Owner's choice (2026-12-11): "Lite सुरू करणे + Phase 10 ची �
 ### Words
 2 new strings (en/mr/hi): [PHASE_10_LITE_LAUNCH_MARATHI.md](PHASE_10_LITE_LAUNCH_MARATHI.md). **Approved by the owner on 2026-12-12**, together with the Stage C words (141 new, 4 changed, [PHASE_10_STAGE_C_MARATHI.md](PHASE_10_STAGE_C_MARATHI.md)).
 
-### To turn Lite on (each step needs the owner's yes)
-1. Approve the words (2 new + Stage C).
-2. Deploy this branch to main.
-3. When the deploy is READY: apply `20261212050126_setup_finish_server_only`.
-4. Set `LITE_MODE=on` in Vercel production and redeploy. Leave `META_APP_LIVE` unset until the Meta app is Live, and `PHONE_LOGIN` off until SMS is ready.
-5. Check production with the e2e test user (new owner → Lite → Manual setup → "सगळं तयार!" → Pro), then remove the test data.
+### Deployed and Lite on (2026-12-12)
+The owner said "हो, शब्द मंजूर, main वर deploy कर आणि Lite चालू कर" (2026-12-12). Done in this order:
+1. Words approved (2 new + Stage C), recorded in `5de48fe`; deployed (Vercel production READY).
+2. `20261212050126_setup_finish_server_only` applied once that deploy was live.
+3. `LITE_MODE=on` added to Vercel production (plain, production only) and redeployed (`7a63777`, READY). `META_APP_LIVE` and `PHONE_LOGIN` are not set in production: Facebook/Instagram show "Facebook ची मंजुरी बाकी" and mobile sign-in shows "लवकरच".
+4. Production check with the e2e test user (no AI, no payment): new owner → first profile question; Lite home "Start the setup" with no switch; Create says "This is in Pro"; Manual setup "0 / 2 steps done" and "Waiting for Facebook's approval"; Maps link + review link → "All done!" → "Start Pro" → Home with the switch (Pro → Lite → Pro); Create open; finish mark saved, and the owner's own update of it refused (42501); no sideways scroll; no page errors. 1/1 passed. Test data removed and checked with SQL (test shops, setup, websites, accounts, orders, subscriptions, files: 0; no orders in the last 3 hours).
+5. **Found and fixed during the check — free month flag:** the server log showed "[billing] free month read" on the setup page. `freeMonthUsed()` (`lib/data/setup-offer.ts`, from Stage E) asked for an `id` column, but `billing_free_months` is keyed by `business_id`, so every read failed and was taken as "already given": the finish card hid the free-month line, and a Manual shop that later paid for Automatic got no "Pro सुरू करा" button for its month. Granting itself (`billing_grant_free_month()` from `finishSetup()`) never depended on it. No real shop was affected (no Automatic shops, paid orders or free months in production). Fixed to read `business_id`; checked as the e2e user against the real database (old read refused, new read works); lint, typecheck, unit 511/511, build ✅; deployed and the production check run again (see below).
+
+Noted, not part of this work: another session applied `20261212031302_free_trial` to the production database on 2026-12-12 from the branch `feat/competitor-phase-1` (not on main). It does not touch the tables or functions of this work.
