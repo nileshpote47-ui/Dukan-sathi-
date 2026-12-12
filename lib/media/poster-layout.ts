@@ -43,7 +43,7 @@ export type PosterOp =
       lineHeight: number
       weight: number
       color: string
-      align: 'left' | 'center'
+      align: 'left' | 'center' | 'right'
     }
 
 export interface PosterLayoutResult {

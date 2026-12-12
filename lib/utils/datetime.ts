@@ -80,6 +80,16 @@ export function formatDate(iso: string, locale = 'en-IN'): string {
   return new Intl.DateTimeFormat(locale, { timeZone: TZ, dateStyle: 'medium' }).format(new Date(iso))
 }
 
+/** "12 December 2026" / "१२ डिसेंबर, २०२६" (IST), e.g. today's date on the rate card. */
+export function formatLongDate(iso: string, locale = 'en-IN'): string {
+  return new Intl.DateTimeFormat(locale, { timeZone: TZ, day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(iso))
+}
+
+/** A calendar day key ("YYYY-MM-DD") as "25 Dec" / "२५ डिसें" — the day itself, whatever the time zone. */
+export function formatDayKey(dayKey: string, locale = 'en-IN'): string {
+  return new Intl.DateTimeFormat(locale, { timeZone: 'UTC', day: 'numeric', month: 'short' }).format(new Date(`${dayKey}T12:00:00Z`))
+}
+
 export function formatTime(iso: string, locale = 'en-IN'): string {
   return new Intl.DateTimeFormat(locale, { timeZone: TZ, ...clockOptions(locale) }).format(new Date(iso))
 }

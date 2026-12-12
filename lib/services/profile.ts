@@ -2,7 +2,7 @@ import 'server-only'
 import { requireUser } from '@/lib/auth/dal'
 import { createClient } from '@/lib/supabase/server'
 import type { Json } from '@/types/database'
-import type { OfferingValues, WeeklyHours } from '@/lib/validation/profile'
+import type { OfferingPrices, OfferingValues, WeeklyHours } from '@/lib/validation/profile'
 import { dbError, type ServiceResult } from './errors'
 
 /*
@@ -46,6 +46,21 @@ export async function addOffering(businessId: string, values: OfferingValues): P
     return dbError(error)
   }
   return { ok: true, data: { id: data.id } }
+}
+
+/**
+ * New prices from the rate card (competitor features stage 2): only `price_text` of the owner's own products and
+ * services changes (RLS and the column grant allow nothing else). Every id must be one of the owner's.
+ */
+export async function updateOfferingPrices(prices: OfferingPrices): Promise<ServiceResult> {
+  const user = await requireUser()
+  const supabase = await createClient()
+  for (const { id, price_text } of prices) {
+    const { data, error } = await supabase.from('business_offerings').update({ price_text }).eq('owner_id', user.id).eq('id', id).select('id')
+    if (error) return dbError(error)
+    if (!data?.length) return { ok: false, error: 'errors.saveFailed' }
+  }
+  return { ok: true }
 }
 
 export async function removeOffering(id: string): Promise<ServiceResult> {

@@ -14,6 +14,8 @@ import { RANGE_PRESETS } from '@/lib/analytics/range'
 import { SETUP_STATUSES, SETUP_STEPS } from '@/lib/config/setup'
 import { WEBSITE_TEMPLATES } from '@/lib/config/website'
 import { SETUP_GUIDES, guideKey } from '@/lib/setup/guides'
+import { MORNING_LINE_COUNT, SPECIAL_DAY_SLUGS } from '@/lib/config/greetings'
+import { RATE_CARD_TITLES, READY_PICTURE_SIZE_KEYS } from '@/lib/config/ready'
 
 /**
  * Pages build these keys from config values (`t(\`media.filter.${type}\` as MessageKey)`),
@@ -49,6 +51,15 @@ const families: [string, readonly string[]][] = [
   ['setup.status', SETUP_STATUSES],
   ['publishing.accounts.access', CONNECTORS],
   ['setup.website.template', WEBSITE_TEMPLATES],
+  // Competitor features stage 2: ready pictures and the greeting library.
+  ['greet.festival', FESTIVAL_SLUGS],
+  ['greet.day', SPECIAL_DAY_SLUGS.flatMap((slug) => [`${slug}.name`, `${slug}.title`, `${slug}.line`])],
+  ['greet.morning', Array.from({ length: MORNING_LINE_COUNT }, (_, i) => String(i + 1))],
+  ['ready.rate.heading', RATE_CARD_TITLES],
+  ['ready.rate.picture', RATE_CARD_TITLES],
+  ['ready.size', READY_PICTURE_SIZE_KEYS],
+  ['ready.card.missing', ['contact', 'address', 'qr']],
+  ['ready', ['rate', 'card', 'greet', 'review'].flatMap((key) => [`${key}.title`, `${key}.desc`])],
 ]
 
 describe('config-driven translation keys', () => {

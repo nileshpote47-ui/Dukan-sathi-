@@ -1,0 +1,315 @@
+import { textOn } from '@/lib/config/brand-kit'
+import { contrastRatio, mixColors } from '@/lib/media/poster-brand'
+import { clampLines, wrapText, type MeasureText, type PosterLayoutResult, type PosterOp } from '@/lib/media/poster-layout'
+import type { QrMatrix } from '@/lib/setup/qr'
+
+/*
+ * Layouts of the ready pictures (competitor features stage 2): the rate card, the greeting and the visiting card.
+ * Pure: given the size, the owner's own words and a text-measuring function, they return the same drawing operations
+ * the poster code draws (components/media/poster-canvas.tsx → drawPoster), so the browser shapes Marathi/Hindi and unit
+ * tests use a fake measure. Every word comes from the shop's saved details or an owner-approved greeting line.
+ */
+
+export interface ReadyColors {
+  primary: string
+  accent: string
+}
+
+const INK = '#17201c'
+const MUTED = '#4b5651'
+const WHITE = '#ffffff'
+
+/** Text in the shop's main colour on white, unless that colour is too light to read there. */
+const strongOnPaper = (primary: string) => (contrastRatio(primary, WHITE) >= 4.5 ? primary : INK)
+
+/** One line, cut with an ellipsis when it does not fit. */
+function oneLine(text: string, maxWidth: number, size: number, weight: number, measure: MeasureText): string {
+  const lines = wrapText(text, maxWidth, size, weight, measure)
+  return clampLines(lines, 1, maxWidth, size, weight, measure)[0] ?? ''
+}
+
+/** The largest size from `size` down to `min` at which the text fits on one line. */
+function fitSize(text: string, maxWidth: number, size: number, min: number, weight: number, measure: MeasureText): number {
+  let s = size
+  while (s > min && measure(text, s, weight) > maxWidth) s = Math.max(min, s * 0.92)
+  return s
+}
+
+/** Wrapped text, trying smaller sizes until it fits in `maxLines` (the last size cuts with an ellipsis). */
+function fitBlock(text: string, maxWidth: number, sizes: number[], weight: number, maxLines: number, measure: MeasureText): { lines: string[]; size: number } {
+  for (const size of sizes) {
+    const lines = wrapText(text, maxWidth, size, weight, measure)
+    if (lines.length <= maxLines) return { lines, size }
+  }
+  const size = sizes[sizes.length - 1]
+  return { lines: clampLines(wrapText(text, maxWidth, size, weight, measure), maxLines, maxWidth, size, weight, measure), size }
+}
+
+/** The footer band: shop name, one line (phone/place) and the logo at the right end. Returns where it starts. */
+function footerBand(
+  ops: PosterOp[],
+  input: { W: number; H: number; u: number; fill: string; shopName: string; footerLine: string; hasLogo: boolean; measure: MeasureText },
+): number {
+  const { W, H, u, fill, shopName, footerLine, hasLogo, measure } = input
+  const pad = 6 * u
+  const nameSize = 4.6 * u
+  const lineSize = 3.2 * u
+  const hasLine = Boolean(footerLine.trim())
+  const footerH = pad * 0.8 + nameSize * 1.25 + (hasLine ? lineSize * 1.4 : 0) + pad * 0.7
+  const top = H - footerH
+  const ink = textOn(fill)
+  ops.push({ kind: 'rect', x: 0, y: top, w: W, h: footerH, fill })
+  const logoSize = hasLogo ? Math.min(footerH - pad * 0.5, 16 * u) : 0
+  if (hasLogo) ops.push({ kind: 'logo', x: W - pad * 0.75 - logoSize, y: top + (footerH - logoSize) / 2, w: logoSize, h: logoSize, radius: logoSize * 0.18, bg: WHITE })
+  const right = hasLogo ? W - pad * 0.75 - logoSize - pad * 0.5 : W - pad
+  const maxWidth = right - pad
+  ops.push({ kind: 'text', lines: [oneLine(shopName, maxWidth, nameSize, 800, measure)], x: pad, y: top + pad * 0.8, size: nameSize, lineHeight: 1.25, weight: 800, color: ink, align: 'left' })
+  if (hasLine) {
+    ops.push({
+      kind: 'text',
+      lines: [oneLine(footerLine, maxWidth, lineSize, 500, measure)],
+      x: pad,
+      y: top + pad * 0.8 + nameSize * 1.25,
+      size: lineSize,
+      lineHeight: 1.4,
+      weight: 500,
+      color: ink,
+      align: 'left',
+    })
+  }
+  return top
+}
+
+export interface RateRow {
+  name: string
+  /** The owner's own words, e.g. "₹40 / किलो". */
+  price: string
+}
+
+/** "दरपत्रक" / "आजचे भाव": a heading (with today's date), one row per product (name left, price right), the footer. */
+export function layoutRateCard(input: {
+  width: number
+  height: number
+  title: string
+  dateText: string | null
+  rows: RateRow[]
+  shopName: string
+  footerLine: string
+  colors: ReadyColors
+  hasLogo: boolean
+  measure: MeasureText
+}): PosterLayoutResult {
+  const { width: W, height: H, colors, measure } = input
+  const u = W / 100
+  const pad = 6 * u
+  const ops: PosterOp[] = []
+  const tint = mixColors(colors.primary, WHITE, 0.9)
+  ops.push({ kind: 'rect', x: 0, y: 0, w: W, h: H, fill: { from: WHITE, to: tint } })
+
+  // Heading band in the shop's main colour.
+  const headInk = textOn(colors.primary)
+  const title = fitBlock(input.title, W - pad * 2, [8.4 * u, 7 * u, 6 * u], 800, 2, measure)
+  const dateSize = 3.8 * u
+  const titleH = title.lines.length * title.size * 1.2
+  const headH = pad * 0.9 + titleH + (input.dateText ? dateSize * 1.6 : 0) + pad * 0.8
+  ops.push({ kind: 'rect', x: 0, y: 0, w: W, h: headH, fill: { from: colors.primary, to: mixColors(colors.primary, '#000000', 0.3) } })
+  ops.push({ kind: 'text', lines: title.lines, x: W / 2, y: pad * 0.9, size: title.size, lineHeight: 1.2, weight: 800, color: headInk, align: 'center' })
+  if (input.dateText) {
+    ops.push({ kind: 'text', lines: [oneLine(input.dateText, W - pad * 2, dateSize, 600, measure)], x: W / 2, y: pad * 0.9 + titleH + dateSize * 0.3, size: dateSize, lineHeight: 1.3, weight: 600, color: headInk, align: 'center' })
+  }
+  const stripH = 1.4 * u
+  ops.push({ kind: 'rect', x: 0, y: headH, w: W, h: stripH, fill: colors.accent })
+
+  const footerTop = footerBand(ops, { W, H, u, fill: colors.primary, shopName: input.shopName, footerLine: input.footerLine, hasLogo: input.hasLogo, measure })
+
+  // Rows, centred between the heading and the footer.
+  const rows = input.rows
+  const n = rows.length
+  if (n === 0) return { width: W, height: H, ops }
+  const top = headH + stripH + 4 * u
+  const areaH = footerTop - 4 * u - top
+  const gap = 1.2 * u
+  const rowH = Math.min((areaH - gap * (n - 1)) / n, 12 * u)
+  const size = Math.min(Math.max(rowH * 0.4, 3.2 * u), 5.2 * u)
+  const blockH = n * rowH + (n - 1) * gap
+  const inner = W - pad * 2 - 4 * u
+  const priceColor = strongOnPaper(colors.primary)
+  const lh = 1.25
+  let y = top + Math.max(0, (areaH - blockH) / 2)
+  rows.forEach((row, i) => {
+    ops.push({ kind: 'rect', x: pad, y, w: W - pad * 2, h: rowH, radius: 1.6 * u, fill: i % 2 === 0 ? mixColors(colors.primary, WHITE, 0.86) : WHITE })
+    const priceMax = inner * 0.45
+    const priceSize = fitSize(row.price, priceMax, size, size * 0.7, 800, measure)
+    const price = oneLine(row.price, priceMax, priceSize, 800, measure)
+    const priceW = measure(price, priceSize, 800)
+    ops.push({ kind: 'text', lines: [price], x: W - pad - 2 * u, y: y + (rowH - priceSize * lh) / 2, size: priceSize, lineHeight: lh, weight: 800, color: priceColor, align: 'right' })
+    const nameMax = inner - priceW - 3 * u
+    ops.push({ kind: 'text', lines: [oneLine(row.name, nameMax, size, 600, measure)], x: pad + 2 * u, y: y + (rowH - size * lh) / 2, size, lineHeight: lh, weight: 600, color: INK, align: 'left' })
+    y += rowH + gap
+  })
+  return { width: W, height: H, ops }
+}
+
+/** A greeting: a big title ("शुभ सकाळ", "दिवाळीच्या हार्दिक शुभेच्छा!"), one line, the shop's footer. */
+export function layoutGreeting(input: {
+  width: number
+  height: number
+  title: string
+  line: string
+  /** A sun on good-morning greetings. */
+  morning: boolean
+  shopName: string
+  footerLine: string
+  colors: ReadyColors
+  hasLogo: boolean
+  measure: MeasureText
+}): PosterLayoutResult {
+  const { width: W, height: H, colors, measure } = input
+  const u = W / 100
+  const pad = 7 * u
+  const ops: PosterOp[] = []
+  const bottom = mixColors(colors.primary, '#000000', 0.4)
+  ops.push({ kind: 'rect', x: 0, y: 0, w: W, h: H, fill: { from: colors.primary, to: bottom } })
+  ops.push({ kind: 'circle', cx: W * 0.92, cy: H * 0.1, r: W * 0.42, fill: colors.accent, alpha: 0.14 })
+  ops.push({ kind: 'circle', cx: W * 0.05, cy: H * 0.78, r: W * 0.3, fill: colors.accent, alpha: 0.1 })
+
+  const footerTop = footerBand(ops, { W, H, u, fill: colors.accent, shopName: input.shopName, footerLine: input.footerLine, hasLogo: input.hasLogo, measure })
+
+  const ink = textOn(colors.primary)
+  // The title in the second colour when it reads well on the main colour, else in plain white/ink.
+  const titleColor = contrastRatio(colors.accent, colors.primary) >= 3 && contrastRatio(colors.accent, bottom) >= 3 ? colors.accent : ink
+  let contentTop = pad
+  if (input.morning) {
+    const r = 8 * u
+    const cy = pad + 13 * u
+    ops.push({ kind: 'circle', cx: W / 2, cy, r: r * 1.7, fill: colors.accent, alpha: 0.22 })
+    ops.push({ kind: 'circle', cx: W / 2, cy, r, fill: colors.accent, alpha: 0.95 })
+    contentTop = cy + r * 1.7 + 3 * u
+  }
+  const maxWidth = W - pad * 2
+  const title = fitBlock(input.title, maxWidth, [10 * u, 8.5 * u, 7 * u], 800, 3, measure)
+  const line = fitBlock(input.line, maxWidth, [5.4 * u, 4.6 * u], 600, 6, measure)
+  const titleH = title.lines.length * title.size * 1.2
+  const dividerH = 0.9 * u
+  const lineH = line.lines.length * line.size * 1.4
+  const blockH = titleH + 4 * u + dividerH + 4 * u + lineH
+  const areaH = footerTop - pad - contentTop
+  let y = contentTop + Math.max(0, (areaH - blockH) / 2)
+  ops.push({ kind: 'text', lines: title.lines, x: W / 2, y, size: title.size, lineHeight: 1.2, weight: 800, color: titleColor, align: 'center' })
+  y += titleH + 4 * u
+  ops.push({ kind: 'rect', x: W / 2 - 9 * u, y, w: 18 * u, h: dividerH, radius: dividerH / 2, fill: colors.accent })
+  y += dividerH + 4 * u
+  ops.push({ kind: 'text', lines: line.lines, x: W / 2, y, size: line.size, lineHeight: 1.4, weight: 600, color: ink, align: 'center' })
+  return { width: W, height: H, ops }
+}
+
+export interface CardLine {
+  label: string
+  value: string
+  /** Address: two lines; the rest one. */
+  maxLines?: number
+}
+
+/** Dark squares of a QR code as rectangles (one per run of dark squares in a row), inside a white box. */
+export function qrOps(qr: QrMatrix, x: number, y: number, size: number, color = '#111111'): PosterOp[] {
+  const quiet = 2
+  const cell = size / (qr.size + quiet * 2)
+  const ops: PosterOp[] = [{ kind: 'rect', x, y, w: size, h: size, fill: WHITE }]
+  for (let row = 0; row < qr.size; row++) {
+    let start = -1
+    for (let col = 0; col <= qr.size; col++) {
+      const dark = col < qr.size && qr.dark(row, col)
+      if (dark && start < 0) start = col
+      if (!dark && start >= 0) {
+        // A hair wider and taller than the cell, so no light seams show between squares.
+        ops.push({ kind: 'rect', x: x + (start + quiet) * cell, y: y + (row + quiet) * cell, w: (col - start) * cell + 0.5, h: cell + 0.5, fill: color })
+        start = -1
+      }
+    }
+  }
+  return ops
+}
+
+/** The visiting card (85 × 55 mm): logo, name and type at the top, phone/WhatsApp/address, QR at the right. */
+export function layoutVisitingCard(input: {
+  width: number
+  height: number
+  name: string
+  category: string | null
+  lines: CardLine[]
+  qr: QrMatrix | null
+  qrLabel: string | null
+  colors: ReadyColors
+  hasLogo: boolean
+  measure: MeasureText
+}): PosterLayoutResult {
+  const { width: W, height: H, colors, measure } = input
+  const u = H / 100
+  const pad = 7 * u
+  const ops: PosterOp[] = []
+  ops.push({ kind: 'rect', x: 0, y: 0, w: W, h: H, fill: WHITE })
+  const bandH = 5 * u
+  const stripH = 1.2 * u
+  ops.push({ kind: 'rect', x: 0, y: H - bandH - stripH, w: W, h: stripH, fill: colors.accent })
+  ops.push({ kind: 'rect', x: 0, y: H - bandH, w: W, h: bandH, fill: colors.primary })
+
+  // QR at the right, with what it opens written under it.
+  const qrSize = 40 * u
+  let right = W - pad
+  if (input.qr) {
+    const qx = W - pad - qrSize
+    ops.push(...qrOps(input.qr, qx, pad, qrSize))
+    if (input.qrLabel) {
+      const labelSize = 3.6 * u
+      ops.push({ kind: 'text', lines: [oneLine(input.qrLabel, qrSize + 4 * u, labelSize, 600, measure)], x: qx + qrSize / 2, y: pad + qrSize + 1.2 * u, size: labelSize, lineHeight: 1.3, weight: 600, color: MUTED, align: 'center' })
+    }
+    right = qx - 5 * u
+  }
+
+  // Logo and name.
+  const strong = strongOnPaper(colors.primary)
+  const logoSize = input.hasLogo ? 24 * u : 0
+  if (input.hasLogo) {
+    ops.push({ kind: 'rect', x: pad, y: pad, w: logoSize, h: logoSize, radius: 4 * u, fill: WHITE, stroke: mixColors(colors.primary, WHITE, 0.75), lineWidth: 0.4 * u })
+    ops.push({ kind: 'logo', x: pad, y: pad, w: logoSize, h: logoSize, radius: 4 * u, bg: WHITE })
+  }
+  const nameX = input.hasLogo ? pad + logoSize + 4 * u : pad
+  const name = fitBlock(input.name, right - nameX, [9 * u, 7.6 * u, 6.4 * u], 800, 2, measure)
+  ops.push({ kind: 'text', lines: name.lines, x: nameX, y: pad, size: name.size, lineHeight: 1.15, weight: 800, color: strong, align: 'left' })
+  let headBottom = pad + name.lines.length * name.size * 1.15
+  if (input.category) {
+    const catSize = 4.4 * u
+    ops.push({ kind: 'text', lines: [oneLine(input.category, right - nameX, catSize, 600, measure)], x: nameX, y: headBottom + 0.6 * u, size: catSize, lineHeight: 1.3, weight: 600, color: MUTED, align: 'left' })
+    headBottom += 0.6 * u + catSize * 1.3
+  }
+  headBottom = Math.max(headBottom, pad + logoSize) + 3.5 * u
+  ops.push({ kind: 'rect', x: pad, y: headBottom, w: 16 * u, h: 1 * u, radius: 0.5 * u, fill: colors.accent })
+
+  // Phone, WhatsApp, address: label in the main colour, value in ink. The block sits just above the bottom strip
+  // (a card's details read from the bottom up) and never runs into the name or past the strip.
+  const size = 5.2 * u
+  const lh = 1.3
+  const gap = 1.4 * u
+  const top = headBottom + 4 * u
+  const limit = H - bandH - stripH - 4 * u
+  const rows = input.lines.map((line) => {
+    const label = `${line.label}:`
+    const valueX = pad + measure(label, size, 700) + 1.5 * u
+    const lines = clampLines(wrapText(line.value, right - valueX, size, 500, measure), line.maxLines ?? 1, right - valueX, size, 500, measure)
+    return { label, valueX, lines }
+  })
+  // Drop rows from the end until the block fits (the address is last).
+  const blockHeight = (list: typeof rows) => list.reduce((sum, r) => sum + r.lines.length * size * lh, 0) + Math.max(0, list.length - 1) * gap
+  while (rows.length > 0 && blockHeight(rows) > limit - top) {
+    const last = rows[rows.length - 1]
+    if (last.lines.length > 1) last.lines = clampLines(last.lines, last.lines.length - 1, right - last.valueX, size, 500, measure)
+    else rows.pop()
+  }
+  let y = Math.max(top, limit - blockHeight(rows))
+  for (const row of rows) {
+    ops.push({ kind: 'text', lines: [row.label], x: pad, y, size, lineHeight: lh, weight: 700, color: strong, align: 'left' })
+    ops.push({ kind: 'text', lines: row.lines, x: row.valueX, y, size, lineHeight: lh, weight: 500, color: INK, align: 'left' })
+    y += row.lines.length * size * lh + gap
+  }
+  return { width: W, height: H, ops }
+}

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { OFFERING_KINDS, OFFERING_NAME_MAX, OFFERING_NAME_MIN, OFFERING_PRICE_MAX } from '@/lib/config/offerings'
+import { OFFERING_KINDS, OFFERING_NAME_MAX, OFFERING_NAME_MIN, OFFERING_PRICE_MAX, OFFERINGS_MAX } from '@/lib/config/offerings'
 import { WEEKDAYS } from '@/lib/config/opening-hours'
 import { language, msg, optionalPhone, requiredPhone, requiredText } from './fields'
 
@@ -46,3 +46,13 @@ export type OfferingInput = z.input<typeof offeringSchema>
 export type OfferingValues = z.output<typeof offeringSchema>
 
 export const offeringIdSchema = z.uuid()
+
+/**
+ * New prices typed on the rate card ("दरपत्रक", competitor features stage 2): saved to the shop's own products and
+ * services (owner's decision 2026-12-12), in the owner's own words like everywhere else; empty = no price.
+ */
+export const offeringPricesSchema = z
+  .array(z.object({ id: z.uuid(), price_text: offeringSchema.shape.price_text }).strict())
+  .min(1)
+  .max(OFFERINGS_MAX)
+export type OfferingPrices = z.output<typeof offeringPricesSchema>

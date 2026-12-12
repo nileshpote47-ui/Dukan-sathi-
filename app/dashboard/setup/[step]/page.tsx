@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { OrderCheckoutButton } from '@/components/billing/order-checkout-button'
 import { OrderWatcher } from '@/components/billing/order-watcher'
+import { ReviewMessage } from '@/components/ready/review-message'
 import { AskBox } from '@/components/setup/ask-box'
 import { CopyField } from '@/components/setup/copy-field'
 import { GOOGLE_LINK_ANCHOR, GoogleHealthCard } from '@/components/setup/google-health-card'
@@ -24,7 +25,9 @@ import { isWebsiteTemplate, siteAddress, siteUrlFor } from '@/lib/config/website
 import { getBillingOverview } from '@/lib/data/billing'
 import { listSocialAccounts } from '@/lib/data/publishing'
 import { getSetupState, type SetupState } from '@/lib/data/setup'
+import { pictureLanguage } from '@/lib/data/ready'
 import { getModeState } from '@/lib/modes/mode'
+import { reviewMessage } from '@/lib/ready/facts'
 import { googleProfileHealth } from '@/lib/setup/google-health'
 import { getSetupOffer } from '@/lib/data/setup-offer'
 import { getTranslator, type MessageKey, type Translate } from '@/lib/i18n'
@@ -271,7 +274,7 @@ async function MetaStep({ channel, current, fields, t, notice }: { channel: 'FAC
   )
 }
 
-function ReviewQrStep({ state, current, t }: { state: SetupState; current: StepState; t: Translate }) {
+function ReviewQrStep({ state, current, t, reviewText }: { state: SetupState; current: StepState; t: Translate; reviewText: (link: string) => string }) {
   const link = current.status === 'DONE' ? state.setup?.google_review_url : null
   return (
     <>
@@ -295,6 +298,13 @@ function ReviewQrStep({ state, current, t }: { state: SetupState; current: StepS
               {t('setup.qr.print')}
             </Link>
           </div>
+        </Block>
+      )}
+      {link && (
+        /* Competitor features stage 2: the same link as a ready WhatsApp message for happy customers. */
+        <Block title={t('ready.review.stepTitle')}>
+          <p className="text-sm text-muted-foreground">{t('ready.review.stepHelp')}</p>
+          <ReviewMessage initial={reviewText(link)} />
         </Block>
       )}
     </>
@@ -348,7 +358,14 @@ export default async function SetupStepPage({ params, searchParams }: PageProps<
       {step === 'WEBSITE' && <WebsiteStep state={state} current={current} t={t} locale={locale} paid={query.paid === 'website-yearly'} />}
       {step === 'GOOGLE_PROFILE' && <GoogleStep state={state} current={current} fields={fields} t={t} lite={mode.mode === 'LITE'} />}
       {(step === 'FACEBOOK' || step === 'INSTAGRAM') && <MetaStep channel={step} current={current} fields={fields} t={t} notice={notice} />}
-      {step === 'REVIEW_QR' && <ReviewQrStep state={state} current={current} t={t} />}
+      {step === 'REVIEW_QR' && (
+        <ReviewQrStep
+          state={state}
+          current={current}
+          t={t}
+          reviewText={(link) => reviewMessage(getTranslator(pictureLanguage(business, profile)), business.business_name, link)}
+        />
+      )}
 
       <StepGuide step={step} t={t} locale={locale} />
       <AskBox topic={step} available={isAIConfigured()} />

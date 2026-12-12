@@ -1,5 +1,5 @@
 import 'server-only'
-import { ArrowRight, ChevronRight, Settings } from 'lucide-react'
+import { ArrowRight, ChevronRight, Settings, Sparkles } from 'lucide-react'
 import Link from 'next/link'
 import { LogoutButton } from '@/components/layout/dashboard-nav'
 import { ProfileSummary } from '@/components/profile/profile-summary'
@@ -56,6 +56,15 @@ export async function LiteMyDukaan({ business, profile }: { business: Tables<'bu
       />
 
       <nav aria-label={t('nav.settings')} className="flex flex-col gap-1 rounded-2xl border border-border bg-card p-2">
+        {/* Competitor features stage 2: the ready pictures (also on Home). */}
+        <Link
+          href="/dashboard/ready"
+          className="flex min-h-12 items-center gap-3 rounded-xl px-3 font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          <Sparkles aria-hidden className="size-5 text-primary" />
+          <span className="flex-1">{t('nav.ready')}</span>
+          <ChevronRight aria-hidden className="size-5 text-muted-foreground" />
+        </Link>
         <Link
           href="/dashboard/settings"
           className="flex min-h-12 items-center gap-3 rounded-xl px-3 font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"

@@ -14,6 +14,7 @@ import {
   PlusCircle,
   Send,
   Settings,
+  Sparkles,
   Store,
   UserRound,
 } from 'lucide-react'
@@ -51,6 +52,8 @@ export const DASHBOARD_NAV: NavItem[] = [
   { group: 'create', href: '/dashboard/content', labelKey: 'nav.content', icon: FileText, comingSoon: false, mobile: false, tab: '/dashboard/create' },
   { group: 'create', href: '/dashboard/media', labelKey: 'nav.media', icon: Images, comingSoon: false, mobile: false, tab: '/dashboard/create' },
   { group: 'create', href: '/dashboard/autopilot', labelKey: 'nav.autopilot', icon: Bot, comingSoon: false, mobile: false, tab: '/dashboard/create' },
+  // Competitor features stage 2: ready pictures, opened from Home (owner's decision 2026-12-12).
+  { group: 'create', href: '/dashboard/ready', labelKey: 'nav.ready', icon: Sparkles, comingSoon: false, mobile: false, tab: '/dashboard' },
   { group: 'reach', href: '/dashboard/publishing', labelKey: 'nav.publishing', icon: Send, comingSoon: false, mobile: false, tab: '/dashboard/calendar' },
   { group: 'reach', href: '/dashboard/accounts', labelKey: 'nav.accounts', icon: Link2, comingSoon: false, mobile: false, tab: '/dashboard/my-dukaan' },
   { group: 'shop', href: '/dashboard/analytics', labelKey: 'nav.analytics', icon: BarChart3, comingSoon: false, mobile: false, tab: '/dashboard/my-dukaan' },
@@ -103,7 +106,8 @@ export const LITE_NAV: LiteNavItem[] = [
 
 /** The Lite tab to highlight: shop details and settings belong to माझं दुकान. */
 export function liteTabFor(pathname: string): string | null {
-  if (pathname === '/dashboard' || pathname === '/dashboard/setup' || pathname.startsWith('/dashboard/setup/')) return '/dashboard'
+  if (['/dashboard/setup', '/dashboard/ready'].some((href) => pathname === href || pathname.startsWith(`${href}/`)) || pathname === '/dashboard')
+    return '/dashboard'
   if (pathname.startsWith('/dashboard/help')) return '/dashboard/help'
   if (['/dashboard/my-dukaan', '/dashboard/business', '/dashboard/settings'].some((href) => pathname === href || pathname.startsWith(`${href}/`)))
     return '/dashboard/my-dukaan'

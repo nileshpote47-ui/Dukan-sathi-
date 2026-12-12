@@ -102,3 +102,18 @@ export const MAHARASHTRA_DISTRICTS: readonly Place[] = [
 export const DISTRICTS_BY_STATE: Readonly<Record<string, readonly Place[]>> = {
   Maharashtra: MAHARASHTRA_DISTRICTS,
 }
+
+/**
+ * A saved state or district name (English) in the reader's language, for pictures customers read (competitor
+ * features stage 2). Old names in brackets are left out ("अहिल्यानगर (अहमदनगर)" → "अहिल्यानगर"). A name that is
+ * not in the lists (typed by the owner) is shown as saved.
+ */
+export function placeName(value: string, language: LanguageCode): string {
+  const key = value.trim().toLowerCase()
+  const lists = [INDIAN_STATES, ...Object.values(DISTRICTS_BY_STATE)]
+  for (const list of lists) {
+    const place = list.find((p) => p.en.toLowerCase() === key)
+    if (place) return placeLabel(place, language).replace(/\s*\([^)]*\)\s*$/, '')
+  }
+  return value.trim()
+}

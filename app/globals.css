@@ -229,4 +229,12 @@ dialog::backdrop {
     inset: 0 0 auto 0;
     margin: 2rem auto;
   }
+  /* The visiting-card sheet (10 cards of 85 × 55 mm) fills one A4 page from the top. */
+  body:has(.print-sheet) .print-only {
+    margin: 0 auto;
+  }
+  @page {
+    size: A4;
+    margin: 10mm;
+  }
 }
