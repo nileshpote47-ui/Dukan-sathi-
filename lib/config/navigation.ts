@@ -4,6 +4,7 @@ import {
   CalendarDays,
   CreditCard,
   FileText,
+  Gift,
   Home,
   Images,
   Inbox,
@@ -17,6 +18,7 @@ import {
   Sparkles,
   Store,
   UserRound,
+  Users,
 } from 'lucide-react'
 import type { MessageKey } from '@/lib/i18n'
 
@@ -56,9 +58,12 @@ export const DASHBOARD_NAV: NavItem[] = [
   { group: 'create', href: '/dashboard/ready', labelKey: 'nav.ready', icon: Sparkles, comingSoon: false, mobile: false, tab: '/dashboard' },
   { group: 'reach', href: '/dashboard/publishing', labelKey: 'nav.publishing', icon: Send, comingSoon: false, mobile: false, tab: '/dashboard/calendar' },
   { group: 'reach', href: '/dashboard/accounts', labelKey: 'nav.accounts', icon: Link2, comingSoon: false, mobile: false, tab: '/dashboard/my-dukaan' },
+  // Competitor features stage 3 (Lite and Pro): customers and WhatsApp offers; telling other shops about DukaanSathi.
+  { group: 'reach', href: '/dashboard/customers', labelKey: 'nav.customers', icon: Users, comingSoon: false, mobile: false, tab: '/dashboard/my-dukaan' },
   { group: 'shop', href: '/dashboard/analytics', labelKey: 'nav.analytics', icon: BarChart3, comingSoon: false, mobile: false, tab: '/dashboard/my-dukaan' },
   { group: 'shop', href: '/dashboard/business', labelKey: 'nav.business', icon: UserRound, comingSoon: false, mobile: false, tab: '/dashboard/my-dukaan' },
   { group: 'shop', href: '/dashboard/billing', labelKey: 'nav.billing', icon: CreditCard, comingSoon: false, mobile: false, tab: '/dashboard/my-dukaan' },
+  { group: 'shop', href: '/dashboard/refer', labelKey: 'nav.refer', icon: Gift, comingSoon: false, mobile: false, tab: '/dashboard/my-dukaan' },
   { group: 'shop', href: '/dashboard/settings', labelKey: 'nav.settings', icon: Settings, comingSoon: false, mobile: false, tab: '/dashboard/my-dukaan' },
 ]
 
@@ -104,12 +109,12 @@ export const LITE_NAV: LiteNavItem[] = [
   { href: '/dashboard/help', labelKey: 'nav.lite.help', icon: LifeBuoy },
 ]
 
-/** The Lite tab to highlight: shop details and settings belong to माझं दुकान. */
+/** The Lite tab to highlight: shop details, settings, customers and "सांगा" belong to माझं दुकान (stage 3). */
 export function liteTabFor(pathname: string): string | null {
   if (['/dashboard/setup', '/dashboard/ready'].some((href) => pathname === href || pathname.startsWith(`${href}/`)) || pathname === '/dashboard')
     return '/dashboard'
   if (pathname.startsWith('/dashboard/help')) return '/dashboard/help'
-  if (['/dashboard/my-dukaan', '/dashboard/business', '/dashboard/settings'].some((href) => pathname === href || pathname.startsWith(`${href}/`)))
+  if (['/dashboard/my-dukaan', '/dashboard/business', '/dashboard/settings', '/dashboard/customers', '/dashboard/refer'].some((href) => pathname === href || pathname.startsWith(`${href}/`)))
     return '/dashboard/my-dukaan'
   return null
 }

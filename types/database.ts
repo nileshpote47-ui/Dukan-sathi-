@@ -833,6 +833,7 @@ export type Database = {
           updated_at: string
           village: string | null
           website_url: string | null
+          upi_id: string | null
           whatsapp_number: string | null
           content_language: string | null
           tone: string | null
@@ -870,6 +871,7 @@ export type Database = {
           updated_at?: string
           village?: string | null
           website_url?: string | null
+          upi_id?: string | null
           whatsapp_number?: string | null
           content_language?: string | null
           tone?: string | null
@@ -907,6 +909,7 @@ export type Database = {
           updated_at?: string
           village?: string | null
           website_url?: string | null
+          upi_id?: string | null
           whatsapp_number?: string | null
           content_language?: string | null
           tone?: string | null
@@ -1552,6 +1555,129 @@ export type Database = {
           },
         ]
       }
+      referral_codes: {
+        Row: {
+          business_id: string
+          code: string
+          created_at: string
+          owner_id: string
+        }
+        Insert: {
+          business_id: string
+          code: string
+          created_at?: string
+          owner_id: string
+        }
+        Update: {
+          business_id?: string
+          code?: string
+          created_at?: string
+          owner_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "referral_codes_business_owner_fkey"
+            columns: ["business_id", "owner_id"]
+            isOneToOne: true
+            referencedRelation: "businesses"
+            referencedColumns: ["id", "owner_id"]
+          },
+        ]
+      }
+      referral_rules: {
+        Row: {
+          bonus_credits: number
+          feature_key: string
+          id: boolean
+          max_per_year: number
+          next_month_in_last_days: number
+          updated_at: string
+        }
+        Insert: {
+          bonus_credits: number
+          feature_key?: string
+          id?: boolean
+          max_per_year: number
+          next_month_in_last_days: number
+          updated_at?: string
+        }
+        Update: {
+          bonus_credits?: number
+          feature_key?: string
+          id?: boolean
+          max_per_year?: number
+          next_month_in_last_days?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      referrals: {
+        Row: {
+          code: string
+          created_at: string
+          decided_at: string | null
+          id: string
+          order_id: string | null
+          referred_business_id: string
+          referred_owner_id: string
+          referrer_business_id: string
+          referrer_owner_id: string
+          reward_credits: number | null
+          reward_period: string | null
+          status: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          decided_at?: string | null
+          id?: string
+          order_id?: string | null
+          referred_business_id: string
+          referred_owner_id: string
+          referrer_business_id: string
+          referrer_owner_id: string
+          reward_credits?: number | null
+          reward_period?: string | null
+          status?: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          decided_at?: string | null
+          id?: string
+          order_id?: string | null
+          referred_business_id?: string
+          referred_owner_id?: string
+          referrer_business_id?: string
+          referrer_owner_id?: string
+          reward_credits?: number | null
+          reward_period?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "referrals_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "billing_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "referrals_referred_fkey"
+            columns: ["referred_business_id", "referred_owner_id"]
+            isOneToOne: true
+            referencedRelation: "businesses"
+            referencedColumns: ["id", "owner_id"]
+          },
+          {
+            foreignKeyName: "referrals_referrer_fkey"
+            columns: ["referrer_business_id", "referrer_owner_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id", "owner_id"]
+          },
+        ]
+      }
       shop_websites: {
         Row: {
           approved_at: string | null
@@ -1886,6 +2012,27 @@ export type Database = {
       setup_question_release: {
         Args: { p_id: string }
         Returns: undefined
+      }
+      referral_claim: { Args: { p_code: string }; Returns: string }
+      referral_my_code: { Args: never; Returns: string }
+      referral_reward: {
+        Args: { p_at: string; p_business: string; p_order: string }
+        Returns: string
+      }
+      referral_summary: {
+        Args: never
+        Returns: {
+          bonus_credits: number
+          can_claim: boolean
+          code: string
+          credits_this_year: number
+          joined: number
+          max_per_year: number
+          next_month_in_last_days: number
+          paid: number
+          referred_by_someone: boolean
+          rewarded_this_year: number
+        }[]
       }
       shop_website_slug_free: {
         Args: { p_slug: string }

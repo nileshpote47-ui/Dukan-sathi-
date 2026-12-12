@@ -70,3 +70,13 @@ export async function removeOffering(id: string): Promise<ServiceResult> {
   if (error) return dbError(error)
   return data?.length ? { ok: true } : { ok: false, error: 'errors.saveFailed' }
 }
+
+/** The shop's UPI ID (or none), for the counter QR (competitor features stage 3). Only this column changes. */
+export async function saveUpiId(upiId: string | null): Promise<ServiceResult> {
+  const user = await requireUser()
+  const supabase = await createClient()
+  const { data, error } = await supabase.from('businesses').update({ upi_id: upiId }).eq('owner_id', user.id).select('id')
+  if (error) return dbError(error)
+  return data?.length ? { ok: true } : { ok: false, error: 'errors.saveFailed' }
+}
+

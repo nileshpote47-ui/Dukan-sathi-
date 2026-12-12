@@ -313,3 +313,75 @@ export function layoutVisitingCard(input: {
   }
   return { width: W, height: H, ops }
 }
+
+/**
+ * The counter "scan and pay" picture (competitor features stage 3): logo and shop name at the top, a big UPI QR on a
+ * white card with the UPI ID written under it, "pay with any UPI app" and the shop's phone/place at the bottom. The QR
+ * holds only the shop's own UPI ID (no amount). Works for the post, status and A4 print sizes.
+ */
+export function layoutUpiCard(input: {
+  width: number
+  height: number
+  shopName: string
+  /** e.g. "इथे स्कॅन करून पैसे द्या" */
+  title: string
+  upiId: string
+  /** e.g. "कोणत्याही UPI app ने स्कॅन करा" */
+  appsLine: string
+  footerLine: string
+  qr: QrMatrix
+  colors: ReadyColors
+  hasLogo: boolean
+  measure: MeasureText
+}): PosterLayoutResult {
+  const { width: W, height: H, colors, measure } = input
+  const u = W / 100
+  const pad = 7 * u
+  const ops: PosterOp[] = []
+  const bottom = mixColors(colors.primary, '#000000', 0.4)
+  ops.push({ kind: 'rect', x: 0, y: 0, w: W, h: H, fill: { from: colors.primary, to: bottom } })
+  ops.push({ kind: 'circle', cx: W * 0.95, cy: H * 0.04, r: W * 0.3, fill: colors.accent, alpha: 0.14 })
+  const ink = textOn(colors.primary)
+  const maxWidth = W - pad * 2
+
+  // Top: logo, shop name, the title in a pill.
+  let y = pad * 0.8
+  if (input.hasLogo) {
+    const logoSize = 15 * u
+    ops.push({ kind: 'logo', x: (W - logoSize) / 2, y, w: logoSize, h: logoSize, radius: logoSize * 0.2, bg: WHITE })
+    y += logoSize + 3 * u
+  }
+  const name = fitBlock(input.shopName, maxWidth, [8 * u, 7 * u, 6 * u], 800, 2, measure)
+  ops.push({ kind: 'text', lines: name.lines, x: W / 2, y, size: name.size, lineHeight: 1.15, weight: 800, color: ink, align: 'center' })
+  y += name.lines.length * name.size * 1.15 + 3 * u
+  const titleSize = fitSize(input.title, maxWidth - 8 * u, 5 * u, 3.6 * u, 700, measure)
+  const pillH = titleSize * 1.9
+  const pillW = Math.min(maxWidth, measure(input.title, titleSize, 700) + 8 * u)
+  ops.push({ kind: 'rect', x: (W - pillW) / 2, y, w: pillW, h: pillH, radius: pillH / 2, fill: colors.accent })
+  ops.push({ kind: 'text', lines: [input.title], x: W / 2, y: y + (pillH - titleSize * 1.2) / 2, size: titleSize, lineHeight: 1.2, weight: 700, color: textOn(colors.accent), align: 'center' })
+  y += pillH + 4 * u
+
+  // Bottom: the shop's phone or place.
+  const footSize = 3.6 * u
+  const hasFoot = Boolean(input.footerLine.trim())
+  const footTop = H - pad * 0.8 - (hasFoot ? footSize * 1.3 : 0)
+  if (hasFoot) ops.push({ kind: 'text', lines: [oneLine(input.footerLine, maxWidth, footSize, 600, measure)], x: W / 2, y: footTop, size: footSize, lineHeight: 1.3, weight: 600, color: ink, align: 'center' })
+
+  // The white card: QR, UPI ID, any app.
+  const cardTop = y
+  const cardBottom = footTop - 4 * u
+  const inner = 6 * u
+  const idSize = fitSize(input.upiId, maxWidth - inner * 2, 5 * u, 3 * u, 700, measure)
+  const apps = fitBlock(input.appsLine, maxWidth - inner * 2, [3.8 * u, 3.3 * u], 600, 2, measure)
+  const textH = idSize * 1.3 + 1.5 * u + apps.lines.length * apps.size * 1.3
+  const qrSize = Math.max(20 * u, Math.min(maxWidth - inner * 2, cardBottom - cardTop - inner * 2 - 3 * u - textH))
+  const cardH = inner * 2 + qrSize + 3 * u + textH
+  const top = cardTop + Math.max(0, (cardBottom - cardTop - cardH) / 2)
+  ops.push({ kind: 'rect', x: pad, y: top, w: maxWidth, h: cardH, radius: 5 * u, fill: WHITE })
+  ops.push(...qrOps(input.qr, (W - qrSize) / 2, top + inner, qrSize))
+  let ty = top + inner + qrSize + 3 * u
+  ops.push({ kind: 'text', lines: [input.upiId], x: W / 2, y: ty, size: idSize, lineHeight: 1.3, weight: 700, color: INK, align: 'center' })
+  ty += idSize * 1.3 + 1.5 * u
+  ops.push({ kind: 'text', lines: apps.lines, x: W / 2, y: ty, size: apps.size, lineHeight: 1.3, weight: 600, color: MUTED, align: 'center' })
+  return { width: W, height: H, ops }
+}

@@ -10,6 +10,7 @@ import { getProduct, hasPaidFor } from '@/lib/data/billing'
 import { getSetupState } from '@/lib/data/setup'
 import type { MessageKey } from '@/lib/i18n'
 import { log } from '@/lib/observability/log'
+import { claimReferralFromCookie } from '@/lib/services/referral'
 import type { ActionResult } from '@/lib/validation/result'
 import { getBillingProvider, getBillingProviderId } from '@/services/billing/provider'
 import { MockBillingProvider, mockOrderEvent, productFromMockOrder } from '@/services/billing/providers/mock'
@@ -46,6 +47,9 @@ export async function startOrderCheckout(productSlug: unknown): Promise<ActionRe
   if (!product) return { ok: false, error: 'errors.validation' }
   const refusal = await orderRefusal(productSlug)
   if (refusal) return { ok: false, error: refusal }
+  // Competitor features stage 3: a shared link's code is recorded before the Lite setup is paid (after paying it is too
+  // late), so the shop that told this one gets its reward from the payment webhook.
+  if (productSlug === 'lite-setup') await claimReferralFromCookie()
 
   try {
     const session = await getBillingProvider().createOrder({

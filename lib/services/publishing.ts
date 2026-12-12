@@ -11,7 +11,7 @@ import { validateDraft, type MediaInfo, type ValidationIssue } from '@/lib/publi
 import { preparePublishingMedia, preparePublishingVideo, removePublishingMedia, resignPublishingMedia } from '@/lib/publishing/prepare-media'
 import { createClient } from '@/lib/supabase/server'
 import { istInputToIso } from '@/lib/utils/datetime'
-import { normalizePhone, type ContactInput, type PublishInput } from '@/lib/validation/publishing'
+import { normalizePhone, type ContactBatchInput, type ContactInput, type PublishInput } from '@/lib/validation/publishing'
 import type { Json } from '@/types/database'
 import { saveConnectedAccounts } from '@/services/publishing/connect'
 import { decryptCredentials } from '@/services/publishing/crypto'
@@ -449,6 +449,36 @@ export async function addWhatsAppContact(input: ContactInput): Promise<{ ok: tru
     return { ok: false, error: 'errors.saveFailed' }
   }
   return { ok: true }
+}
+
+/**
+ * Many customers at once, picked from the phone's contacts (competitor features stage 3). Numbers already in the list
+ * are left as they are (a customer who said "नको" stays stopped); the result says how many were new.
+ */
+export async function addWhatsAppContacts(
+  input: ContactBatchInput,
+): Promise<{ ok: true; added: number; existing: number } | { ok: false; error: MessageKey }> {
+  const ctx = await ownerContext()
+  if (!ctx) return { ok: false, error: 'errors.saveFailed' }
+  const now = new Date().toISOString()
+  const rows = new Map<string, { business_id: string; owner_id: string; phone_e164: string; name: string; opt_in_source: string; opt_in_at: string }>()
+  for (const customer of input.customers) {
+    const phone = normalizePhone(customer.phone)
+    if (!phone) return { ok: false, error: 'publishing.contacts.invalidPhone' }
+    if (!rows.has(phone))
+      rows.set(phone, { business_id: ctx.business.id, owner_id: ctx.user.id, phone_e164: phone, name: customer.name.trim(), opt_in_source: input.optInSource, opt_in_at: now })
+  }
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('whatsapp_contacts')
+    .upsert([...rows.values()], { onConflict: 'business_id,phone_e164', ignoreDuplicates: true })
+    .select('id')
+  if (error) {
+    log.error('[publishing] add contacts', error.code)
+    return { ok: false, error: 'errors.saveFailed' }
+  }
+  const added = data?.length ?? 0
+  return { ok: true, added, existing: rows.size - added }
 }
 
 /** The owner records that a customer no longer wants messages (or removes them). */

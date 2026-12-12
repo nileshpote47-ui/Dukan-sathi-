@@ -4,7 +4,7 @@ import type { WebsiteTemplate } from '@/lib/config/website'
 import type { MessageKey, Translate } from '@/lib/i18n'
 import { intlLocale } from '@/lib/utils/datetime'
 import { formatClock } from '@/lib/utils/datetime'
-import { phoneDigits, type SiteContent } from '@/lib/website/content'
+import { orderLink, phoneDigits, type SiteContent } from '@/lib/website/content'
 
 /*
  * The one-page shop website (Phase 10, Stage D). Renders ONLY the given content (the preview's content or the
@@ -58,6 +58,8 @@ export function ShopSite({ content, template, t }: { content: SiteContent; templ
   const tel = content.phone ? `tel:+${phoneDigits(content.phone)}` : null
   const whatsapp = content.whatsapp ?? content.phone
   const wa = whatsapp ? `https://wa.me/${phoneDigits(whatsapp)}` : null
+  // Competitor features stage 3: a WhatsApp order message per product or service, in the website's language.
+  const orderHref = (item: string) => orderLink(whatsapp, t('site.orderMessage', { item, shop: content.name }))
   const category = content.category ? t(`category.${content.category}` as MessageKey) : null
   const year = new Date().getFullYear()
 
@@ -120,22 +122,40 @@ export function ShopSite({ content, template, t }: { content: SiteContent; templ
               {t('site.offerings')}
             </h2>
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {content.offerings.map((o, i) => (
-                <li key={`${o.name}-${i}`} className="overflow-hidden rounded-2xl bg-white shadow-sm">
-                  {o.photoUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- the shop's own picture, public copy
-                    <img src={o.photoUrl} alt="" loading="lazy" className="aspect-square w-full object-cover" />
-                  ) : (
-                    <span aria-hidden style={{ background: `${primary}14` }} className="flex aspect-square w-full items-center justify-center">
-                      <Store className="size-8 opacity-40" />
-                    </span>
-                  )}
-                  <div className="p-3">
-                    <p className="font-semibold break-words">{o.name}</p>
-                    {o.price && <p className="text-sm text-[#4a4540]">{o.price}</p>}
-                  </div>
-                </li>
-              ))}
+              {content.offerings.map((o, i) => {
+                const order = orderHref(o.name)
+                return (
+                  <li key={`${o.name}-${i}`} className="flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm">
+                    {o.photoUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- the shop's own picture, public copy
+                      <img src={o.photoUrl} alt="" loading="lazy" className="aspect-square w-full object-cover" />
+                    ) : (
+                      <span aria-hidden style={{ background: `${primary}14` }} className="flex aspect-square w-full items-center justify-center">
+                        <Store className="size-8 opacity-40" />
+                      </span>
+                    )}
+                    <div className="flex flex-1 flex-col gap-2 p-3">
+                      <div className="flex-1">
+                        <p className="font-semibold break-words">{o.name}</p>
+                        {o.price && <p className="text-sm text-[#4a4540]">{o.price}</p>}
+                      </div>
+                      {order && (
+                        <a
+                          href={order}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={t('site.orderAria', { item: o.name })}
+                          style={{ background: buttonBg, color: buttonInk }}
+                          className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
+                        >
+                          <MessageCircle aria-hidden className="size-4 shrink-0" />
+                          {t('site.order')}
+                        </a>
+                      )}
+                    </div>
+                  </li>
+                )
+              })}
             </ul>
           </section>
         )}

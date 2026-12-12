@@ -5,6 +5,7 @@ import { RenewalCards } from '@/components/billing/renewal-cards'
 import { IdeaActions } from '@/components/home/idea-actions'
 import { SharePostActions } from '@/components/lite/share-post-actions'
 import { StatusShareButton } from '@/components/publishing/status-share-button'
+import { CustomersHomeCard } from '@/components/customers/customers-home-card'
 import { ReadyHomeCard } from '@/components/ready/ready-tiles'
 import { SetupCount, SetupNext } from '@/components/setup/setup-journey'
 import { buttonVariants } from '@/components/ui/button'
@@ -191,6 +192,9 @@ export async function LiteHome({ business, profile }: { business: Tables<'busine
 
       {/* Competitor features stage 2: rate card, visiting card, greetings, review message (no credits). */}
       <ReadyHomeCard t={t} />
+
+      {/* Competitor features stage 3: offers to the shop's customers, one by one on WhatsApp (no credits). */}
+      <CustomersHomeCard t={t} />
     </div>
   )
 }

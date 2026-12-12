@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { normalizeUpiId } from '@/lib/ready/upi'
 import { OFFERING_KINDS, OFFERING_NAME_MAX, OFFERING_NAME_MIN, OFFERING_PRICE_MAX, OFFERINGS_MAX } from '@/lib/config/offerings'
 import { WEEKDAYS } from '@/lib/config/opening-hours'
 import { language, msg, optionalPhone, requiredPhone, requiredText } from './fields'
@@ -56,3 +57,17 @@ export const offeringPricesSchema = z
   .min(1)
   .max(OFFERINGS_MAX)
 export type OfferingPrices = z.output<typeof offeringPricesSchema>
+
+/**
+ * The shop's UPI ID for the counter QR (competitor features stage 3). Spaces are removed and letters made small; an
+ * empty box removes the saved ID. The database checks the same rule (businesses_upi_id_format).
+ */
+export const upiIdSchema = z.object({
+  upiId: z
+    .string()
+    .max(120)
+    .transform((value) => value.replace(/\s+/g, '').toLowerCase())
+    .refine((value) => value === '' || normalizeUpiId(value) !== null, msg('ready.upi.invalid')),
+})
+export type UpiIdInput = z.infer<typeof upiIdSchema>
+

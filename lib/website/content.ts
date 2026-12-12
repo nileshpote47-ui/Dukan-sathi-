@@ -105,3 +105,14 @@ export function phoneDigits(phone: string): string {
   const digits = phone.replace(/\D/g, '')
   return digits.length === 10 ? `91${digits}` : digits
 }
+
+/**
+ * "WhatsApp वर ऑर्डर करा" on each product or service (competitor features stage 3; every website, owner's decision
+ * 2026-12-12): opens WhatsApp with the shop's number and a ready message naming the item. Nothing is ordered or paid
+ * through the website; the customer and the shop talk on WhatsApp. No number, no button.
+ */
+export function orderLink(whatsappOrPhone: string | null, message: string): string | null {
+  if (!whatsappOrPhone) return null
+  const digits = phoneDigits(whatsappOrPhone)
+  return digits ? `https://wa.me/${digits}?text=${encodeURIComponent(message)}` : null
+}

@@ -1,5 +1,6 @@
 'use server'
 
+import { claimReferralFromCookie } from '@/lib/services/referral'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { getBusiness } from '@/lib/auth/dal'
@@ -59,6 +60,8 @@ export async function finishOnboarding(): Promise<ActionResult> {
     const result = await updateBusiness({ onboarding_completed_at: new Date().toISOString() })
     if (!result.ok) return result
   }
+  // Competitor features stage 3: a shared link's code (who told this shop about DukaanSathi), best effort.
+  await claimReferralFromCookie()
   revalidatePath('/', 'layout')
   redirect('/dashboard')
 }

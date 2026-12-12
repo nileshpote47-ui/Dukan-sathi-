@@ -26,6 +26,11 @@ export const RATE_LIMITS = {
   posting_slots: { limit: 40, windowSeconds: 10 * 60 },
   // "किमती जतन करा" on the rate card (competitor features stage 2): a few saves while the owner fixes prices.
   rate_card_prices: { limit: 30, windowSeconds: 10 * 60 },
+  // Competitor features stage 3: adding customers (one, or up to 50 picked from the phone at once), saving the UPI ID,
+  // and typing who told the shop about DukaanSathi (a code has 32^6 values: a few tries are plenty).
+  customers_save: { limit: 30, windowSeconds: 10 * 60 },
+  upi_save: { limit: 20, windowSeconds: 10 * 60 },
+  referral_claim: { limit: 10, windowSeconds: 10 * 60 },
   // Website address check while the owner types (Phase 10, Stage D); saving checks again.
   site_slug_check: { limit: 30, windowSeconds: 60 },
 } as const satisfies Record<string, { limit: number; windowSeconds: number }>

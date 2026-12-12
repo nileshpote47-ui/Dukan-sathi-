@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { CUSTOMER_BATCH_MAX } from '@/lib/config/customers'
 import { CHANNELS, OPT_IN_SOURCES, PUBLISHING_LIMITS } from '@/lib/config/publishing'
 import { msg } from './fields'
 
@@ -56,6 +57,29 @@ export const contactInputSchema = z.object({
   consent: z.literal(true, { error: msg('publishing.contacts.consentRequired') }),
 })
 export type ContactInput = z.infer<typeof contactInputSchema>
+
+/**
+ * Many customers at once, picked from the phone's contacts (competitor features stage 3): one consent tick and one
+ * "how they agreed" for the whole list, which the owner confirms. Numbers are checked again on the server.
+ */
+export const contactBatchSchema = z.object({
+  customers: z
+    .array(
+      z.object({
+        name: z.string().trim().min(1, msg('validation.required')).max(80, msg('validation.tooLong', { max: 80 })),
+        phone: z
+          .string()
+          .trim()
+          .max(20)
+          .refine((v) => normalizePhone(v) !== null, msg('publishing.contacts.invalidPhone')),
+      }),
+    )
+    .min(1)
+    .max(CUSTOMER_BATCH_MAX),
+  optInSource: z.enum(OPT_IN_SOURCES),
+  consent: z.literal(true, { error: msg('publishing.contacts.consentRequired') }),
+})
+export type ContactBatchInput = z.infer<typeof contactBatchSchema>
 
 export const whatsappSignupSchema = z.object({
   code: z.string().min(4).max(2000),

@@ -2,17 +2,29 @@
 
 import { revalidatePath } from 'next/cache'
 import { requireOnboardedBusiness } from '@/lib/auth/dal'
+import { CUSTOMERS_PATH, CUSTOMERS_SEND_PATH } from '@/lib/config/customers'
+import { allowRequest } from '@/lib/security/rate-limit'
 import {
   addWhatsAppContact,
+  addWhatsAppContacts,
   completeWhatsAppSignup,
   deleteWhatsAppContact,
   disconnectAccount,
   optOutWhatsAppContact,
 } from '@/lib/services/publishing'
 import { validationFailure, type ActionResult } from '@/lib/validation/result'
-import { contactInputSchema, idSchema, whatsappSignupSchema } from '@/lib/validation/publishing'
+import { contactBatchSchema, contactInputSchema, idSchema, whatsappSignupSchema } from '@/lib/validation/publishing'
 
-/* Accounts and WhatsApp customers. Every action re-checks the session; ownership comes from it. */
+/*
+ * Accounts and WhatsApp customers. Every action re-checks the session; ownership comes from it. The customer list is
+ * used by the Pro WhatsApp page and by "माझे ग्राहक" (competitor features stage 3, Lite and Pro).
+ */
+
+function revalidateCustomers() {
+  revalidatePath('/dashboard/accounts/whatsapp')
+  revalidatePath(CUSTOMERS_PATH)
+  revalidatePath(CUSTOMERS_SEND_PATH)
+}
 
 export async function disconnectAccountAction(accountId: unknown): Promise<ActionResult> {
   await requireOnboardedBusiness()
@@ -37,9 +49,21 @@ export async function addContactAction(input: unknown): Promise<ActionResult> {
   await requireOnboardedBusiness()
   const parsed = contactInputSchema.safeParse(input)
   if (!parsed.success) return validationFailure(parsed.error)
+  if (!(await allowRequest('customers_save'))) return { ok: false, error: 'errors.rateLimited' }
   const result = await addWhatsAppContact(parsed.data)
-  revalidatePath('/dashboard/accounts/whatsapp')
+  revalidateCustomers()
   return result.ok ? { ok: true, message: 'publishing.contacts.added' } : result
+}
+
+/** Customers picked from the phone's contacts, saved after the owner ticks that they all agreed (stage 3). */
+export async function addContactsAction(input: unknown): Promise<ActionResult<{ added: number; existing: number }>> {
+  await requireOnboardedBusiness()
+  const parsed = contactBatchSchema.safeParse(input)
+  if (!parsed.success) return validationFailure(parsed.error)
+  if (!(await allowRequest('customers_save'))) return { ok: false, error: 'errors.rateLimited' }
+  const result = await addWhatsAppContacts(parsed.data)
+  revalidateCustomers()
+  return result.ok ? { ok: true, data: { added: result.added, existing: result.existing } } : result
 }
 
 export async function optOutContactAction(contactId: unknown): Promise<ActionResult> {
@@ -47,7 +71,7 @@ export async function optOutContactAction(contactId: unknown): Promise<ActionRes
   const id = idSchema.safeParse(contactId)
   if (!id.success) return { ok: false, error: 'errors.validation' }
   const result = await optOutWhatsAppContact(id.data)
-  revalidatePath('/dashboard/accounts/whatsapp')
+  revalidateCustomers()
   return result.ok ? { ok: true, message: 'publishing.contacts.updated' } : result
 }
 
@@ -56,6 +80,6 @@ export async function deleteContactAction(contactId: unknown): Promise<ActionRes
   const id = idSchema.safeParse(contactId)
   if (!id.success) return { ok: false, error: 'errors.validation' }
   const result = await deleteWhatsAppContact(id.data)
-  revalidatePath('/dashboard/accounts/whatsapp')
+  revalidateCustomers()
   return result.ok ? { ok: true, message: 'publishing.contacts.updated' } : result
 }

@@ -143,7 +143,7 @@ export function footerLine(business: Pick<PreparedBusiness, 'phone' | 'village' 
  * A short, safe file name: the shop's name in Latin letters and what the picture is. Names in Devanagari become
  * "dukaan" (some phones and browsers drop non-Latin download names).
  */
-export function readyFileName(shopName: string, kind: 'rate-card' | 'visiting-card' | 'greeting', extension: 'jpg' | 'png'): string {
+export function readyFileName(shopName: string, kind: 'rate-card' | 'visiting-card' | 'greeting' | 'upi-qr', extension: 'jpg' | 'png'): string {
   const base = shopName
     .normalize('NFKD')
     .replace(/[^A-Za-z0-9]+/g, '-')

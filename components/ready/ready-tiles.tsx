@@ -1,21 +1,23 @@
-import { ArrowLeft, ArrowRight, IdCard, MessageSquareHeart, Sunrise, Tags, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, ArrowRight, IdCard, MessageSquareHeart, QrCode, Sunrise, Tags, type LucideIcon } from 'lucide-react'
 import Link from 'next/link'
 import { READY_TOOLS, readyToolPath, type ReadyTool } from '@/lib/config/ready'
 import type { MessageKey, Translate } from '@/lib/i18n'
 import { cn } from '@/lib/utils/cn'
 
-const ICONS: Record<ReadyTool, LucideIcon> = { 'rate-card': Tags, 'visiting-card': IdCard, greeting: Sunrise, review: MessageSquareHeart }
-const toolKey = (tool: ReadyTool) => (tool === 'rate-card' ? 'rate' : tool === 'visiting-card' ? 'card' : tool === 'greeting' ? 'greet' : 'review')
+const ICONS: Record<ReadyTool, LucideIcon> = { 'rate-card': Tags, 'visiting-card': IdCard, greeting: Sunrise, review: MessageSquareHeart, upi: QrCode }
+const KEYS: Record<ReadyTool, string> = { 'rate-card': 'rate', 'visiting-card': 'card', greeting: 'greet', review: 'review', upi: 'upi' }
+const toolKey = (tool: ReadyTool) => KEYS[tool]
 
-/** The four ready tools as big tiles (2 × 2 on a phone). `compact` = the Home card (titles only). */
+/** The ready tools as big tiles (two across on a phone; an odd last tile spans both). `compact` = the Home card (titles only). */
 export function ReadyTiles({ t, compact = false }: { t: Translate; compact?: boolean }) {
   return (
     <ul className="grid grid-cols-2 gap-3">
-      {READY_TOOLS.map((tool) => {
+      {READY_TOOLS.map((tool, index) => {
         const Icon = ICONS[tool]
         const key = toolKey(tool)
+        const wide = index === READY_TOOLS.length - 1 && READY_TOOLS.length % 2 === 1
         return (
-          <li key={tool}>
+          <li key={tool} className={cn(wide && 'col-span-2')}>
             <Link
               href={readyToolPath(tool)}
               className={cn(

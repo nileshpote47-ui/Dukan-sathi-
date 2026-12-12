@@ -5,6 +5,7 @@ import { IdeaActions } from '@/components/home/idea-actions'
 import { RenewalCards } from '@/components/billing/renewal-cards'
 import { LiteHome } from '@/components/lite/lite-home'
 import { PublishSheet } from '@/components/publishing/publish-sheet'
+import { CustomersHomeCard } from '@/components/customers/customers-home-card'
 import { ReadyHomeCard } from '@/components/ready/ready-tiles'
 import { StatusShareButton } from '@/components/publishing/status-share-button'
 import type { PublishMediaOption } from '@/lib/data/publish-options'
@@ -205,6 +206,9 @@ export default async function HomePage() {
 
       {/* Competitor features stage 2: rate card, visiting card, greetings, review message (no credits). */}
       <ReadyHomeCard t={t} />
+
+      {/* Competitor features stage 3: offers to the shop's customers, one by one on WhatsApp (no credits). */}
+      <CustomersHomeCard t={t} />
 
       {/* This week: real numbers only. */}
       <section aria-labelledby="week-title" className="rounded-3xl border border-border bg-card p-4 shadow-card">
