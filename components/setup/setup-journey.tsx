@@ -101,12 +101,15 @@ export function SetupFinish({
   state,
   accountNames,
   freeMonth,
+  trialPlanName = null,
   t,
 }: {
   state: SetupState
   accountNames: { channel: string; name: string }[]
   /** "Pro सुरू करा" also starts the free Starter month (Automatic path, Free plan, not given before; Stage E). */
   freeMonth: boolean
+  /** The plan being tried free right now: starting the free month ends that trial (owner's decision 2026-12-12). */
+  trialPlanName?: string | null
   t: Translate
 }) {
   const { summary, website, business, setup } = state
@@ -160,6 +163,7 @@ export function SetupFinish({
                 {t('setup.finish.freeMonth')}
               </p>
             )}
+            {freeMonth && trialPlanName && <p className="text-center text-sm text-muted-foreground">{t('setup.finish.trialEnds', { plan: trialPlanName })}</p>}
             <FinishSetupButton />
           </>
         )}

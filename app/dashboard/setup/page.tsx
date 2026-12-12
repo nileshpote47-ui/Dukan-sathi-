@@ -62,7 +62,7 @@ export default async function SetupPage({ searchParams }: PageProps<'/dashboard/
       {watcher}
 
       {summary.complete ? (
-        <SetupFinish state={state} accountNames={accountNames} freeMonth={summary.path === 'AUTOMATIC' && offer.freeMonthAvailable} t={t} />
+        <SetupFinish state={state} accountNames={accountNames} freeMonth={summary.path === 'AUTOMATIC' && offer.freeMonthAvailable} trialPlanName={offer.trialPlanName} t={t} />
       ) : (
         <>
           <SetupCount summary={summary} t={t} />

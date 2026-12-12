@@ -1805,6 +1805,7 @@ export const mr: Partial<Messages> = {
   'setup.finish.inPro': "तुम्ही Pro मध्ये आहात. वर Lite | Pro बदलता येतं.",
   'setup.finish.notYet': "अजून काही पायऱ्या बाकी आहेत.",
   'setup.finish.freeMonth': "Pro सुरू करा आणि 1 महिना Starter मोफत मिळवा.",
+  'setup.finish.trialEnds': "तुमची {plan} ची मोफत ट्रायल इथे संपेल आणि मोफत Starter महिना सुरू होईल.",
   'setup.finish.freeMonthStarted': "मोफत Starter महिना सुरू झाला — {date} पर्यंत.",
   'reminder.website.days': "वेबसाइट: {days} दिवस बाकी",
   'reminder.website.tomorrow': "वेबसाइट: उद्या शेवटचा दिवस",

@@ -1968,6 +1968,7 @@ export const en = {
   'setup.finish.inPro': "You are in Pro. You can switch Lite | Pro at the top.",
   'setup.finish.notYet': "A few steps are still left.",
   'setup.finish.freeMonth': "Start Pro and get 1 Starter month free.",
+  'setup.finish.trialEnds': "Your free {plan} trial ends here, and the free Starter month starts.",
   'setup.finish.freeMonthStarted': "Free Starter month started — until {date}.",
   'reminder.website.days': "Website: {days} days left",
   'reminder.website.tomorrow': "Website: last day tomorrow",
