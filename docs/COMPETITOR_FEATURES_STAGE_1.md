@@ -47,7 +47,7 @@ Stage 1 was built on its own branch while Lite went live. It was merged into the
 on and off. Owner's decisions (2026-12-12):
 - **Free trial and the free Starter month.** A trial is not a paid plan. When a shop in its 7-day trial finishes
   the Automatic setup ("Pro सुरू करा"), the free Starter month starts at once and the trial ends at that moment
-  (`billing_grant_free_month()`, migration `20261212070000_free_month_ends_trial.sql`; returns `ended_trial`). The
+  (`billing_grant_free_month()`, migration `20261212062933_free_month_ends_trial.sql`; returns `ended_trial`). The
   trial's extra credits end with it as usual (`billing_settle_trial()`): the shop keeps what Starter leaves this
   month. Before the owner taps, the finish card says so: "तुमची {plan} ची मोफत ट्रायल इथे संपेल आणि मोफत Starter
   महिना सुरू होईल." The Automatic pay screen no longer says "you are on a paid plan" to a shop in its trial.
@@ -92,5 +92,5 @@ on and off. Owner's decisions (2026-12-12):
 - `20261212031302_free_trial.sql` applied to the database on 2026-12-12 (owner's yes); advisors show only the
   known kinds.
 - To go live: approve the 45 new words ([COMPETITOR_FEATURES_STAGE_1_MARATHI.md](COMPETITOR_FEATURES_STAGE_1_MARATHI.md)),
-  then the yes to apply `20261212070000_free_month_ends_trial.sql` and deploy to main.
+  then the yes to apply `20261212062933_free_month_ends_trial.sql` and deploy to main.
 - After the deploy: share a poster to WhatsApp Status from a real phone (the share menu only opens on a phone).

@@ -1,6 +1,6 @@
 # Competitor features stage 1 — Marathi words for the owner to approve
 
-**Status: waiting for the owner's approval.**
+**Status: approved by the owner on 2026-12-12** ("हो, शब्द मंजूर", before stage 1 went live).
 
 Every Marathi string that stage 1 added (built 2026-12-12, merged with Lite the same day). Hindi follows the same words. Words in `{curly brackets}` are filled in by the app (a number, a plan name, a date). Changed strings: none.
 

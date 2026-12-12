@@ -21,7 +21,7 @@ Never mark a future phase complete. Never repeat a completed phase.
 ---
 
 ## COMPETITOR FEATURES — STAGE 1 (requested 2026-12-12)
-**Status: BUILT, MERGED WITH LITE AND CHECKED, waiting for the owner's yes to go live.** WhatsApp Status share (also on the Lite home's today's post), 7-day free trial (Starter/Growth; data in `billing_plans.trial_days`; offered only in Pro), Google profile score (under the Maps link box on the Google step). Merged into the Lite branch on 2026-12-12 with the owner's decisions: a shop in its trial that finishes the Automatic setup gets the free Starter month at once and the trial ends (migration `20261212070000_free_month_ends_trial.sql`, not yet applied — goes with the deploy). Details: [docs/COMPETITOR_FEATURES_STAGE_1.md](docs/COMPETITOR_FEATURES_STAGE_1.md). Migration `20261212031302_free_trial.sql` (applied 2026-12-12 with the owner's yes). Stages 2 and 3 not started (no list yet).
+**Status: BUILT, MERGED WITH LITE AND CHECKED, waiting for the owner's yes to go live.** WhatsApp Status share (also on the Lite home's today's post), 7-day free trial (Starter/Growth; data in `billing_plans.trial_days`; offered only in Pro), Google profile score (under the Maps link box on the Google step). Merged into the Lite branch on 2026-12-12 with the owner's decisions: a shop in its trial that finishes the Automatic setup gets the free Starter month at once and the trial ends (migration `20261212062933_free_month_ends_trial.sql`, not yet applied — goes with the deploy). Details: [docs/COMPETITOR_FEATURES_STAGE_1.md](docs/COMPETITOR_FEATURES_STAGE_1.md). Migration `20261212031302_free_trial.sql` (applied 2026-12-12 with the owner's yes). Stages 2 and 3 not started (no list yet).
 
 ---
 
