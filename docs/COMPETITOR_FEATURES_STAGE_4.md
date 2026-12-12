@@ -110,3 +110,10 @@ key. Nothing is sent by the app.
   small targets; the same single axe note as before (sticky bar over a 44 px link in one scroll position). Every
   screenshot was looked at.
 - **Clean-up:** no e2e shops, contacts, websites, referrals or birthdays left (checked with SQL). No real shop touched.
+
+## Deployed (2026-12-12)
+- Release `7ec8f6c` is live on dukaansathi.co.in (Vercel production deployment READY).
+- On production with Lite on (`E2E_LITE=1`, no paid-provider suites): stages 3 + 4 → 12/12 (the three birthday tests
+  included); stages 1 + 2 → 9 passed, 1 expected skip.
+- No runtime errors after the deploy. No e2e shops, contacts, setup rows, offerings, referrals or birthdays left
+  (checked with SQL). No real shop touched.
