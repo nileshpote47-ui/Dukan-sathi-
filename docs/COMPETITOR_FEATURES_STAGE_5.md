@@ -8,7 +8,7 @@ Owner's request (2026-12-13): "lets do remaining work". Their answers (each the 
 - After this stage, in order: उधारी वही, Email reminders, nearby-shop comparison (each starts with the owner's
   decisions).
 
-No migration, no AI, no credits, no new vendor and no new public key. Marathi words (waiting for approval):
+No migration, no AI, no credits, no new vendor and no new public key. Marathi words, **approved by the owner on 2026-12-13** ("ho, shabd manjur, main var deploy kar"):
 [COMPETITOR_FEATURES_STAGE_5_MARATHI.md](COMPETITOR_FEATURES_STAGE_5_MARATHI.md) (25 new, none changed).
 
 ## 1. "सणाची ऑफर" (festival offer prep)

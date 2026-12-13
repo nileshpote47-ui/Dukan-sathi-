@@ -1,6 +1,6 @@
 # Competitor features stage 5 — Marathi words for the owner to approve
 
-**Status: waiting for the owner's approval.**
+**Status: approved by the owner on 2026-12-13** ("ho, shabd manjur").
 
 These are every Marathi string that stage 5 adds: "सणाची ऑफर" (festival offer) and the refund line for the one-time
 payments. Hindi follows the same words (`lib/i18n/messages/hi.ts`). Words in `{curly brackets}` are filled in by the
