@@ -7,6 +7,7 @@ import { LiteHome } from '@/components/lite/lite-home'
 import { PublishSheet } from '@/components/publishing/publish-sheet'
 import { BirthdaysHomeCard } from '@/components/customers/birthdays-home-card'
 import { FestivalOfferHomeCard } from '@/components/customers/festival-offer-home-card'
+import { DailyPostLink } from '@/components/home/daily-post-link'
 import { CustomersHomeCard } from '@/components/customers/customers-home-card'
 import { ReadyHomeCard } from '@/components/ready/ready-tiles'
 import { StatusShareButton } from '@/components/publishing/status-share-button'
@@ -168,6 +169,7 @@ export default async function HomePage() {
             />
           </div>
         ) : null}
+        <DailyPostLink t={t} hour={profile?.daily_post_hour} />
       </section>
 
       {/* Free trial (competitor feature list, stage 1): how long is left, and that nothing will be charged. */}

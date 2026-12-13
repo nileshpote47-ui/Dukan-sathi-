@@ -50,6 +50,8 @@ export async function updateProfile(values: {
   reminder_emails?: boolean
   /** Lite | Pro switch choice (a preference; the server decides whether the switch is offered). */
   preferred_mode?: AppMode
+  /** India-time hour of the daily post reminder, or null for off (competitor features stage 9). */
+  daily_post_hour?: number | null
 }): Promise<ServiceResult> {
   const user = await requireUser()
   const supabase = await createClient()

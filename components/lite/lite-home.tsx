@@ -7,6 +7,7 @@ import { SharePostActions } from '@/components/lite/share-post-actions'
 import { StatusShareButton } from '@/components/publishing/status-share-button'
 import { BirthdaysHomeCard } from '@/components/customers/birthdays-home-card'
 import { FestivalOfferHomeCard } from '@/components/customers/festival-offer-home-card'
+import { DailyPostLink } from '@/components/home/daily-post-link'
 import { CustomersHomeCard } from '@/components/customers/customers-home-card'
 import { ReadyHomeCard } from '@/components/ready/ready-tiles'
 import { SetupCount, SetupNext } from '@/components/setup/setup-journey'
@@ -190,6 +191,7 @@ export async function LiteHome({ business, profile }: { business: Tables<'busine
             <IdeaActions brief={idea.brief} type={idea.type} language={contentLanguage} aiReady={isAIConfigured()} outOfUses={aiUsage ? aiUsage.remaining <= 0 : false} lite />
           </div>
         ) : null}
+        <DailyPostLink t={t} hour={profile?.daily_post_hour} />
       </section>
 
       {/* Competitor features stage 5: festival offer, from 7 days before a festival (no credits). */}

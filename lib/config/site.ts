@@ -78,6 +78,8 @@ export const PUBLIC_ROUTES = [
   // one-click unsubscribe and the "stop reminder emails" page (both need the server-signed link from the email),
   // and the service worker that shows the notifications.
   '/api/reminders/run',
+  // The hourly daily post reminder (competitor features stage 9; pg_cron, server secret).
+  '/api/reminders/daily-post',
   '/api/reminders/unsubscribe',
   '/reminders/stop',
   '/sw.js',
