@@ -155,8 +155,8 @@ Until configured, each channel shows "Not set up yet" and cannot be selected.
 | **Manual** | Custom SMTP (Resend) and "Confirm email" on, email links that work on any device, DMARC (Supabase setup → 5) | ✅ checked on production 2026-12-09 (sign-up and password reset, end to end). Reset mails may land in Gmail Spam: mark them "Not spam" |
 | **Manual** | Razorpay **live** keys, plans and webhook | ✅ 2026-12-04 (first real ₹199 payment verified) |
 | **Manual** | Meta Business Verification + App Review → Live mode | ⏳ owner |
-| **Manual** | AI pictures: set `MEDIA_PROVIDER=gemini` (Production + Preview) and redeploy; until then plans show AI pictures as "Coming soon" | ⏳ owner |
+| **Manual** | AI pictures: set `MEDIA_PROVIDER=gemini` (Production + Preview) and redeploy; until then plans show AI pictures as "Coming soon" | ✅ on in production (checked 2026-12-13: the pricing page lists "3 AI pictures a month" and up, without "Coming soon") |
 | Billing | Paid prices final (Starter ₹199, Growth ₹499, Premium ₹999; migration `20261202051815_launch_readiness`) | ✅ (owner, 2026-12-02) |
 | Optional | Custom domain `dukaansathi.co.in` (every URL above uses it; the old `*.vercel.app` address redirects pages to it) | ✅ live since 2026-12-01 |
-| Optional | AI pictures (`MEDIA_PROVIDER=gemini`), WhatsApp, Google | ⏳ owner |
-| Optional | External uptime monitor on `/api/health` | ⏳ owner |
+| Optional | WhatsApp, Google Business Profile API | ⏳ owner (AI pictures: on, see above) |
+| Optional | External uptime monitor on `/api/health` | ⏳ owner — steps in [UPTIMEROBOT.md](UPTIMEROBOT.md) (free UptimeRobot, chosen 2026-12-13) |
