@@ -98,6 +98,13 @@ stationery. "other" uses the shop's own Google type when it is not a general one
 - e2e `tests/e2e/competitor-stage-8.spec.ts` (needs the migration and a local server with `PLACES_PROVIDER=mock`;
   `E2E_PLACES_OFF=1` checks the "लवकरच" page against a server without a key).
 
+## Deployed (2026-12-13, release `442e131`)
+- Migrations applied to production; pgTAP 28/28 in a rolled-back transaction; advisors checked.
+- Local checks: lint, typecheck, unit 672/672, build; e2e stage 8 Lite 3 + Pro 3 + "लवकरच" 1 passed; regression
+  stages 1–5, 7, experience, foundation, analytics 44 passed + 4 expected skips; phone check 360 px mr/hi/en (Lite and
+  Pro), including the list and "this month's comparison seen".
+- Production (Lite on, no key yet): "लवकरच" e2e passed, no runtime errors, no test data left.
+
 ## Owner's steps (Google Places key)
 1. Google Cloud console → the "Dukaan Sathi" project → APIs & Services → Library → **Places API (New)** → Enable
    (billing must be on for the project; Google's free monthly calls apply first).
