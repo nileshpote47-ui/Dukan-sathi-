@@ -88,6 +88,14 @@ day before the test shop's trial ends and only that shop is reminded (nothing is
 the run is checked only for refusing callers without the secret; the stop page, the Settings tick and saving a phone
 work everywhere.
 
+## Daily post reminder (competitor features stage 9)
+
+`competitor-stage-9.spec.ts` needs the daily post reminder migration and `PUBLISHING_SERVER_SECRET` in the runner.
+The Home line and the Settings choice work everywhere; the sending check runs only against a local server started
+with `PUSH_PROVIDER=mock REMINDERS_TEST_CLOCK=1` and the same secret, with `E2E_REMINDERS_TEST_CLOCK=1` in the
+runner: it saves a test phone and 8 am for the test shop, then runs the hour at fixed India times (only that shop;
+nothing is really sent).
+
 ## Reel video
 
 `reel-video.spec.ts` renders real MP4 files in the test browser (WebCodecs H.264; Chromium on Linux has no AAC

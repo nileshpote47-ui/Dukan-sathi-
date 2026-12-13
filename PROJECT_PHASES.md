@@ -20,6 +20,12 @@ Never mark a future phase complete. Never repeat a completed phase.
 
 ---
 
+## COMPETITOR FEATURES — STAGE 9: DAILY POST REMINDER (requested 2026-12-13)
+
+**Status: BUILT AND CHECKED — deploy in progress.** Owner's choice "रोजची post आठवण (शिफारस)" (with "Google review ला उत्तर" and "Reel आणि carousel screens सोपे" next, in that order); decisions made on the owner's standing "dont ask me do on your own" and written in the stage doc. Off until the owner picks an India-time hour in Settings (8 am, 10 am, 1 pm, 6 pm, 8 pm); a line on Home (Lite and Pro) under today's post offers it until then. Phone notifications only (stage 7 Web Push), once per shop per India-time day, not on a day the shop already published; the notification names the owner's ready post (same rule as Home) or today's idea; a tap opens Home; no AI, no credits. Migration `20261213223421_daily_post_reminder.sql` (column, delivery kind, `daily_post_due()`, hourly `daily-post-reminder` job; **applied to production 2026-12-13**; pgTAP on production, rolled back: 25/25, nothing left). Checks (2026-12-13): lint, typecheck, unit 682/682 (new 10), build pass; e2e on a local server with the test providers: stage 9 3/3 and stage 7 4/4; phone check 360 px mr/hi/en (Home line, Settings card): no sideways scrolling, buttons 44 px. Words: [docs/COMPETITOR_FEATURES_STAGE_9_MARATHI.md](docs/COMPETITOR_FEATURES_STAGE_9_MARATHI.md) (18 new, 1 changed). Details: [docs/COMPETITOR_FEATURES_STAGE_9.md](docs/COMPETITOR_FEATURES_STAGE_9.md).
+
+---
+
 ## FULL CHECK OF THE WHOLE APP (2026-12-13)
 
 **Status: DONE — every built feature checked again after stage 8; one database fix and two small fixes made.** Owner's request "keep working and finish all works … after finishing work verify it". All planned stages are built and live (competitor stages 1–5, 7, 8; stage 6 उधारी वही dropped by the owner). What is left needs the owner's own accounts (list below).
