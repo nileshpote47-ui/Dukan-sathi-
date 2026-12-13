@@ -96,6 +96,12 @@ with `PUSH_PROVIDER=mock REMINDERS_TEST_CLOCK=1` and the same secret, with `E2E_
 runner: it saves a test phone and 8 am for the test shop, then runs the hour at fixed India times (only that shop;
 nothing is really sent).
 
+## Google review reply (competitor features stage 10)
+
+`competitor-stage-10.spec.ts` runs only against a local server started with `AI_PROVIDER=mock` (it is skipped for
+any other `E2E_BASE_URL`: AI writing on production is a paid service). It passes in Pro and with `LITE_MODE=on`. A
+review containing `[mock:fail]` simulates an AI outage; the test checks that the AI post is given back.
+
 ## Reel video
 
 `reel-video.spec.ts` renders real MP4 files in the test browser (WebCodecs H.264; Chromium on Linux has no AAC

@@ -91,9 +91,15 @@ export function ReviewReplyForm({
         />
         <div role="group" aria-label={t('reviewReply.starsLabel')} className="flex flex-col gap-2">
           <span className="text-sm font-semibold">{t('reviewReply.starsLabel')}</span>
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-5 gap-1.5">
             {REVIEW_STARS.map((n) => (
-              <Chip key={n} selected={stars === n} onClick={() => setStars(stars === n ? null : n)} aria-label={t('reviewReply.stars', { count: n })}>
+              <Chip
+                key={n}
+                selected={stars === n}
+                onClick={() => setStars(stars === n ? null : n)}
+                aria-label={t('reviewReply.stars', { count: n })}
+                className="justify-center gap-1 px-0"
+              >
                 {n}
                 <Star aria-hidden className="size-4 fill-current" />
               </Chip>
