@@ -69,6 +69,17 @@ No migration, no AI, no credits, no new vendor and no new public key. Marathi wo
   at: picture, message preview and Home card read well in Marathi and English.
 - Test data removed (checked with SQL: 0 test shops, customers, offerings, setup rows, websites). No real shop touched.
 
+## Deployed (2026-12-13)
+- Owner's yes: "ho, shabd manjur, main var deploy kar". `main` fast-forwarded `dfe889d` → `35984f8`; Vercel production
+  deployment `dpl_7fDpGuMoPf2eFMrsdBwH7GKDK1CB` READY; `/api/health` reports release `35984f8`.
+- On https://dukaansathi.co.in with Lite on: stages 3–5 e2e 13 passed + 2 skipped (the stage 5 fixed-date journey
+  needs `FESTIVAL_TEST_TODAY`, which Vercel ignores; its "today" check passed: no festival in the next 7 days on
+  2026-12-13, no Home card); stages 1 + 2 9 passed + 1 skipped (the trial is Pro only). The refund policy shows the
+  one-time payments part and "Last updated: 13 Dec 2026".
+- No runtime errors in the hour after the deploy. Test data removed (checked with SQL: 0 test shops, customers,
+  offerings, setup rows, websites, referral codes). No real shop touched.
+- The festival card first appears on production on 18 December 2026 (Christmas).
+
 ## Not done here (owner's steps or later stages)
 - The owner: approve the words; UptimeRobot account; Meta App Review submission; the real ₹1,049 test; Search
   Console sitemap; WhatsApp/Google approvals; SMS provider + DLT; registrar choice.
