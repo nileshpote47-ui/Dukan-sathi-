@@ -36,6 +36,11 @@ export const RATE_LIMITS = {
   // Competitor features stage 7: turning phone notifications on (a few phones, a few tries) and "send a test".
   push_save: { limit: 20, windowSeconds: 10 * 60 },
   push_test: { limit: 5, windowSeconds: 10 * 60 },
+  // Competitor features stage 8: finding the shop on Google and the monthly comparison (each a paid Google search;
+  // the database also allows only 10 finds a day and one comparison a month), and choosing the shop.
+  nearby_find: { limit: 5, windowSeconds: 10 * 60 },
+  nearby_compare: { limit: 5, windowSeconds: 10 * 60 },
+  nearby_choose: { limit: 20, windowSeconds: 10 * 60 },
   // Website address check while the owner types (Phase 10, Stage D); saving checks again.
   site_slug_check: { limit: 30, windowSeconds: 60 },
 } as const satisfies Record<string, { limit: number; windowSeconds: number }>

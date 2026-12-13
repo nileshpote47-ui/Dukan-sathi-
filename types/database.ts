@@ -834,6 +834,7 @@ export type Database = {
           village: string | null
           website_url: string | null
           upi_id: string | null
+          google_place_id: string | null
           whatsapp_number: string | null
           content_language: string | null
           tone: string | null
@@ -872,6 +873,7 @@ export type Database = {
           village?: string | null
           website_url?: string | null
           upi_id?: string | null
+          google_place_id?: string | null
           whatsapp_number?: string | null
           content_language?: string | null
           tone?: string | null
@@ -910,6 +912,7 @@ export type Database = {
           village?: string | null
           website_url?: string | null
           upi_id?: string | null
+          google_place_id?: string | null
           whatsapp_number?: string | null
           content_language?: string | null
           tone?: string | null
@@ -1840,6 +1843,38 @@ export type Database = {
           },
         ]
       }
+      nearby_checks: {
+        Row: {
+          business_id: string
+          checked_at: string
+          id: string
+          kind: string
+          owner_id: string
+        }
+        Insert: {
+          business_id: string
+          checked_at?: string
+          id?: string
+          kind: string
+          owner_id: string
+        }
+        Update: {
+          business_id?: string
+          checked_at?: string
+          id?: string
+          kind?: string
+          owner_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nearby_checks_business_owner_fkey"
+            columns: ["business_id", "owner_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id", "owner_id"]
+          },
+        ]
+      }
       rate_limit_counters: {
         Row: { action: string; hits: number; user_id: string; window_start: string }
         Insert: { action: string; hits?: number; user_id: string; window_start: string }
@@ -2100,6 +2135,8 @@ export type Database = {
         Args: { p_id: string }
         Returns: undefined
       }
+      nearby_begin: { Args: { p_kind: string; p_secret: string }; Returns: Json }
+      nearby_release: { Args: { p_id: string; p_secret: string }; Returns: undefined }
       referral_claim: { Args: { p_code: string }; Returns: string }
       referral_my_code: { Args: never; Returns: string }
       referral_reward: {

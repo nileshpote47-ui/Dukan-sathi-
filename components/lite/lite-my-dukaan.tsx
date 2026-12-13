@@ -1,10 +1,11 @@
 import 'server-only'
-import { ArrowRight, ChevronRight, Gift, Settings, Sparkles, Users } from 'lucide-react'
+import { ArrowRight, ChevronRight, Gift, MapPin, Settings, Sparkles, Users } from 'lucide-react'
 import Link from 'next/link'
 import { LogoutButton } from '@/components/layout/dashboard-nav'
 import { ProfileSummary } from '@/components/profile/profile-summary'
 import { buttonVariants } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
+import { NEARBY_PATH } from '@/lib/config/nearby'
 import { getAssetUrls } from '@/lib/data/media'
 import { listOfferingsWithPhotos } from '@/lib/data/offerings'
 import { getTranslator } from '@/lib/i18n'
@@ -72,6 +73,15 @@ export async function LiteMyDukaan({ business, profile }: { business: Tables<'bu
         >
           <Users aria-hidden className="size-5 text-primary" />
           <span className="flex-1">{t('nav.customers')}</span>
+          <ChevronRight aria-hidden className="size-5 text-muted-foreground" />
+        </Link>
+        {/* Competitor features stage 8: the shop's Google stars and reviews next to nearby shops, once a month. */}
+        <Link
+          href={NEARBY_PATH}
+          className="flex min-h-12 items-center gap-3 rounded-xl px-3 font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          <MapPin aria-hidden className="size-5 text-primary" />
+          <span className="flex-1">{t('nav.nearby')}</span>
           <ChevronRight aria-hidden className="size-5 text-muted-foreground" />
         </Link>
         <Link

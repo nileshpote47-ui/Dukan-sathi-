@@ -56,6 +56,8 @@ All are documented in `.env.example` (placeholders only). Real values live in `.
 | `RESEND_API_KEY` | server secret | **not set yet** (owner's step, stage 7) | Renewal reminder emails through Resend ("Sending access", domain `dukaansathi.co.in`). Unset = no reminder emails; in-app reminders and phone notifications still work |
 | `EMAIL_FROM` | server | unset | Default `Dukaan Sathi <no-reply@dukaansathi.co.in>`; replies go to `SUPPORT_EMAIL` |
 | `EMAIL_PROVIDER`, `PUSH_PROVIDER`, `REMINDERS_TEST_CLOCK` | server | unset | Tests only (`mock`, `1`); refused in production. Phone notifications need no key: the push keys come from `PUBLISHING_SERVER_SECRET` |
+| `GOOGLE_PLACES_API_KEY` | server secret | **not set yet** (owner's step, stage 8) | Google Places API (New) key, restricted to Places API (New), for comparing a shop with nearby shops. Unset = the page says "Coming soon" |
+| `PLACES_PROVIDER` | server | unset | Tests only (`mock`); refused in production. Unset = Google when `GOOGLE_PLACES_API_KEY` is set |
 | `SUPPORT_EMAIL` | server (not secret) | set | Support and data-deletion email on `/privacy`, `/terms`, `/contact` and the footer (pages are static: redeploy after changing) |
 | `BUSINESS_LEGAL_NAME`, `SUPPORT_PHONE`, `BUSINESS_ADDRESS` | server (not secret) | set (Production + Preview, 2026-12-03) | Operator name, phone and address on `/contact` (name also in the footer and `/about`; hidden when it is just "Dukaan Sathi"). Razorpay's website check looks for them; empty ones are hidden. Redeploy after changing |
 
@@ -143,6 +145,7 @@ Until configured, each channel shows "Not set up yet" and cannot be selected.
   - Payments: unset `BILLING_PROVIDER` → upgrade buttons disabled; existing plans keep working.
   - Publishing: unset `PUBLISHING_SERVER_SECRET` in Vercel → no new posts and the scheduler stops sending (queued posts wait); or `select cron.unschedule('publishing-runner')` in SQL to pause the scheduler only.
   - Reminders: unset `RESEND_API_KEY` in Vercel to stop emails only, or `select cron.unschedule('reminders-daily')` to stop reminder emails and notifications (the app's own reminders stay).
+  - Nearby comparison: unset `GOOGLE_PLACES_API_KEY` in Vercel → the page says "Coming soon" and Google is not asked.
   - A single social channel: remove its provider credentials (e.g. `META_APP_SECRET`) → that channel shows "Not set up yet".
   Redeploy after changing variables.
 
