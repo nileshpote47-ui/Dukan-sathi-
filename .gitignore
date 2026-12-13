@@ -52,3 +52,6 @@ supabase/.branches/
 # Temporary local test files (live checks) — never commit
 *.tmp.spec.ts
 *.tmp.config.ts
+
+# Python (scripts/music)
+__pycache__/
