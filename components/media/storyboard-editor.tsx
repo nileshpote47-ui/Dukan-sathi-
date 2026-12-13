@@ -2,7 +2,8 @@
 
 import { ArrowDown, ArrowUp, ChevronDown, Clapperboard, Image as ImageIcon, Minus, Plus, RefreshCw, Save, Timer, Trash2 } from 'lucide-react'
 import Link from 'next/link'
-import { useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { useRef, useState, type ReactNode } from 'react'
 import { generateStoryboard, saveStoryboard } from '@/app/dashboard/content/[id]/storyboard/actions'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardTitle } from '@/components/ui/card'
@@ -36,6 +37,8 @@ interface StoryboardEditorProps {
   shopPhotoIds?: string[]
   /** The reel's ready AI video parts (Premium): each plays behind its scenes without a picture in the preview. */
   partClips?: (PartClip & { url: string })[]
+  /** "व्हिडिओ बनवा" (the reel video panel): the main action once the scenes on screen are saved. */
+  videoPanel?: ReactNode
 }
 
 const newScene = (): StoryboardScene => ({
@@ -67,13 +70,18 @@ export function StoryboardEditor({
   stock,
   shopPhotoIds = [],
   partClips = [],
+  videoPanel,
 }: StoryboardEditorProps) {
   const { t } = useI18n()
   const toast = useToast()
+  const router = useRouter()
   const busyRef = useRef(false)
   const [storyboard, setStoryboard] = useState<Storyboard | null>(initial)
   const [pictures, setPictures] = useState(initialPictures)
   const [dirty, setDirty] = useState(false)
+  // Saved at least once (on the server, or here): until then, and whenever there are changes, "सीन जतन करा" is the
+  // one main button; after that it is "व्हिडिओ बनवा".
+  const [saved, setSaved] = useState(Boolean(initial))
   const [busy, setBusy] = useState<'generate' | 'save' | null>(null)
   const [error, setError] = useState<MessageKey | null>(null)
   const [confirmRebuild, setConfirmRebuild] = useState(false)
@@ -126,8 +134,11 @@ export function StoryboardEditor({
         return
       }
       setDirty(false)
+      setSaved(true)
       setOpen(new Set())
       toast.success(t('reel.saved'))
+      // The video, voice and AI video parts below are made from the saved scenes: show them the new ones.
+      router.refresh()
     })
 
   function updateScenes(update: (scenes: StoryboardScene[]) => StoryboardScene[]) {
@@ -176,6 +187,8 @@ export function StoryboardEditor({
       return next
     })
 
+  const limits = t('reel.limits', { min: REEL_DURATION.min, max: REEL_DURATION.max, minScenes: REEL_SCENES.min, maxScenes: REEL_SCENES.max })
+
   if (!storyboard) {
     return (
       <Card className="flex flex-col items-start gap-3">
@@ -214,43 +227,28 @@ export function StoryboardEditor({
               partClips={partClips}
             />
           </Card>
-          <Card className="p-3 text-sm">
-            <p className={cn('font-medium', !totalOk && 'text-destructive')}>{t('reel.summary', { scenes: scenes.length, seconds: total })}</p>
-            <p className="mt-1 text-muted-foreground">
-              {t('reel.limits', {
-                min: REEL_DURATION.min,
-                max: REEL_DURATION.max,
-                minScenes: REEL_SCENES.min,
-                maxScenes: REEL_SCENES.max,
-              })}
-            </p>
-            {scenes.some((s) => !s.asset_id) &&
-              (partClips.length ? (
-                <p className="mt-2 text-xs text-muted-foreground">{t('reel.aiVideoUsed')}</p>
-              ) : shopPhotoIds.length ? (
-                <p className="mt-2 text-xs text-muted-foreground">{t('reel.shopPhotosUsed', { n: shopPhotoIds.length })}</p>
-              ) : (
-                <p className="mt-2 text-xs text-muted-foreground">
-                  {t('reel.shopPhotosNone')}{' '}
-                  <Link href="/dashboard/media" className="font-medium text-primary underline underline-offset-4">
-                    {t('reel.shopPhotosAdd')}
-                  </Link>
-                </p>
-              ))}
-            <p className="mt-2 rounded-lg bg-muted px-2 py-1 text-xs text-muted-foreground">{t('reel.videoBelow')}</p>
-          </Card>
-          {editable && (
-            <>
+          {editable && (dirty || !saved) ? (
+            <div className="flex flex-col gap-2">
               <ActionError messageKey={error} />
-              <Button type="button" size="lg" fullWidth onClick={onSave} loading={busy === 'save'} disabled={!totalOk || busy !== null}>
-                <Save aria-hidden className="size-4" />
+              <Button
+                type="button"
+                variant="accent"
+                size="xl"
+                fullWidth
+                className="rounded-2xl"
+                onClick={onSave}
+                loading={busy === 'save'}
+                disabled={!totalOk || busy !== null}
+              >
+                <Save aria-hidden className="size-5" />
                 {busy === 'save' ? t('common.saving') : t('reel.save')}
               </Button>
-              {dirty && <p className="text-center text-xs text-muted-foreground">{t('ai.unsavedNote')}</p>}
-              <Button type="button" variant="ghost" size="sm" onClick={() => (dirty || initial ? setConfirmRebuild(true) : onGenerate())} disabled={!hasCopy || busy !== null}>
-                <RefreshCw aria-hidden className="size-4" />
-                {t('reel.rebuild')}
-              </Button>
+              <p className={cn('text-center text-xs', totalOk ? 'text-muted-foreground' : 'font-medium text-destructive')}>{totalOk ? t('reel.saveToMake') : limits}</p>
+            </div>
+          ) : (
+            <>
+              <ActionError messageKey={error} />
+              {videoPanel}
             </>
           )}
         </div>
@@ -258,18 +256,13 @@ export function StoryboardEditor({
 
       <div className="flex min-w-0 flex-col gap-3 lg:order-1">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-semibold">{t('reel.scenes')}</h2>
-          <div className="flex flex-wrap gap-1">
-            {editable && (
-              <Button type="button" variant="ghost" size="sm" onClick={fitAllToText}>
-                <Timer aria-hidden className="size-4" />
-                {t('reel.fitTimes')}
-              </Button>
-            )}
-            <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(open.size ? new Set() : new Set(scenes.map((s) => s.id)))}>
-              {open.size ? t('reel.closeAll') : t('reel.openAll')}
-            </Button>
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold">{t('reel.scenes')}</h2>
+            <p className={cn('text-sm', totalOk ? 'text-muted-foreground' : 'font-medium text-destructive')}>{t('reel.summary', { scenes: scenes.length, seconds: total })}</p>
           </div>
+          <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(open.size ? new Set() : new Set(scenes.map((s) => s.id)))}>
+            {open.size ? t('reel.closeAll') : t('reel.openAll')}
+          </Button>
         </div>
         <ol className="flex min-w-0 flex-col gap-3" aria-label={t('reel.scenes')}>
           {scenes.map((scene, index) => {
@@ -464,6 +457,38 @@ export function StoryboardEditor({
             </li>
           )}
         </ol>
+        {scenes.some((s) => !s.asset_id) &&
+          (partClips.length ? (
+            <p className="text-xs text-muted-foreground">{t('reel.aiVideoUsed')}</p>
+          ) : shopPhotoIds.length ? (
+            <p className="text-xs text-muted-foreground">{t('reel.shopPhotosUsed', { n: shopPhotoIds.length })}</p>
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              {t('reel.shopPhotosNone')}{' '}
+              <Link href="/dashboard/media" className="font-medium text-primary underline underline-offset-4">
+                {t('reel.shopPhotosAdd')}
+              </Link>
+            </p>
+          ))}
+        {editable && (
+          <details className="group/more rounded-2xl border border-border bg-card">
+            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 rounded-2xl px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+              {t('common.moreOptions')}
+              <ChevronDown aria-hidden className="size-4 transition group-open/more:rotate-180" />
+            </summary>
+            <div className="flex flex-col gap-2 border-t border-border p-3">
+              <p className="text-xs text-muted-foreground">{limits}</p>
+              <Button type="button" variant="secondary" fullWidth onClick={fitAllToText} disabled={busy !== null}>
+                <Timer aria-hidden className="size-4" />
+                {t('reel.fitTimes')}
+              </Button>
+              <Button type="button" variant="secondary" fullWidth onClick={() => (dirty || initial ? setConfirmRebuild(true) : onGenerate())} disabled={!hasCopy || busy !== null}>
+                <RefreshCw aria-hidden className="size-4" />
+                {t('reel.rebuild')}
+              </Button>
+            </div>
+          </details>
+        )}
       </div>
 
       <Dialog open={confirmRebuild} onClose={() => setConfirmRebuild(false)} title={t('reel.rebuildTitle')} description={t('reel.rebuildWarning')} closeLabel={t('common.close')}>

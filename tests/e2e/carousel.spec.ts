@@ -79,7 +79,9 @@ const dots = (page: Page) => page.getByRole('group', { name: 'Slides', exact: tr
 const slideButton = (page: Page, n: number) => page.getByRole('button', { name: `Go to slide ${n}`, exact: true })
 /** Swipe the preview picture sideways with a finger-like drag (owner's request: no arrow buttons). */
 async function swipe(page: Page, direction: 'left' | 'right') {
-  const box = (await page.locator('[aria-roledescription="carousel"]').boundingBox())!
+  const preview = page.locator('[aria-roledescription="carousel"]')
+  await preview.scrollIntoViewIfNeeded()
+  const box = (await preview.boundingBox())!
   const y = box.y + box.height / 2
   const [from, to] = direction === 'left' ? [box.x + box.width * 0.8, box.x + box.width * 0.2] : [box.x + box.width * 0.2, box.x + box.width * 0.8]
   await page.mouse.move(from, y)
@@ -100,7 +102,12 @@ test('carousel: AI points become slides; edit, reorder, photos as slides; save o
   // Cover + one slide per AI point + closing slide; the owner's price is on the cover.
   await expect(dots(page)).toHaveCount(5)
   await expect(page.getByLabel('Slide text')).toHaveValue('Diwali rice sale')
+  // The cover's badge is shown (its fold opens when it has text); design, size and shop details are folded.
   await expect(page.getByLabel(/^Offer or price badge/)).toHaveValue('₹40/kg')
+  const design = page.getByTestId('carousel-design')
+  await expect(design).toContainText('Design, size and shop details')
+  await expect(page.getByLabel('Business name')).toBeHidden()
+  await design.locator('summary').click()
   await expect(page.getByLabel('Business name')).toHaveValue('Shree Ganesh Kirana')
 
   // No arrow buttons: the owner swipes the picture itself (or uses the arrow keys); the first slide does not go back.

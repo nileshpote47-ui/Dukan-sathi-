@@ -29,6 +29,7 @@ export function VoiceoverPanel({
   language,
   fromLines,
   reelLanguage,
+  bare = false,
 }: {
   contentId: string
   available: boolean
@@ -43,6 +44,8 @@ export function VoiceoverPanel({
   fromLines: boolean
   /** The reel's language setting, to explain when the lines are in another language. */
   reelLanguage: LanguageCode
+  /** Inside a fold that already shows the title: no card and no heading of its own. */
+  bare?: boolean
 }) {
   const { t } = useI18n()
   const router = useRouter()
@@ -80,17 +83,22 @@ export function VoiceoverPanel({
       router.refresh()
     })
 
+  const Root = bare ? 'div' : Card
   return (
-    <Card className="flex flex-col gap-3">
-      <div className="flex items-start gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-indigo-soft text-indigo">
-          <Mic aria-hidden className="size-5" />
-        </span>
-        <div className="min-w-0">
-          <CardTitle className="text-base">{t('voiceover.title')}</CardTitle>
-          <p className="mt-0.5 text-sm text-muted-foreground">{t('voiceover.body')}</p>
+    <Root className="flex flex-col gap-3">
+      {bare ? (
+        <p className="text-sm text-muted-foreground">{t('voiceover.body')}</p>
+      ) : (
+        <div className="flex items-start gap-3">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-indigo-soft text-indigo">
+            <Mic aria-hidden className="size-5" />
+          </span>
+          <div className="min-w-0">
+            <CardTitle className="text-base">{t('voiceover.title')}</CardTitle>
+            <p className="mt-0.5 text-sm text-muted-foreground">{t('voiceover.body')}</p>
+          </div>
         </div>
-      </div>
+      )}
 
       {current && (
         <div className="flex flex-col gap-2 rounded-xl bg-muted p-3">
@@ -198,6 +206,6 @@ export function VoiceoverPanel({
                 ? t('voiceover.costOne')
                 : t('voiceover.cost', { remaining: Math.max(remaining, 0) })}
       </p>
-    </Card>
+    </Root>
   )
 }

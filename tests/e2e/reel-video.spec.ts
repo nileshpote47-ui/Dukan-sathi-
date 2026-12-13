@@ -104,6 +104,9 @@ test('make the reel video from the saved storyboard, then again with the voiceov
   await expect(page.getByRole('link', { name: 'Download MP4' })).toBeVisible()
 
   // Voiceover (mock), then a new video with the voice: the old video and its file are replaced.
+  // The main button is now "Publish as Reel / Short"; making the video again and the voice are below it.
+  await expect(page.getByRole('link', { name: 'Publish as Reel / Short' })).toBeVisible()
+  await page.getByTestId('voice-fold').locator('summary').click()
   await page.getByRole('button', { name: 'Make voiceover' }).click()
   await expect(page.getByLabel('Reel voiceover')).toBeVisible({ timeout: 30_000 })
   await expect(page.getByText('The saved voiceover is added to the video.')).toBeVisible()

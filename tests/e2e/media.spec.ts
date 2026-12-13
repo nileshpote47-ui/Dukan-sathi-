@@ -227,7 +227,7 @@ test('reel: storyboard from saved reel script, edit, duration, picture, preview,
   await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible()
   await expect(page.getByText(/^Scene 2 of \d+/)).toBeVisible({ timeout: 15_000 })
   await page.getByRole('button', { name: 'Pause' }).click()
-  await expect(page.getByText('Save the storyboard, then make the MP4 video below.')).toBeVisible()
+  await expect(page.getByText('Save the scenes; then the button to make the video comes here.')).toBeVisible()
 
   // Save: the scenes fold up again. Reload: edits, duration and picture persist.
   await page.getByRole('button', { name: 'Save storyboard' }).click()
@@ -266,6 +266,10 @@ test('reel voiceover: the saved voiceover lines become an MP3 that plays with th
   await page.getByRole('button', { name: 'Save storyboard' }).click()
   await expect(page.getByText('Storyboard saved.')).toBeVisible()
   await page.reload()
+  // Voiceover is folded under the scenes ("Optional"): open it.
+  const voiceFold = page.getByTestId('voice-fold')
+  await expect(voiceFold).toContainText('Optional · a natural Indian voice reads your lines')
+  await voiceFold.locator('summary').click()
 
   // One Marathi line, the rest Hindi: most of the lines are Hindi, so native Hindi voices, female and male,
   // each with a free sample; the best two are marked "Recommended" and the female one is pre-selected.
@@ -303,6 +307,8 @@ test('reel voiceover: the saved voiceover lines become an MP3 that plays with th
   await page.getByRole('button', { name: 'Save storyboard' }).click()
   await expect(page.getByText('Storyboard saved.')).toBeVisible()
   await page.reload()
+  await expect(voiceFold).toContainText(/Voice added · Ritu/)
+  await voiceFold.locator('summary').click()
   await expect(page.getByText('Your voiceover lines are in मराठी.', { exact: false })).toBeVisible()
   await expect(page.getByText('The reel is set to हिन्दी, but the voice follows the language your lines are written in (मराठी).')).toBeVisible()
   await expect(female.getByRole('radio', { name: /^Ishita Recommended/ })).toHaveAttribute('aria-checked', 'true')
