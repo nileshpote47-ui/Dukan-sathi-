@@ -66,8 +66,8 @@ test('the daily run sends a trial reminder once', async () => {
   const first = await run()
   expect(first.status()).toBe(200)
   expect(await first.json()).toMatchObject({ ok: true, shops: 1, email: 1, push: 0, failed: 0 })
-  // The same reminder day is never sent twice.
-  expect(await (await run()).json()).toMatchObject({ ok: true, shops: 1, email: 0, push: 0 })
+  // The same reminder day is never sent twice (shops counts only shops that still had something to send).
+  expect(await (await run()).json()).toMatchObject({ ok: true, shops: 0, email: 0, push: 0, failed: 0 })
   // Owners cannot read the sent list.
   const { data: rows } = await client.from('reminder_deliveries' as never).select('*')
   expect(rows ?? []).toEqual([])

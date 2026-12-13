@@ -1,6 +1,6 @@
 # Competitor features stage 7 — Marathi words for the owner to approve
 
-**Status: waiting for the owner's approval.**
+**Status: approved by the owner on 2026-12-13** ("Stage 7 live कर").
 
 These are every Marathi string that stage 7 adds (renewal reminders by email and phone notification, and the free
 trial reminder) and the one it changes. Hindi follows the same words (`lib/i18n/messages/hi.ts`). Words in

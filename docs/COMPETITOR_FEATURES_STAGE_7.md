@@ -14,7 +14,7 @@ Owner's request (2026-12-13): "yes email ani whatsapp kinva in app reminder de".
   `no-reply@dukaansathi.co.in` (replies go to `SUPPORT_EMAIL`); an account with only a mobile number gets in-app
   reminders and phone notifications only.
 
-Marathi words, **waiting for the owner's approval**:
+Marathi words, **approved by the owner on 2026-12-13** ("Stage 7 live कर"):
 [COMPETITOR_FEATURES_STAGE_7_MARATHI.md](COMPETITOR_FEATURES_STAGE_7_MARATHI.md) (42 new, 1 changed).
 
 ## 1. What is sent, and when
@@ -76,8 +76,9 @@ Marathi words, **waiting for the owner's approval**:
   it", and Resend and the browser's push service in the list of processors. `legalUpdated` → 2026-12-13.
 
 ## 5. Database
-Migration `20261213130000_reminders.sql` (**not applied to production yet**; the file name gets the real version when
-it is applied):
+Migration `20261213130550_reminders.sql` (**applied to production 2026-12-13** with the owner's yes; types match the real
+columns; advisors: only the known kinds — a server-only table without policies, secret-gated functions callable by
+anon/authenticated like publishing and autopilot):
 - `profiles.reminder_emails` (default true; owners may change it, column grants).
 - `push_subscriptions` (RLS: owners read and remove their own; saved only through `push_save_subscription()`).
 - `reminder_deliveries` (no policies; server functions only; rows older than 400 days removed by the daily job).
@@ -93,12 +94,17 @@ it is applied):
   no test users or shops.
 - Phone check 360 px (mr, hi, en): the stop page (ask, done, wrong link) and Settings (email tick, phone
   notifications); no sideways scrolling; screenshots looked at.
-- Not yet: e2e `tests/e2e/competitor-stage-7.spec.ts` (needs the migration; see [tests/e2e/README.md](../tests/e2e/README.md)).
+- After the migration (2026-12-13): pgTAP on production again, rolled back: 36/36, nothing left. e2e
+  `competitor-stage-7.spec.ts` on a local test server (mock senders, test clock) 4/4 on Pro and with Lite on; stage 1,
+  content and analytics e2e (Settings, trial) pass on Pro (the trial check is skipped with Lite on, as before). Two
+  fixes found by the e2e: the test expected the second run to count the shop (it counts only shops with something left
+  to send); and the stop page now checks the link when it opens (`isStopLink()`, signature only, changes nothing), so a
+  broken link says "this link does not work" at once instead of after the tap (unit 26 in the stage 7 file, 650 in all).
+  Test data removed (checked with SQL: no test shops, subscriptions, sent reminders or phones; profiles reset).
 
 ## Owner's steps
-1. Approve the words.
-2. Say yes to applying the migration and deploying.
-3. Resend API key for emails (Marathi steps in the words doc): Resend → API Keys → Create, permission "Sending
+1. ~~Approve the words~~ and ~~say yes to the migration and deploy~~ — done 2026-12-13.
+2. Resend API key for emails (Marathi steps in the words doc): Resend → API Keys → Create, permission "Sending
    access", domain `dukaansathi.co.in`; then Vercel → Project → Settings → Environment Variables → `RESEND_API_KEY`,
    Production only, Sensitive; redeploy. Until then only in-app reminders and phone notifications.
 

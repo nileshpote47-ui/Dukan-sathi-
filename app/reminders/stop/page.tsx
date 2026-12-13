@@ -7,6 +7,7 @@ import { ConfirmationState, ErrorState } from '@/components/ui/states'
 import { isLanguageCode } from '@/lib/config/languages'
 import { getTranslator } from '@/lib/i18n'
 import { getPublicPageLanguage } from '@/lib/i18n/public-language'
+import { isStopLink } from '@/lib/reminders/stop'
 import { stopEmailsAction } from './actions'
 
 export const metadata: Metadata = { title: 'Reminder emails', robots: { index: false, follow: false } }
@@ -23,7 +24,8 @@ export default async function StopRemindersPage({ searchParams }: PageProps<'/re
   const t = getTranslator(language)
   const token = one(params.t)
   const done = one(params.done) === '1'
-  const bad = one(params.bad) === '1' || (!done && !token)
+  // A link we did not make (cut short, changed) says so at once; checking it changes nothing.
+  const bad = one(params.bad) === '1' || (!done && !isStopLink(token))
 
   return (
     <div className="flex min-h-dvh flex-col items-center px-4 py-8">

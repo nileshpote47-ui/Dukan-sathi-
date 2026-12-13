@@ -2,7 +2,7 @@
  * Push addresses the server may send a reminder to (competitor features stage 7). A browser gives us its push address
  * when the owner turns notifications on; the server later POSTs to it, so only the known push services are accepted
  * (no other server can be made a target). Same list as the push_subscriptions.endpoint check in
- * supabase/migrations/20261213130000_reminders.sql: change both together.
+ * supabase/migrations/20261213130550_reminders.sql: change both together.
  */
 export const PUSH_ENDPOINT =
   /^https:\/\/(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|web\.push\.apple\.com|[a-z0-9-]+\.notify\.windows\.com)\/\S+$/

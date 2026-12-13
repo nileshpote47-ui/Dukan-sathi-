@@ -4,6 +4,12 @@ import { createClient } from '@/lib/supabase/server'
 import { serverSecret } from '@/services/publishing/env'
 import { readStopToken } from './stop-token'
 
+/** True for a "stop" link the server made. Only checks the signature: changes nothing. */
+export function isStopLink(token: unknown): boolean {
+  const secret = serverSecret()
+  return Boolean(secret && readStopToken(token, secret))
+}
+
 /**
  * Turns reminder emails off for the account a "stop" link was made for (competitor features stage 7). No sign-in
  * is needed: the link is signed by the server, and the database checks the server secret (reminders_email_off).

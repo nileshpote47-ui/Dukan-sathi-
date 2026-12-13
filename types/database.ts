@@ -2102,6 +2102,25 @@ export type Database = {
       }
       referral_claim: { Args: { p_code: string }; Returns: string }
       referral_my_code: { Args: never; Returns: string }
+      referral_reward: {
+        Args: { p_at: string; p_business: string; p_order: string }
+        Returns: string
+      }
+      referral_summary: {
+        Args: never
+        Returns: {
+          bonus_credits: number
+          can_claim: boolean
+          code: string
+          credits_this_year: number
+          joined: number
+          max_per_year: number
+          next_month_in_last_days: number
+          paid: number
+          referred_by_someone: boolean
+          rewarded_this_year: number
+        }[]
+      }
       reminders_begin: {
         Args: {
           p_business_id: string
@@ -2140,25 +2159,6 @@ export type Database = {
       reminders_push_result: {
         Args: { p_endpoint: string; p_gone: boolean; p_secret: string }
         Returns: undefined
-      }
-      referral_reward: {
-        Args: { p_at: string; p_business: string; p_order: string }
-        Returns: string
-      }
-      referral_summary: {
-        Args: never
-        Returns: {
-          bonus_credits: number
-          can_claim: boolean
-          code: string
-          credits_this_year: number
-          joined: number
-          max_per_year: number
-          next_month_in_last_days: number
-          paid: number
-          referred_by_someone: boolean
-          rewarded_this_year: number
-        }[]
       }
       shop_website_slug_free: {
         Args: { p_slug: string }

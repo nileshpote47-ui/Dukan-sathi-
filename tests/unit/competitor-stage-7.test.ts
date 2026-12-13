@@ -132,7 +132,7 @@ describe('push addresses', () => {
   })
 
   it('matches the database check', () => {
-    const sql = readFileSync('supabase/migrations/20261213130000_reminders.sql', 'utf8')
+    const sql = readFileSync('supabase/migrations/20261213130550_reminders.sql', 'utf8')
     const hosts = PUSH_ENDPOINT.source.match(/\((.*)\)\\\//)?.[1]
     expect(hosts).toBeTruthy()
     expect(sql.replace(/\\\\/g, '\\')).toContain(hosts!.replace(/\\\//g, '/'))
@@ -209,6 +209,20 @@ describe('stop link', () => {
     expect(readStopToken('junk', SECRET)).toBeNull()
     expect(readStopToken(undefined, SECRET)).toBeNull()
     expect(stopToken('not-a-uuid', SECRET)).toBeNull()
+  })
+
+  it('the stop page tells a link we made from one we did not, without changing anything', async () => {
+    vi.stubEnv('PUBLISHING_SERVER_SECRET', SECRET)
+    const { isStopLink } = await import('@/lib/reminders/stop')
+    rpc.mockClear()
+    expect(isStopLink(stopToken(OWNER, SECRET))).toBe(true)
+    expect(isStopLink(stopToken(OWNER, `${SECRET}-other`))).toBe(false)
+    expect(isStopLink('bad')).toBe(false)
+    expect(isStopLink(undefined)).toBe(false)
+    expect(rpc).not.toHaveBeenCalled()
+    vi.stubEnv('PUBLISHING_SERVER_SECRET', '')
+    expect(isStopLink(stopToken(OWNER, SECRET))).toBe(false)
+    vi.unstubAllEnvs()
   })
 })
 
