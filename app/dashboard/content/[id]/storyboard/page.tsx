@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { PageHeader } from '@/components/layout/page-header'
 import { StoryboardEditor } from '@/components/media/storyboard-editor'
+import { MusicPanel } from '@/components/media/music-panel'
 import { ReelVideoPanel } from '@/components/media/reel-video-panel'
 import { ReelAiVideoPanel } from '@/components/media/ai-clip-panel'
 import { VoiceoverPanel } from '@/components/media/voiceover-panel'
@@ -141,6 +142,11 @@ export default async function StoryboardPage({ params }: PageProps<'/dashboard/c
           reelLanguage={reelLanguage}
         />
       </div>
+      {cleaned && (
+        <div className="mt-4">
+          <MusicPanel contentId={item.id} scenes={cleaned.scenes} voiceoverUrl={voiceover?.url ?? null} />
+        </div>
+      )}
       <div className="mt-4">
         <ReelVideoPanel
           contentId={item.id}

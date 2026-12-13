@@ -12,10 +12,11 @@ import type { MessageKey } from '@/lib/i18n'
 import { useI18n } from '@/lib/i18n/provider'
 import type { PartClip } from '@/lib/media/reel-timeline'
 import type { StoryboardScene } from '@/lib/media/storyboard'
+import { useMusicChoice } from './use-music-choice'
 
 /*
- * Reel video (MP4): made on the owner's phone from the SAVED storyboard (pictures, on-screen text, shop name and
- * the saved voiceover), uploaded straight to the owner's private folder, then checked and recorded by the server.
+ * Reel video (MP4): made on the owner's phone from the SAVED storyboard (pictures, on-screen text, shop name, the
+ * saved voiceover and the background music chosen in the music panel), uploaded straight to the owner's private folder, then checked and recorded by the server.
  * The current video plays here, downloads, and can be published as a Reel / Short.
  */
 
@@ -26,6 +27,7 @@ const RENDER_ERRORS: Record<string, MessageKey> = {
   audio_unsupported: 'reelVideo.error.audioUnsupported',
   picture: 'reelVideo.error.picture',
   audio: 'reelVideo.error.audio',
+  music: 'reelVideo.error.music',
   encode: 'reelVideo.error.encode',
 }
 
@@ -66,6 +68,7 @@ export function ReelVideoPanel({
   const [error, setError] = useState<MessageKey | null>(null)
   const [supported, setSupported] = useState<boolean | null>(null)
   const abortRef = useRef<AbortController | null>(null)
+  const [music] = useMusicChoice(contentId)
 
   useEffect(() => {
     let alive = true
@@ -91,9 +94,17 @@ export function ReelVideoPanel({
     abortRef.current = controller
     try {
       const { renderReel, ReelRenderError } = await import('@/lib/media/reel-render')
+      // The chosen music, from the phone (downloaded once if it is not there yet).
+      let track: { bytes: ArrayBuffer; volume: number; duck: boolean } | null = null
+      if (music.trackId) {
+        const { loadTrack } = await import('@/lib/media/music-library')
+        const bytes = await loadTrack(music.trackId, controller.signal).catch(() => null)
+        if (!bytes) return setError('reelVideo.error.music')
+        track = { bytes, volume: music.volume, duck: music.duck }
+      }
       let rendered
       try {
-        rendered = await renderReel({ scenes, urls, businessName, audioUrl: voiceoverUrl, videoIds, shopPhotoIds, partClips, onProgress: setProgress, signal: controller.signal })
+        rendered = await renderReel({ scenes, urls, businessName, audioUrl: voiceoverUrl, music: track, videoIds, shopPhotoIds, partClips, onProgress: setProgress, signal: controller.signal })
       } catch (e) {
         if (e instanceof ReelRenderError && e.reason === 'aborted') return
         return setError(e instanceof ReelRenderError ? (RENDER_ERRORS[e.reason] ?? 'reelVideo.error.encode') : 'reelVideo.error.encode')
@@ -171,6 +182,13 @@ export function ReelVideoPanel({
       {!scenes?.length && <p className="text-sm text-muted-foreground">{t('reelVideo.saveFirst')}</p>}
       {supported === false && <p className="text-sm text-muted-foreground">{t('reelVideo.error.unsupported')}</p>}
       {scenes?.length ? <p className="text-xs text-muted-foreground">{t(voiceoverUrl ? 'reelVideo.withVoice' : 'reelVideo.noVoice')}</p> : null}
+      {scenes?.length ? (
+        <p className="text-xs text-muted-foreground">
+          {music.trackId
+            ? t('reelVideo.withMusic', { name: t(`music.track.${music.trackId}` as MessageKey), percent: music.volume })
+            : t('reelVideo.noMusic')}
+        </p>
+      ) : null}
 
       {busy && (
         <div className="flex flex-col gap-1.5" role="status" aria-live="polite">

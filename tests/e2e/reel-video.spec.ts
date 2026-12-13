@@ -90,7 +90,7 @@ test('make the reel video from the saved storyboard, then again with the voiceov
   await login(page, users.a)
   await page.goto(`/dashboard/content/${reelId}/storyboard`)
   await expect(page.getByRole('heading', { name: 'Reel video (MP4)' })).toBeVisible()
-  await expect(page.getByText('No voiceover yet: the video will be silent.', { exact: false })).toBeVisible()
+  await expect(page.getByText('No voiceover yet, so nobody speaks in the video.', { exact: false })).toBeVisible()
 
   await makeVideo(page, 'Make video')
   await expect(page.getByLabel('Reel video')).toBeVisible()
