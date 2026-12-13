@@ -4,13 +4,15 @@ import {
   descriptionJsonSchema,
   normalizeAIOutput,
   normalizeDescription,
+  normalizeReviewReply,
   normalizeSetupAnswer,
   normalizeVideoParts,
   outputJsonSchema,
+  reviewReplyJsonSchema,
   setupAnswerJsonSchema,
   videoPartsJsonSchema,
 } from '../output'
-import { buildDescriptionPrompt, buildPrompt, buildSetupAnswerPrompt, buildVideoPartsPrompt, type BuiltPrompt } from '../prompts'
+import { buildDescriptionPrompt, buildPrompt, buildReviewReplyPrompt, buildSetupAnswerPrompt, buildVideoPartsPrompt, type BuiltPrompt } from '../prompts'
 import {
   AIError,
   type AIContentRequest,
@@ -18,6 +20,8 @@ import {
   type AIProvider,
   type DescriptionRequest,
   type DescriptionResponse,
+  type ReviewReplyRequest,
+  type ReviewReplyResponse,
   type SetupQuestionRequest,
   type SetupQuestionResponse,
   type VideoPartsRequest,
@@ -94,6 +98,12 @@ export class GeminiProvider implements AIProvider {
     // A short, careful explanation: low temperature, a small answer.
     const text = await this.json(buildSetupAnswerPrompt(request), setupAnswerJsonSchema(), { temperature: 0.3, maxOutputTokens: 768 })
     return normalizeSetupAnswer(text)
+  }
+
+  async writeReviewReply(request: ReviewReplyRequest): Promise<ReviewReplyResponse> {
+    // A short, careful reply: a little warmth, a small answer.
+    const text = await this.json(buildReviewReplyPrompt(request), reviewReplyJsonSchema(), { temperature: 0.5, maxOutputTokens: 512 })
+    return normalizeReviewReply(text)
   }
 
   /** One structured-JSON call; returns the reply text or throws AIError. */

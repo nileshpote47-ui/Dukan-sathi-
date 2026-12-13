@@ -1,6 +1,6 @@
 import type { ContentType } from '@/lib/config/content'
 import type { LanguageCode } from '@/lib/config/languages'
-import { normalizeAIOutput, normalizeDescription, normalizeSetupAnswer, normalizeVideoParts, OUTPUT_SPEC } from '../output'
+import { normalizeAIOutput, normalizeDescription, normalizeReviewReply, normalizeSetupAnswer, normalizeVideoParts, OUTPUT_SPEC } from '../output'
 import {
   AIError,
   type AIContentRequest,
@@ -8,6 +8,8 @@ import {
   type AIProvider,
   type DescriptionRequest,
   type DescriptionResponse,
+  type ReviewReplyRequest,
+  type ReviewReplyResponse,
   type SetupQuestionRequest,
   type SetupQuestionResponse,
   type VideoPartsRequest,
@@ -35,6 +37,13 @@ const PHRASES: Record<LanguageCode, { hello: string; visit: string; another: str
   en: { hello: 'Hello from', visit: 'Visit us today', another: 'New version', at: 'at', offer: 'Offer' },
   mr: { hello: 'नमस्कार, आपले', visit: 'आजच भेट द्या', another: 'नवीन आवृत्ती', at: 'येथे', offer: 'ऑफर' },
   hi: { hello: 'नमस्ते, आपका', visit: 'आज ही आइए', another: 'नया संस्करण', at: 'पर', offer: 'ऑफ़र' },
+}
+
+/** Test replies, built only from the request: thanks (or sorry for 1-3 stars), the name if given, the shop's name. */
+const REVIEW_REPLIES: Record<LanguageCode, { thanks: string; sorry: string; test: string }> = {
+  en: { thanks: 'Thank you for your kind words', sorry: 'We are sorry about your experience; please talk to us', test: '(test reply)' },
+  mr: { thanks: 'तुमच्या छान शब्दांसाठी धन्यवाद', sorry: 'तुम्हाला त्रास झाला याबद्दल माफ करा; कृपया आमच्याशी बोला', test: '(चाचणी उत्तर)' },
+  hi: { thanks: 'आपके अच्छे शब्दों के लिए धन्यवाद', sorry: 'आपको परेशानी हुई, इसके लिए माफ़ी; कृपया हमसे बात करें', test: '(परीक्षण उत्तर)' },
 }
 
 const PART_NOTES: Record<LanguageCode, string> = { en: 'Part', mr: 'भाग', hi: 'भाग' }
@@ -101,6 +110,17 @@ export class MockProvider implements AIProvider {
     if (this.delayMs > 0) await new Promise((resolve) => setTimeout(resolve, this.delayMs))
     if (question.includes('[mock:fail]')) throw new AIError('unavailable', 'Mock provider simulated an outage')
     return normalizeSetupAnswer(JSON.stringify({ answer: `${SETUP_ANSWER_NOTES[language]}\n${guide[0] ?? ''}`.trim() }))
+  }
+
+  /** "[mock:fail]" in the review simulates an outage. */
+  async writeReviewReply({ shop, review, stars, customerName, language }: ReviewReplyRequest): Promise<ReviewReplyResponse> {
+    if (this.delayMs > 0) await new Promise((resolve) => setTimeout(resolve, this.delayMs))
+    if (review.includes('[mock:fail]')) throw new AIError('unavailable', 'Mock provider simulated an outage')
+    const words = REVIEW_REPLIES[language]
+    const name = customerName ? `${customerName}, ` : ''
+    const body = stars && stars <= 3 ? words.sorry : words.thanks
+    const phone = stars && stars <= 3 && shop.phone ? ` ${shop.phone}.` : '.'
+    return normalizeReviewReply(JSON.stringify({ reply: `${name}${body}${phone} - ${shop.name} ${words.test}` }))
   }
 
   /** Raw output with the provider-facing keys for the content type. */
