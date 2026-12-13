@@ -58,7 +58,7 @@ the shop (Text Search with `locationRestriction.rectangle`): repair, coaching, a
 stationery. "other" uses the shop's own Google type when it is not a general one (`NEARBY_GENERAL_TYPES`).
 
 ## 4. Limits and cost
-- **In the database** (`nearby_begin()`, migration `20261213150000_nearby_comparison.sql`): one comparison per
+- **In the database** (`nearby_begin()`, migration `20261213145208_nearby_comparison.sql`): one comparison per
   India-time month and 10 shop searches per India-time day, per shop. Each Google search is claimed first in
   `nearby_checks`; when Google did not answer it is given back (`nearby_release()`, only the owner's own, only
   within 10 minutes). Both functions need the server secret, so owners cannot reset their own count; owners can only
@@ -85,12 +85,14 @@ stationery. "other" uses the shop's own Google type when it is not a general one
   screen's memory).
 - Database: `businesses.google_place_id` (format check, same rule as `isPlaceId()`), `nearby_checks`,
   `nearby_begin()`, `nearby_release()`.
+  Applied to production on 2026-12-13 (owner's "yes please"): `20261213145208_nearby_comparison.sql` and
+  `20261213145427_nearby_checks_business_owner_index.sql` (index on the shop link, asked for by the performance advisor).
 
 ## 6. Tests
 - Unit `tests/unit/competitor-stage-8.test.ts` (22): helpers, the Google provider with a fake `fetch` (URLs, headers,
   field masks, bodies, closed shops, errors, 404, no key = no call), the test provider, limits = migration, provider
   choice, navigation, words in mr/hi, "Google Maps" untranslated, no score words.
-- pgTAP `supabase/tests/database/nearby.test.sql` (27): column format, RLS, no direct writes, wrong secret, kinds,
+- pgTAP `supabase/tests/database/nearby.test.sql` (28): column format, RLS, the shop-link index, no direct writes, wrong secret, kinds,
   10 finds a day then the next India-time midnight, one comparison a month then the 1st of next month, giving back,
   owners see and give back only their own, last month's comparison does not count.
 - e2e `tests/e2e/competitor-stage-8.spec.ts` (needs the migration and a local server with `PLACES_PROVIDER=mock`;

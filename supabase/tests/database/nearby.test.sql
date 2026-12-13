@@ -10,7 +10,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(27);
+select plan(28);
 
 insert into auth.users (id, email, email_confirmed_at, aud, role, raw_user_meta_data) values
   ('8a111111-1111-1111-1111-111111111111', 'near-a@test.local', now(), 'authenticated', 'authenticated', '{}'),
@@ -32,6 +32,8 @@ select ok(exists (select 1 from information_schema.columns where table_schema = 
 select throws_ok($$ update public.businesses set google_place_id = 'not a place id!' where id = '8aaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' $$,
   '23514', null, 'a place ID must look like one');
 select ok((select relrowsecurity from pg_class where oid = 'public.nearby_checks'::regclass), 'Google searches have row-level security');
+select ok(exists (select 1 from pg_indexes where schemaname = 'public' and tablename = 'nearby_checks' and indexname = 'nearby_checks_business_owner_idx'),
+  'the shop link of a search has its own index');
 select ok(not has_table_privilege('authenticated', 'public.nearby_checks', 'INSERT'), 'owners cannot add searches');
 select ok(not has_table_privilege('authenticated', 'public.nearby_checks', 'DELETE'), 'owners cannot remove searches');
 select ok(not has_table_privilege('authenticated', 'public.nearby_checks', 'UPDATE'), 'owners cannot change searches');

@@ -6,7 +6,7 @@ import type { BusinessCategory } from '@/lib/config/categories'
  */
 
 /**
- * How often (mirrors nearby_begin() in supabase/migrations/20261213150000_nearby_comparison.sql, which enforces it;
+ * How often (mirrors nearby_begin() in supabase/migrations/20261213145208_nearby_comparison.sql, which enforces it;
  * tests/unit/competitor-stage-8.test.ts keeps both the same): the comparison once per India-time calendar month,
  * finding the shop on Google at most 10 times a day.
  */

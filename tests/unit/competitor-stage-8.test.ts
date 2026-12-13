@@ -15,7 +15,7 @@ import { GooglePlacesProvider, googleError, parsePlaceSummary } from '@/services
 import { MOCK_GONE_PLACE_ID, MOCK_OTHER_PLACE_ID, MOCK_OWN_PLACE_ID, MockPlacesProvider } from '@/services/places/providers/mock'
 import { PlacesError, type OwnPlace, type PlaceSummary } from '@/services/places/types'
 
-const MIGRATION = 'supabase/migrations/20261213150000_nearby_comparison.sql'
+const MIGRATION = 'supabase/migrations/20261213145208_nearby_comparison.sql'
 const own: OwnPlace = {
   id: 'ChIJownShopPlaceId0001',
   name: 'My shop',
