@@ -138,14 +138,15 @@ test.describe('with test users', () => {
   })
 
   test('malformed and foreign IDs show not found, never an error page or another owner’s data', async ({ page }) => {
-
+    // With Lite on (E2E_LITE=1, as in production) a Lite owner meets the Pro gate before any post is looked up.
+    const answer = process.env.E2E_LITE ? /not found|this is in pro/i : /not found/i
     await login(page, users.a)
     for (const path of ['/dashboard/content/not-a-uuid', '/dashboard/content/00000000-0000-0000-0000-000000000000', '/dashboard/media/not-a-uuid', "/dashboard/content/1'%20or%201=1--"]) {
       await page.goto(path)
-      await expect(page.getByRole('heading', { name: /not found/i }).first(), path).toBeVisible()
+      await expect(page.getByRole('heading', { name: answer }).first(), path).toBeVisible()
     }
     await page.goto(`/dashboard/content/${bItem.id}`)
-    await expect(page.getByRole('heading', { name: /not found/i }).first()).toBeVisible()
+    await expect(page.getByRole('heading', { name: answer }).first()).toBeVisible()
     await expect(page.getByText('B private offer')).toHaveCount(0)
     // A signed-in owner calling another owner's rows through the API gets nothing back.
     const a = await apiClientFor(users.a)
