@@ -8,6 +8,7 @@ How Dukaan Sathi is built, configured and deployed. Security model: [SECURITY.md
 | App | Vercel project `dukan-sathi` → **https://dukan-sathi-nine.vercel.app** | Next.js 16, Node 22, functions pinned to **Mumbai (`bom1`)** by `vercel.json`, next to the database |
 | Database, auth, storage | Supabase project `dukaan-sathi` (`vqlojnnhefjrozwttkgz`), region `ap-south-1` (Mumbai), Postgres 17 | Free plan today — see [Launch checklist](#launch-checklist) |
 | Scheduler | Supabase `pg_cron` job `publishing-runner` (every minute) → `pg_net` → `POST /api/publishing/run` only when a post is due | No Vercel cron needed |
+| Reminders | Supabase `pg_cron` job `reminders-daily` (04:17 UTC = 09:47 India time) → `POST /api/reminders/run` (URL from Vault `publishing_runner_url`, same secret) only when a website year, free month or trial ends soon | Emails need `RESEND_API_KEY` |
 | AI text | Google Gemini (`AI_MODEL=gemini-3.5-flash-lite`) | |
 | AI pictures | Off (`MEDIA_PROVIDER` unset); posters from templates + uploaded photos work | Set `MEDIA_PROVIDER=gemini` to enable (may need a paid Gemini tier) |
 | Direct posters | OpenAI `gpt-image-2.6-sunburst` (~$0.04 each), limits Free 3 / Starter 30 / Growth 70 per month | Owner must confirm text before publishing |
@@ -52,6 +53,9 @@ All are documented in `.env.example` (placeholders only). Real values live in `.
 | `META_WHATSAPP_CONFIG_ID`, `META_WEBHOOK_VERIFY_TOKEN` | server | unset | WhatsApp ("Not set up yet") |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | server secret | set (Production + Preview, 2026-11-22) | Google Business Profile / YouTube OAuth client (project "Dukaan Sathi", Testing status); Business Profile API access requested separately |
 | `GBP_API_ACCESS` | server | unset | Set to `approved` once Google grants Business Profile API access; until then Google Business Profile shows "Coming soon" (YouTube unaffected) |
+| `RESEND_API_KEY` | server secret | **not set yet** (owner's step, stage 7) | Renewal reminder emails through Resend ("Sending access", domain `dukaansathi.co.in`). Unset = no reminder emails; in-app reminders and phone notifications still work |
+| `EMAIL_FROM` | server | unset | Default `Dukaan Sathi <no-reply@dukaansathi.co.in>`; replies go to `SUPPORT_EMAIL` |
+| `EMAIL_PROVIDER`, `PUSH_PROVIDER`, `REMINDERS_TEST_CLOCK` | server | unset | Tests only (`mock`, `1`); refused in production. Phone notifications need no key: the push keys come from `PUBLISHING_SERVER_SECRET` |
 | `SUPPORT_EMAIL` | server (not secret) | set | Support and data-deletion email on `/privacy`, `/terms`, `/contact` and the footer (pages are static: redeploy after changing) |
 | `BUSINESS_LEGAL_NAME`, `SUPPORT_PHONE`, `BUSINESS_ADDRESS` | server (not secret) | set (Production + Preview, 2026-12-03) | Operator name, phone and address on `/contact` (name also in the footer and `/about`; hidden when it is just "Dukaan Sathi"). Razorpay's website check looks for them; empty ones are hidden. Redeploy after changing |
 
@@ -138,6 +142,7 @@ Until configured, each channel shows "Not set up yet" and cannot be selected.
   - AI text: unset `AI_PROVIDER` → "Not set up yet"; AI pictures: unset `MEDIA_PROVIDER`.
   - Payments: unset `BILLING_PROVIDER` → upgrade buttons disabled; existing plans keep working.
   - Publishing: unset `PUBLISHING_SERVER_SECRET` in Vercel → no new posts and the scheduler stops sending (queued posts wait); or `select cron.unschedule('publishing-runner')` in SQL to pause the scheduler only.
+  - Reminders: unset `RESEND_API_KEY` in Vercel to stop emails only, or `select cron.unschedule('reminders-daily')` to stop reminder emails and notifications (the app's own reminders stay).
   - A single social channel: remove its provider credentials (e.g. `META_APP_SECRET`) → that channel shows "Not set up yet".
   Redeploy after changing variables.
 

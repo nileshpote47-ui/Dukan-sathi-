@@ -79,6 +79,15 @@ journey (Home card, picture with the offer, status size, one wa.me link per cust
 festival nearby: start the app with `FESTIVAL_TEST_TODAY=2026-12-20` (Christmas 5 days away; ignored on every Vercel
 deployment) and run with `E2E_FESTIVAL_TODAY=2026-12-20`.
 
+## Reminders (competitor features stage 7)
+
+`competitor-stage-7.spec.ts` needs the reminders migration and `PUBLISHING_SERVER_SECRET` (the Vault value) in the
+runner. The sending check runs only against a local server started with `EMAIL_PROVIDER=mock PUSH_PROVIDER=mock
+REMINDERS_TEST_CLOCK=1` and the same secret, with `E2E_REMINDERS_TEST_CLOCK=1` in the runner: the test fixes "now" one
+day before the test shop's trial ends and only that shop is reminded (nothing is really sent). On any other server
+the run is checked only for refusing callers without the secret; the stop page, the Settings tick and saving a phone
+work everywhere.
+
 ## Reel video
 
 `reel-video.spec.ts` renders real MP4 files in the test browser (WebCodecs H.264; Chromium on Linux has no AAC
