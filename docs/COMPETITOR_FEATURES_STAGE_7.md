@@ -102,6 +102,17 @@ anon/authenticated like publishing and autopilot):
   broken link says "this link does not work" at once instead of after the tap (unit 26 in the stage 7 file, 650 in all).
   Test data removed (checked with SQL: no test shops, subscriptions, sent reminders or phones; profiles reset).
 
+## Deployed (2026-12-13, release `f0db7af`)
+- Migration `20261213130550_reminders.sql` applied; the `reminders-daily` job is scheduled (`17 4 * * *` UTC = 09:47 India time).
+- On https://dukaansathi.co.in (Lite on): `competitor-stage-7.spec.ts` 3 passed + 1 expected skip (the sending run needs
+  `E2E_REMINDERS_TEST_CLOCK=1` and a local server, so it never sends from production); stages 1–5 22 passed + 3 expected
+  skips (the trial is Pro only; the fixed-date festival journey runs only locally).
+- By hand: `POST /api/reminders/run` without the secret → 401; `/api/reminders/unsubscribe` with a broken link → 400;
+  `/reminders/stop?t=bad` says "ही लिंक चालत नाही" at once and is `noindex`; `/sw.js` is served with `no-store`.
+- No runtime errors since the deploy. Test data removed (checked with SQL: no test shops, subscriptions, customers,
+  referral codes, sent reminders or phones; profiles unchanged); no real shop touched.
+- Emails stay off until `RESEND_API_KEY` is added (below); phone notifications work now for owners who turn them on.
+
 ## Owner's steps
 1. ~~Approve the words~~ and ~~say yes to the migration and deploy~~ — done 2026-12-13.
 2. Resend API key for emails (Marathi steps in the words doc): Resend → API Keys → Create, permission "Sending
