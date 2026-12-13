@@ -83,5 +83,6 @@ No migration, no AI, no credits, no new vendor and no new public key. Marathi wo
 ## Not done here (owner's steps or later stages)
 - The owner: approve the words; UptimeRobot account; Meta App Review submission; the real ₹1,049 test; Search
   Console sitemap; WhatsApp/Google approvals; SMS provider + DLT; registrar choice.
-- Next stages, each starting with the owner's decisions: उधारी वही (stage 6), Email reminders (stage 7, needs a
-  Resend key in Vercel), nearby-shop comparison (stage 8, needs a Google Places key).
+- Next stages, each starting with the owner's decisions: Email reminders (needs a Resend key in Vercel), then
+  nearby-shop comparison (needs a Google Places key). उधारी वही was dropped by the owner on 2026-12-13 ("udhari vahi
+  nako": a credit book would have to offer everything OkCredit / Khatabook do); nothing of it was built.
