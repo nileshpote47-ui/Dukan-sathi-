@@ -1,4 +1,4 @@
-import { FREE_MONTH_REMINDER_DAYS, WEBSITE_REMINDER_DAYS, WEBSITE_RENEW_WINDOW_DAYS } from '@/lib/config/billing'
+import { FREE_MONTH_REMINDER_DAYS, TRIAL_REMINDER_DAYS, WEBSITE_REMINDER_DAYS, WEBSITE_RENEW_WINDOW_DAYS } from '@/lib/config/billing'
 import { istDateKey } from '@/lib/utils/datetime'
 
 /*
@@ -65,7 +65,7 @@ function reminderStage(daysLeft: number, days: readonly number[]): number | null
 export interface Reminder {
   /** Days left (IST); 0 = the last day. */
   daysLeft: number
-  /** Which reminder day was reached (30, 15, 7, 1 or 0 for the website; 7, 3 or 1 for the free month). */
+  /** Which reminder day was reached (30, 15, 7, 1 or 0 for the website; 7, 3 or 1 for the free month; 2 or 0 for a trial). */
   stage: number
   /** Shown more strongly in the last week. */
   urgent: boolean
@@ -85,5 +85,13 @@ export function freeMonthReminder(endsAt: string | null, now: Date = new Date())
   const daysLeft = istDaysUntil(endsAt, now)
   // On the free month's last day (0) the 1-day reminder stays.
   const stage = reminderStage(daysLeft, FREE_MONTH_REMINDER_DAYS)
+  return stage === null ? null : { daysLeft, stage, urgent: daysLeft <= 1 }
+}
+
+/** The free trial reminder (owner's decision 2026-12-13): 2 days before it ends, and on its last day. */
+export function trialReminder(endsAt: string | null, now: Date = new Date()): Reminder | null {
+  if (!endsAt || Date.parse(endsAt) <= now.getTime()) return null
+  const daysLeft = istDaysUntil(endsAt, now)
+  const stage = reminderStage(daysLeft, TRIAL_REMINDER_DAYS)
   return stage === null ? null : { daysLeft, stage, urgent: daysLeft <= 1 }
 }

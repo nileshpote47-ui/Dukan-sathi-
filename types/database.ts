@@ -1078,6 +1078,80 @@ export type Database = {
         }
         Relationships: []
       }
+      push_subscriptions: {
+        Row: {
+          auth_key: string
+          created_at: string
+          endpoint: string
+          id: string
+          last_sent_at: string | null
+          owner_id: string
+          p256dh: string
+        }
+        Insert: {
+          auth_key: string
+          created_at?: string
+          endpoint: string
+          id?: string
+          last_sent_at?: string | null
+          owner_id?: string
+          p256dh: string
+        }
+        Update: {
+          auth_key?: string
+          created_at?: string
+          endpoint?: string
+          id?: string
+          last_sent_at?: string | null
+          owner_id?: string
+          p256dh?: string
+        }
+        Relationships: []
+      }
+      reminder_deliveries: {
+        Row: {
+          business_id: string
+          channel: string
+          created_at: string
+          id: string
+          kind: string
+          period_end: string
+          stage: number
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          business_id: string
+          channel: string
+          created_at?: string
+          id?: string
+          kind: string
+          period_end: string
+          stage: number
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          business_id?: string
+          channel?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          period_end?: string
+          stage?: number
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reminder_deliveries_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       media_assets: {
         Row: {
           asset_type: string
@@ -1782,6 +1856,7 @@ export type Database = {
           preferred_mode: string | null
           pro_switch_granted_at: string | null
           product_update_emails: boolean
+          reminder_emails: boolean
           updated_at: string
           user_id: string
         }
@@ -1794,6 +1869,7 @@ export type Database = {
           preferred_mode?: string | null
           pro_switch_granted_at?: string | null
           product_update_emails?: boolean
+          reminder_emails?: boolean
           updated_at?: string
           user_id: string
         }
@@ -1806,6 +1882,7 @@ export type Database = {
           preferred_mode?: string | null
           pro_switch_granted_at?: string | null
           product_update_emails?: boolean
+          reminder_emails?: boolean
           updated_at?: string
           user_id?: string
         }
@@ -1998,6 +2075,10 @@ export type Database = {
         Args: { p_account_id: string; p_ciphertext: string; p_secret: string; p_token_expires_at: string | null }
         Returns: undefined
       }
+      push_save_subscription: {
+        Args: { p_auth: string; p_endpoint: string; p_p256dh: string }
+        Returns: string
+      }
       rate_limit_hit: {
         Args: { p_action: string; p_limit: number; p_window_seconds: number }
         Returns: boolean
@@ -2021,6 +2102,45 @@ export type Database = {
       }
       referral_claim: { Args: { p_code: string }; Returns: string }
       referral_my_code: { Args: never; Returns: string }
+      reminders_begin: {
+        Args: {
+          p_business_id: string
+          p_channel: string
+          p_kind: string
+          p_period_end: string
+          p_secret: string
+          p_stage: number
+        }
+        Returns: string
+      }
+      reminders_due: {
+        Args: { p_now?: string; p_secret: string }
+        Returns: {
+          business_id: string
+          business_name: string
+          email: string
+          free_month_end: string
+          language: string
+          owner_id: string
+          push: Json
+          reminder_emails: boolean
+          sent: Json
+          site_paid_until: string
+          trial_end: string
+        }[]
+      }
+      reminders_email_off: {
+        Args: { p_owner_id: string; p_secret: string }
+        Returns: boolean
+      }
+      reminders_finish: {
+        Args: { p_id: string; p_secret: string; p_status: string }
+        Returns: undefined
+      }
+      reminders_push_result: {
+        Args: { p_endpoint: string; p_gone: boolean; p_secret: string }
+        Returns: undefined
+      }
       referral_reward: {
         Args: { p_at: string; p_business: string; p_order: string }
         Returns: string

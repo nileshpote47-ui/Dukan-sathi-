@@ -19,7 +19,7 @@ export const siteConfig = {
   legalName: operatorName(process.env.BUSINESS_LEGAL_NAME),
   businessAddress: process.env.BUSINESS_ADDRESS?.trim() ?? '',
   /** Date (YYYY-MM-DD, shown in the reader's language) the Privacy Policy was last changed. */
-  legalUpdated: '2026-11-22',
+  legalUpdated: '2026-12-13',
   /** Date the Terms, Refund, Delivery, Contact and About pages were last changed. */
   policiesUpdated: '2026-12-13',
 } as const
@@ -74,6 +74,13 @@ export const PUBLIC_ROUTES = [
   '/api/publishing/run',
   // Weekly Autopilot generator (pg_cron, server secret).
   '/api/autopilot/run',
+  // Reminder emails and phone notifications (competitor features stage 7): the daily run (pg_cron, server secret),
+  // one-click unsubscribe and the "stop reminder emails" page (both need the server-signed link from the email),
+  // and the service worker that shows the notifications.
+  '/api/reminders/run',
+  '/api/reminders/unsubscribe',
+  '/reminders/stop',
+  '/sw.js',
   '/api/webhooks',
 ] as const
 

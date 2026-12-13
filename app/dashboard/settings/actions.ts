@@ -12,6 +12,7 @@ export async function saveSettings(input: unknown): Promise<ActionResult> {
   const result = await updateProfile({
     preferred_language: parsed.data.preferredLanguage,
     product_update_emails: parsed.data.productUpdateEmails,
+    reminder_emails: parsed.data.reminderEmails,
   })
   if (!result.ok) return result
   revalidatePath('/dashboard', 'layout')

@@ -8,9 +8,12 @@ import { isAdmin } from '@/lib/auth/admin'
 import { getProfile, requireOnboardedBusiness, requireUser } from '@/lib/auth/dal'
 import { phoneLoginReady } from '@/lib/auth/phone-login'
 import { isLanguageCode } from '@/lib/config/languages'
+import { getMyPushEndpoints } from '@/lib/data/push'
 import { getTranslator } from '@/lib/i18n'
 import { formatDate, intlLocale } from '@/lib/utils/datetime'
+import { pushPublicKey } from '@/services/push/service'
 import { AccountMethods } from './account-methods'
+import { PushReminders } from './push-reminders'
 import { SettingsForm } from './settings-form'
 
 export const metadata: Metadata = { title: 'Settings' }
@@ -18,7 +21,8 @@ export const metadata: Metadata = { title: 'Settings' }
 export default async function SettingsPage() {
   const [user, { profile }] = await Promise.all([requireUser(), requireOnboardedBusiness(), getProfile()])
   const t = getTranslator(profile?.preferred_language)
-  const admin = await isAdmin()
+  const [admin, pushEndpoints] = await Promise.all([isAdmin(), getMyPushEndpoints()])
+  const pushKey = pushPublicKey()
   const language = profile?.preferred_language && isLanguageCode(profile.preferred_language) ? profile.preferred_language : 'en'
 
   return (
@@ -53,7 +57,19 @@ export default async function SettingsPage() {
         <Card>
           <CardTitle>{t('settings.preferences')}</CardTitle>
           <div className="mt-4">
-            <SettingsForm language={language} productUpdateEmails={profile?.product_update_emails ?? true} canEmail={Boolean(user.email)} />
+            <SettingsForm
+              language={language}
+              productUpdateEmails={profile?.product_update_emails ?? true}
+              reminderEmails={profile?.reminder_emails ?? true}
+              canEmail={Boolean(user.email)}
+            />
+          </div>
+        </Card>
+        {/* Reminder notifications on this phone (competitor features stage 7). The key is the app's PUBLIC push key. */}
+        <Card>
+          <CardTitle>{t('push.title')}</CardTitle>
+          <div className="mt-4">
+            {pushKey ? <PushReminders publicKey={pushKey} savedEndpoints={pushEndpoints} /> : <p className="text-muted-foreground">{t('common.comingSoon')}</p>}
           </div>
         </Card>
       </div>

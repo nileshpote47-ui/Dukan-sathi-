@@ -1,9 +1,10 @@
 import 'server-only'
-import { ArrowRight, CalendarClock, Gift, Globe } from 'lucide-react'
+import { ArrowRight, CalendarClock, Gift, Globe, Hourglass } from 'lucide-react'
 import Link from 'next/link'
 import { formatPrice } from '@/lib/billing/format'
 import type { Renewals } from '@/lib/data/renewals'
 import type { Translate } from '@/lib/i18n'
+import { reminderText, reminderTitle } from '@/lib/reminders/messages'
 import { cn } from '@/lib/utils/cn'
 
 function Card({ href, urgent, icon: Icon, title, body, action }: { href: string; urgent: boolean; icon: typeof Globe; title: string; body: string; action: string }) {
@@ -28,14 +29,16 @@ function Card({ href, urgent, icon: Icon, title, body, action }: { href: string;
   )
 }
 
-/** Home cards for the website's paid year and the free Starter month (Stage E). Renders nothing when nothing is due. */
+/**
+ * Home cards for the website's paid year, the free Starter month (Stage E) and a free trial ending (competitor
+ * features stage 7). Renders nothing when nothing is due. Same words as the reminder emails and notifications.
+ */
 export function RenewalCards({ renewals, t, locale }: { renewals: Renewals; t: Translate; locale: string }) {
-  const { website, freeMonth } = renewals
-  if (!website && !freeMonth) return null
+  const { website, freeMonth, trial } = renewals
+  if (!website && !freeMonth && !trial) return null
   const websitePrice = renewals.websitePricePaise !== null ? formatPrice(renewals.websitePricePaise, renewals.currency, locale) : ''
   const starterPrice = renewals.starterPricePaise !== null ? formatPrice(renewals.starterPricePaise, renewals.currency, locale) : ''
-  const days = (n: number, key: 'website' | 'freeMonth') =>
-    n <= 0 ? t(`reminder.${key}.today`) : n === 1 ? t(`reminder.${key}.tomorrow`) : t(`reminder.${key}.days`, { days: n })
+  const trialText = trial ? reminderText(t, 'trial', trial.reminder, '') : null
   return (
     <div className="flex flex-col gap-3">
       {website?.kind === 'closed' && (
@@ -46,7 +49,7 @@ export function RenewalCards({ renewals, t, locale }: { renewals: Renewals; t: T
           href="/dashboard/setup/website"
           urgent={website.reminder.urgent}
           icon={CalendarClock}
-          title={days(website.reminder.daysLeft, 'website')}
+          title={reminderTitle(t, 'website', website.reminder.daysLeft)}
           body={t('reminder.website.body', { price: websitePrice })}
           action={t('reminder.website.action')}
         />
@@ -56,10 +59,13 @@ export function RenewalCards({ renewals, t, locale }: { renewals: Renewals; t: T
           href="/dashboard/billing"
           urgent={freeMonth.reminder.urgent}
           icon={Gift}
-          title={days(freeMonth.reminder.daysLeft, 'freeMonth')}
+          title={reminderTitle(t, 'free_month', freeMonth.reminder.daysLeft)}
           body={t('reminder.freeMonth.body', { price: starterPrice })}
           action={t('reminder.freeMonth.action')}
         />
+      )}
+      {trial && trialText && (
+        <Card href={trialText.path} urgent={trial.reminder.urgent} icon={Hourglass} title={trialText.title} body={trialText.body} action={trialText.action} />
       )}
     </div>
   )

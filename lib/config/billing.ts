@@ -78,6 +78,8 @@ export const WEBSITE_RENEW_WINDOW_DAYS = 30
 export const WEBSITE_REMINDER_DAYS = [30, 15, 7, 1, 0] as const
 /** In-app reminders before the free Starter month ends (master prompt 8): 7, 3 and 1 day before. */
 export const FREE_MONTH_REMINDER_DAYS = [7, 3, 1] as const
+/** Reminders before a 7-day free trial ends (owner's decision 2026-12-13): 2 days before, and on the last day. */
+export const TRIAL_REMINDER_DAYS = [2, 0] as const
 
 export const FREE_PLAN_SLUG = 'free'
 /** Plans that can be bought, in upgrade order. */

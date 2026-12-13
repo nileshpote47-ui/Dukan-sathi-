@@ -171,7 +171,8 @@ export default async function HomePage() {
       </section>
 
       {/* Free trial (competitor feature list, stage 1): how long is left, and that nothing will be charged. */}
-      {billing.state === 'trial' && (
+      {/* On the trial's reminder days (2 days before, last day) the reminder card below says it instead. */}
+      {billing.state === 'trial' && !renewals.trial && (
         <Link
           href="/dashboard/billing#plans"
           className="flex min-h-14 items-center gap-3 rounded-2xl border border-success/30 bg-success-soft px-4 py-3 font-semibold transition hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-ring"

@@ -46,6 +46,8 @@ export async function updateProfile(values: {
   full_name?: string
   preferred_language?: string
   product_update_emails?: boolean
+  /** Reminder emails before the website year, free month or trial ends (competitor features stage 7). */
+  reminder_emails?: boolean
   /** Lite | Pro switch choice (a preference; the server decides whether the switch is offered). */
   preferred_mode?: AppMode
 }): Promise<ServiceResult> {

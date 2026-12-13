@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: 'Privacy Policy', alternates: { canon
 export default async function PrivacyPage() {
   const { locale, signedIn } = await getPublicPageLanguage()
   return (
-    <LegalPage locale={locale} signedIn={signedIn} title={getTranslator(locale)('legal.link.privacy')} summary={['legal.privacy.s1', 'legal.privacy.s2', 'legal.privacy.s3', 'legal.privacy.s4', 'legal.privacy.s5']}>
+    <LegalPage locale={locale} signedIn={signedIn} title={getTranslator(locale)('legal.link.privacy')} summary={['legal.privacy.s1', 'legal.privacy.s2', 'legal.privacy.s3', 'legal.privacy.s4', 'legal.privacy.s5', 'legal.privacy.s6']}>
       <p>
         Dukaan Sathi is a marketing assistant for small shops in India. This policy explains what information the app
         collects, why, who processes it, and how you can see, change or delete it.
@@ -27,6 +27,7 @@ export default async function PrivacyPage() {
         <li>Publishing: what was posted where and when, the result, and post statistics the platform shares (views, likes, comments) for your own posts.</li>
         <li>WhatsApp customers you add yourself, with their consent record.</li>
         <li>Billing: your plan, payments and invoices (card and UPI details are handled by Razorpay, never stored by us).</li>
+        <li>Reminder settings: whether you want reminder emails, and, if you turn on phone notifications, that phone&apos;s push address and keys (given by your browser), and which reminders were sent.</li>
         <li>Usage and security logs: what features were used, errors and sign-in events, to keep the service working and safe.</li>
       </ul>
 
@@ -34,6 +35,11 @@ export default async function PrivacyPage() {
       <ul>
         <li>To run the app for you: create content, make posters, reel previews and voiceovers, and publish or schedule posts only to the accounts you connect and only when you ask (or, with Premium Autopilot, after you approve each post).</li>
         <li>To show your plan, usage and analytics, and to process payments.</li>
+        <li>
+          To remind you, in the app, by email and (if you turn it on) by phone notification, before your website&apos;s paid
+          year, your free Starter month or your free trial ends. You can turn reminder emails off in Settings or with the
+          link in every reminder email, and phone notifications off in Settings.
+        </li>
         <li>To protect the service (limits against abuse, security logs) and to fix problems.</li>
       </ul>
       <p>We do not sell your data, we do not use it for advertising, and we do not use your content to train AI models.</p>
@@ -44,6 +50,11 @@ export default async function PrivacyPage() {
         <li>Google Gemini (writing post text), OpenAI (AI-designed posters), Sarvam AI (voiceovers): they receive only the text needed for the request you made, with your business details for context.</li>
         <li>Pixabay (free stock photo search): receives the search words you type.</li>
         <li>Razorpay (payments).</li>
+        <li>Resend (sending emails): receives your email address and the reminder text.</li>
+        <li>
+          Your browser&apos;s push service (for example Google for Chrome, Apple for Safari, Mozilla for Firefox), only if you
+          turn on phone notifications: delivers the reminder to your phone; the reminder text is encrypted for your phone.
+        </li>
         <li>Meta (Facebook, Instagram, WhatsApp) and Google (YouTube, Google Business Profile): receive the posts you publish to your own accounts.</li>
       </ul>
 

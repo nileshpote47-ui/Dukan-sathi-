@@ -82,6 +82,8 @@ export type MarketingPreferencesInput = z.input<typeof marketingPreferencesSchem
 export const settingsSchema = z.object({
   preferredLanguage: language,
   productUpdateEmails: z.boolean(),
+  // Reminder emails before the website year, free month or trial ends (competitor features stage 7).
+  reminderEmails: z.boolean(),
 })
 
 /**
