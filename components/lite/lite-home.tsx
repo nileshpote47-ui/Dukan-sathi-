@@ -6,6 +6,7 @@ import { IdeaActions } from '@/components/home/idea-actions'
 import { SharePostActions } from '@/components/lite/share-post-actions'
 import { StatusShareButton } from '@/components/publishing/status-share-button'
 import { BirthdaysHomeCard } from '@/components/customers/birthdays-home-card'
+import { FestivalOfferHomeCard } from '@/components/customers/festival-offer-home-card'
 import { CustomersHomeCard } from '@/components/customers/customers-home-card'
 import { ReadyHomeCard } from '@/components/ready/ready-tiles'
 import { SetupCount, SetupNext } from '@/components/setup/setup-journey'
@@ -190,6 +191,9 @@ export async function LiteHome({ business, profile }: { business: Tables<'busine
           </div>
         ) : null}
       </section>
+
+      {/* Competitor features stage 5: festival offer, from 7 days before a festival (no credits). */}
+      <FestivalOfferHomeCard t={t} category={business.business_category} />
 
       {/* Competitor features stage 4: customers' birthdays today (shown only on the day). */}
       <BirthdaysHomeCard t={t} />

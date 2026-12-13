@@ -72,6 +72,13 @@ suite is skipped. `autopilot.spec.ts` works the same way and also needs the app 
 `AUTOPILOT_TEST_CLOCK=1` (a fixed "now" for the generator; ignored in production). In that mode the generator
 prepares only the shop named in the request (`businessId`): a local server shares the database with real shops.
 
+## Festival offer (competitor features stage 5)
+
+`competitor-stage-5.spec.ts` checks the festival window for today on any server (production included). The full
+journey (Home card, picture with the offer, status size, one wa.me link per customer with the stop line) needs a
+festival nearby: start the app with `FESTIVAL_TEST_TODAY=2026-12-20` (Christmas 5 days away; ignored on every Vercel
+deployment) and run with `E2E_FESTIVAL_TODAY=2026-12-20`.
+
 ## Reel video
 
 `reel-video.spec.ts` renders real MP4 files in the test browser (WebCodecs H.264; Chromium on Linux has no AAC

@@ -6,6 +6,7 @@ import { RenewalCards } from '@/components/billing/renewal-cards'
 import { LiteHome } from '@/components/lite/lite-home'
 import { PublishSheet } from '@/components/publishing/publish-sheet'
 import { BirthdaysHomeCard } from '@/components/customers/birthdays-home-card'
+import { FestivalOfferHomeCard } from '@/components/customers/festival-offer-home-card'
 import { CustomersHomeCard } from '@/components/customers/customers-home-card'
 import { ReadyHomeCard } from '@/components/ready/ready-tiles'
 import { StatusShareButton } from '@/components/publishing/status-share-button'
@@ -204,6 +205,9 @@ export default async function HomePage() {
           <ArrowRight aria-hidden className="size-5" />
         </Link>
       )}
+
+      {/* Competitor features stage 5: festival offer, from 7 days before a festival (no credits). */}
+      <FestivalOfferHomeCard t={t} category={business.business_category} />
 
       {/* Competitor features stage 4: customers' birthdays today (shown only on the day). */}
       <BirthdaysHomeCard t={t} />

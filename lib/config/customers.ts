@@ -26,3 +26,15 @@ export const CUSTOMER_LIST_MAX = 500
 
 /** The birthdays page also lists the next this-many days (today not included). */
 export const BIRTHDAY_UPCOMING_DAYS = 7
+
+/*
+ * Festival offer (competitor features stage 5, owner's request 2026-12-13): from this many days before a festival in
+ * lib/config/festivals.ts (shop groups respected) until the festival day, Home shows "सणाची ऑफर". One page then gives
+ * the festival wish picture with the owner's own offer line (post and full-screen status sizes) and the offer message
+ * for customers, sent one at a time from the owner's own WhatsApp with the stop line always added. Nothing is stored,
+ * sent or written by AI; no credit is used.
+ */
+export const FESTIVAL_OFFER_PATH = '/dashboard/customers/festival'
+export const FESTIVAL_OFFER_DAYS_BEFORE = 7
+/** The owner's offer line: short enough to read on the picture. */
+export const FESTIVAL_OFFER_LINE_MAX = 120

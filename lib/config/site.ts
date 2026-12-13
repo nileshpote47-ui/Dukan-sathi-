@@ -21,7 +21,7 @@ export const siteConfig = {
   /** Date (YYYY-MM-DD, shown in the reader's language) the Privacy Policy was last changed. */
   legalUpdated: '2026-11-22',
   /** Date the Terms, Refund, Delivery, Contact and About pages were last changed. */
-  policiesUpdated: '2026-12-03',
+  policiesUpdated: '2026-12-13',
 } as const
 
 /**
