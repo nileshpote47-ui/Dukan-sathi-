@@ -1,5 +1,5 @@
 import 'server-only'
-import { ArrowRight, CalendarRange, ChevronRight, Gift, MapPin, MessageSquareReply, Settings, Sparkles, Users } from 'lucide-react'
+import { ArrowRight, CalendarRange, ChevronRight, Gift, MapPin, MessageSquareReply, Settings, Sparkles, Telescope, Users } from 'lucide-react'
 import Link from 'next/link'
 import { LogoutButton } from '@/components/layout/dashboard-nav'
 import { ProfileSummary } from '@/components/profile/profile-summary'
@@ -8,6 +8,7 @@ import { Progress } from '@/components/ui/progress'
 import { WebsiteVisitsCard } from '@/components/website/website-visits-card'
 import { NEARBY_PATH } from '@/lib/config/nearby'
 import { REVIEW_REPLY_PATH } from '@/lib/config/review-reply'
+import { STUDY_PATH } from '@/lib/config/synqora'
 import { WEEK_SUMMARY_PATH } from '@/lib/config/weekly-summary'
 import { getAssetUrls } from '@/lib/data/media'
 import { listOfferingsWithPhotos } from '@/lib/data/offerings'
@@ -102,6 +103,15 @@ export async function LiteMyDukaan({ business, profile }: { business: Tables<'bu
         >
           <MapPin aria-hidden className="size-5 text-primary" />
           <span className="flex-1">{t('nav.nearby')}</span>
+          <ChevronRight aria-hidden className="size-5 text-muted-foreground" />
+        </Link>
+        {/* Competitor features stage 19: Synqora's study of the shop's local market ("लवकरच" until Synqora is live). */}
+        <Link
+          href={STUDY_PATH}
+          className="flex min-h-12 items-center gap-3 rounded-xl px-3 font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          <Telescope aria-hidden className="size-5 text-primary" />
+          <span className="flex-1">{t('nav.study')}</span>
           <ChevronRight aria-hidden className="size-5 text-muted-foreground" />
         </Link>
         {/* Competitor features stage 10: a polite reply to a Google review, written by AI (one credit). */}

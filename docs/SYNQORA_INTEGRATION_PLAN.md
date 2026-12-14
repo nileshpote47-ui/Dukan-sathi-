@@ -1,7 +1,9 @@
 # Synqora ↔ DukaanSathi — integration plan (plan only, no code yet)
 
 **Status: plan written 2026-12-14** on the owner's choice "Synqora integration" → "आधी फक्त योजना लिहा" (write the plan
-first). Nothing is built, connected or deployed by this plan. Each step below needs the owner's go-ahead.
+first). Each step below needs the owner's go-ahead. **Update 2026-12-14: step 3 (DukaanSathi's side of option A) is
+built in competitor features stage 19** ([COMPETITOR_FEATURES_STAGE_19.md](COMPETITOR_FEATURES_STAGE_19.md)); the
+contract for step 2 is [SYNQORA_STUDY_API.md](SYNQORA_STUDY_API.md). Synqora itself is not connected yet.
 Synqora was read from `nileshpote47-ui/Synqora-AI` at `3013330` (read-only).
 
 ## 1. Is Synqora running on the internet now?
@@ -111,7 +113,7 @@ resolved on the server) ─► services/synqora/ (interface; mock in tests) ─�
    WhatsApp can wait, because option A does not need it.
 2. **Synqora repo:** add `POST /api/study` and the callback (signed, intake-only), plus tests. This is work in the
    Synqora repository, so it needs that repo opened for writing.
-3. **DukaanSathi stage:** `services/synqora/` (http + mock), migration `synqora_studies` + pgTAP, consent screen,
+3. **DukaanSathi stage (done, stage 19):** `services/synqora/` (http + mock), migration `synqora_studies` + pgTAP, consent screen,
    Server Action, callback route, study page, words mr/hi/en, privacy paragraph, unit + e2e (mock), phone check. Then
    deploy with the button showing "लवकरच" until the secret is set.
 4. **Switch on:** set `SYNQORA_URL` and `SYNQORA_SHARED_SECRET` in Vercel and Synqora, run one study for a test shop,

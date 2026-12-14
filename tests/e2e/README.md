@@ -121,6 +121,15 @@ server started with `PUSH_PROVIDER=mock REMINDERS_TEST_CLOCK=1` and the same sec
 `E2E_REMINDERS_TEST_CLOCK=1` in the runner: it saves a test phone, then runs fixed Mondays (the shop is new, so the
 first summary comes the Monday after this week; only that shop; nothing is really sent).
 
+## Synqora study (competitor features stage 19)
+
+`competitor-stage-19.spec.ts` needs the `synqora_studies` migration. Its first test (the page says "Coming soon" and
+the callback answers 404) runs against any server without Synqora settings, including production. The other tests run
+only with `E2E_SYNQORA_SECRET` in the runner and a local server started with `SYNQORA_PROVIDER=mock` and
+`SYNQORA_SHARED_SECRET` set to the same value (a random test value of at least 32 characters, never a real one): they
+sign callbacks with it. A description containing `[mock:fail]` makes the test Synqora refuse a request. User A may
+tap "start" only 5 times in 10 minutes (`synqora_study`), so wait before running it again.
+
 ## Reel video
 
 `reel-video.spec.ts` renders real MP4 files in the test browser (WebCodecs H.264; Chromium on Linux has no AAC

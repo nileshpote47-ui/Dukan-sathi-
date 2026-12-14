@@ -45,6 +45,10 @@ export const RATE_LIMITS = {
   nearby_find: { limit: 5, windowSeconds: 10 * 60 },
   nearby_compare: { limit: 5, windowSeconds: 10 * 60 },
   nearby_choose: { limit: 20, windowSeconds: 10 * 60 },
+  // Competitor features stage 19: asking Synqora for the study (the database also allows one a month and one at a
+  // time) and removing a study.
+  synqora_study: { limit: 5, windowSeconds: 10 * 60 },
+  synqora_forget: { limit: 10, windowSeconds: 10 * 60 },
   // Website address check while the owner types (Phase 10, Stage D); saving checks again.
   site_slug_check: { limit: 30, windowSeconds: 60 },
 } as const satisfies Record<string, { limit: number; windowSeconds: number }>

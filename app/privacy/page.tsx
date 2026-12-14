@@ -58,6 +58,12 @@ export default async function PrivacyPage() {
           turn on phone notifications: delivers the reminder to your phone; the reminder text is encrypted for your phone.
         </li>
         <li>Meta (Facebook, Instagram, WhatsApp) and Google (YouTube, Google Business Profile): receive the posts you publish to your own accounts.</li>
+        <li>
+          Synqora (the business study, only when you ask for it after the consent screen): receives only your shop&apos;s
+          name, description, pincode, village, taluka and district, your products and services, who your customers are,
+          how you sell and the study&apos;s language. Never your phone, email, WhatsApp number, UPI ID, customers or name.
+          Synqora uses AI to write the study.
+        </li>
       </ul>
 
       <h2>Google user data</h2>
@@ -104,6 +110,7 @@ export default async function PrivacyPage() {
       <ul>
         <li>See and change your business details, content and settings in the app at any time.</li>
         <li>Delete content, pictures and posters in the app; disconnect any platform from Connected accounts.</li>
+        <li>Remove a business study from its page: it is removed in Dukaan Sathi and Synqora is asked to remove its copy.</li>
         <li>
           To delete your whole account and all its data, <ContactLine /> from the email address of your account. We delete
           it within 30 days and confirm by email. Facebook, Instagram, YouTube and Google permissions can also be removed

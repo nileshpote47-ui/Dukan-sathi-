@@ -63,6 +63,8 @@ export const PUBLIC_ROUTES = [
   '/site',
   // Website visits (competitor features stage 16): "someone opened this page" from the shop's own address (no session).
   '/api/site-visit',
+  // Synqora's study answer (competitor features stage 19): no session; verified by the shared-secret signature.
+  '/api/synqora/callback',
   // A shop's shared link (competitor features stage 3): keeps the code, then opens sign-up.
   '/r',
   // Health check for uptime monitoring (no user data).

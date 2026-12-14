@@ -1,4 +1,5 @@
 import { PROFILE_PREVIEW, PROFILE_STEPS, isRequiredProfileStep, type ProfileStep } from '@/lib/config/profile-steps'
+import { STUDY_PATH } from '@/lib/config/synqora'
 
 /*
  * Where each screen of the Lite profile journey leads (Phase 10, Stage C). Pure, so it is unit-tested.
@@ -6,7 +7,7 @@ import { PROFILE_PREVIEW, PROFILE_STEPS, isRequiredProfileStep, type ProfileStep
  * Next then go straight back there, and there is no "नंतर करतो".
  */
 
-export const PROFILE_RETURN_TARGETS = ['preview', 'shop', 'rates', 'card', 'join'] as const
+export const PROFILE_RETURN_TARGETS = ['preview', 'shop', 'rates', 'card', 'join', 'study'] as const
 export type ProfileReturnTo = (typeof PROFILE_RETURN_TARGETS)[number]
 
 export const parseReturnTo = (value: unknown): ProfileReturnTo | null =>
@@ -19,6 +20,8 @@ const RETURN_HREFS: Record<ProfileReturnTo, string> = {
   rates: '/dashboard/ready/rate-card',
   card: '/dashboard/ready/visiting-card',
   join: '/dashboard/ready/join',
+  // Competitor features stage 19: the Synqora study needs a description and a pincode.
+  study: STUDY_PATH,
 }
 
 export const returnHref = (to: ProfileReturnTo) => RETURN_HREFS[to]

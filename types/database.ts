@@ -1825,6 +1825,50 @@ export type Database = {
           },
         ]
       }
+      synqora_studies: {
+        Row: {
+          business_id: string
+          finished_at: string | null
+          id: string
+          language: string
+          owner_id: string
+          requested_at: string
+          sales_mode: string
+          status: string
+          study: Json | null
+        }
+        Insert: {
+          business_id: string
+          finished_at?: string | null
+          id?: string
+          language: string
+          owner_id: string
+          requested_at?: string
+          sales_mode: string
+          status?: string
+          study?: Json | null
+        }
+        Update: {
+          business_id?: string
+          finished_at?: string | null
+          id?: string
+          language?: string
+          owner_id?: string
+          requested_at?: string
+          sales_mode?: string
+          status?: string
+          study?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "synqora_studies_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       setup_questions: {
         Row: {
           asked_at: string
@@ -2232,6 +2276,19 @@ export type Database = {
       shop_website_slug_free: {
         Args: { p_slug: string }
         Returns: boolean
+      }
+      synqora_study_begin: {
+        Args: { p_language: string; p_sales_mode: string; p_secret: string }
+        Returns: Json
+      }
+      synqora_study_finish: {
+        Args: { p_id: string; p_secret: string; p_status: string; p_study: Json | null }
+        Returns: string
+      }
+      synqora_study_forget: { Args: { p_id: string }; Returns: boolean }
+      synqora_study_release: {
+        Args: { p_id: string; p_secret: string }
+        Returns: undefined
       }
       website_count_visit: { Args: { p_slug: string }; Returns: boolean }
       week_summary: {

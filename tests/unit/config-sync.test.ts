@@ -72,7 +72,8 @@ describe('config matches the database', () => {
       expect([...latest![1].matchAll(/'([^']+)'/g)].map((m) => m[1])).toEqual([...CONTENT_TYPES])
     }
     expect(checkValues('status', 'content_workflow')).toEqual([...CONTENT_STATUSES])
-    expect(checkValues('language')).toEqual([...LANGUAGE_CODES])
+    // Content items' language (the Synqora study has its own language column: tests/unit/competitor-stage-19.test.ts).
+    expect(checkValues('language', 'content_workflow')).toEqual([...LANGUAGE_CODES])
     expect(checkValues('content_language')).toEqual([...LANGUAGE_CODES])
   })
 
