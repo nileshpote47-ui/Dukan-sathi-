@@ -1,6 +1,6 @@
 # Competitor features stage 19 — "Synqora अभ्यास", DukaanSathi's side
 
-**Status: built and tested; the page shows "लवकरच" in production until Synqora is live** (owner's choice "Synqora
+**Status: deployed to production 2026-12-14 (release `a3f2e14`); the page shows "लवकरच" until Synqora is live** (owner's choice "Synqora
 अभ्यास — DukaanSathi बाजू", picked together with "आठवड्याचा हिशोब (शिफारस)" on 2026-12-14). It follows option A of
 [SYNQORA_INTEGRATION_PLAN.md](SYNQORA_INTEGRATION_PLAN.md). Decisions were made on the owner's standing "dont ask me
 do on your own" and are listed below; the owner can ask for any of them to change.
@@ -119,6 +119,13 @@ the server secret.
   `components/lite/lite-my-dukaan.tsx`, `lib/profile/journey.ts` (back to the study page), `app/privacy/page.tsx`,
   `types/database.ts`, `lib/i18n/messages/{en,mr,hi}.ts`, `.env.example`, `tests/unit/config-sync.test.ts`,
   `CLAUDE.md`, `tests/e2e/README.md`, `PROJECT_PHASES.md`, `docs/SYNQORA_INTEGRATION_PLAN.md`.
+
+## Production (2026-12-14)
+
+Health `a3f2e14`; `/dashboard/study` signed out goes to the sign-in page; `POST /api/synqora/callback` answers 404
+(Synqora not set up); the privacy page names Synqora, what it receives and how to remove a study; stage 19 e2e on
+production with Lite on: the "Coming soon" test passed (the other 4 need the local test Synqora; checked locally); no
+runtime errors; no test shops and no study rows left (checked with SQL).
 
 ## What is left (Synqora's side and the owner)
 
