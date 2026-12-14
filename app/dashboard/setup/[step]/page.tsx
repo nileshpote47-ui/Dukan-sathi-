@@ -14,6 +14,7 @@ import { statusLabel } from '@/components/setup/setup-journey'
 import { StepGuide } from '@/components/setup/step-guide'
 import { PublishWebsiteButton } from '@/components/setup/website-actions'
 import { WebsiteBuilder } from '@/components/setup/website-builder'
+import { WebsiteVisitsCard } from '@/components/website/website-visits-card'
 import { buttonVariants } from '@/components/ui/button'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { requireOnboardedBusiness } from '@/lib/auth/dal'
@@ -21,10 +22,11 @@ import { allowedChannels, freeSlots } from '@/lib/billing/channels'
 import { formatPrice } from '@/lib/billing/format'
 import { canRenewWebsite, websiteYear } from '@/lib/billing/products'
 import { stepFromSlug, type SetupStep } from '@/lib/config/setup'
-import { isWebsiteTemplate, siteAddress, siteUrlFor } from '@/lib/config/website'
+import { isWebsiteTemplate, siteAddress } from '@/lib/config/website'
 import { getBillingOverview } from '@/lib/data/billing'
 import { listSocialAccounts } from '@/lib/data/publishing'
 import { getSetupState, type SetupState } from '@/lib/data/setup'
+import { getWebsiteVisits } from '@/lib/data/website-visits'
 import { pictureLanguage } from '@/lib/data/ready'
 import { getModeState } from '@/lib/modes/mode'
 import { reviewMessage } from '@/lib/ready/facts'
@@ -38,6 +40,7 @@ import type { StepState } from '@/lib/setup/status'
 import { cn } from '@/lib/utils/cn'
 import { formatDate, intlLocale } from '@/lib/utils/datetime'
 import { suggestSlugs } from '@/lib/website/slug'
+import { ownerSiteUrl } from '@/lib/website/visits'
 import { isAIConfigured } from '@/services/ai/provider'
 import { getConnector } from '@/services/publishing/registry'
 import { isMetaAppLive, isPublishingReady } from '@/services/publishing/env'
@@ -145,11 +148,14 @@ async function WebsiteStep({ state, current, t, locale, paid }: { state: SetupSt
   const site = state.website
   const automatic = state.summary.path === 'AUTOMATIC'
   const suggestions = suggestSlugs(state.business.business_name, state.business.village)
+  const visits = await getWebsiteVisits()
   return (
     <>
       {current.status === 'DONE' && site && (
         <DoneNote text={t('setup.website.live', { address: siteAddress(site.slug) })} />
       )}
+      {/* Competitor features stage 16: how many people opened it (the open button is below). */}
+      {visits && <WebsiteVisitsCard visits={visits} t={t} locale={locale} links={false} />}
       <WebsiteYear state={state} t={t} locale={locale} paid={paid} />
       <Block title={t('setup.website.stepAddress')}>
         <WebsiteBuilder
@@ -193,7 +199,7 @@ async function WebsiteStep({ state, current, t, locale, paid }: { state: SetupSt
         </Block>
       )}
       {site?.status === 'PUBLISHED' && (
-        <a href={siteUrlFor(site.slug)} target="_blank" rel="noopener noreferrer" className={cn(buttonVariants({ size: 'lg', variant: 'secondary' }), 'w-full rounded-2xl')}>
+        <a href={ownerSiteUrl(site.slug)} target="_blank" rel="noopener noreferrer" className={cn(buttonVariants({ size: 'lg', variant: 'secondary' }), 'w-full rounded-2xl')}>
           <Globe aria-hidden className="size-5" />
           {t('setup.website.open')}
           <ExternalLink aria-hidden className="size-4" />

@@ -102,6 +102,17 @@ nothing is really sent).
 any other `E2E_BASE_URL`: AI writing on production is a paid service). It passes in Pro and with `LITE_MODE=on`. A
 review containing `[mock:fail]` simulates an AI outage; the test checks that the AI post is given back.
 
+## Website visits (competitor features stage 16)
+
+`competitor-stage-16.spec.ts` always checks that a draft website counts nothing (works against any server; the shop
+address part runs only on a local server, through `<slug>.localhost`). Its second test needs a **published** website of
+test user A, which owners cannot make without paying; prepare one with SQL (Supabase SQL editor) before the run: a shop
+for user A, a `business_setup` row (`setup_path = 'MANUAL'`) and a `shop_websites` row with `status = 'PUBLISHED'`, a
+snapshot (copy one made by the website preview of a test shop), `approved_at`/`published_at` = now and
+`paid_until` = now + 1 year. Run with `E2E_VISITS_SLUG=<that slug>`, and on its own: the other suites' clean-up deletes
+user A's shops. Afterwards delete that shop (`delete from public.businesses where id = '<id>'` removes the website and
+its visit numbers) and check `shop_website_visits` has no rows of the test users.
+
 ## Reel video
 
 `reel-video.spec.ts` renders real MP4 files in the test browser (WebCodecs H.264; Chromium on Linux has no AAC

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { ShopSite, ShopSiteClosed } from '@/components/site/shop-site'
+import { VisitCounter } from '@/components/site/visit-counter'
 import { siteUrlFor } from '@/lib/config/website'
 import { getPublicSite } from '@/lib/data/public-site'
 import { getTranslator } from '@/lib/i18n'
@@ -31,5 +32,11 @@ export default async function ShopSitePage({ params }: PageProps<'/site/[slug]'>
   const site = await getPublicSite(slug)
   if (!site) notFound()
   if (site.status === 'CLOSED') return <ShopSiteClosed t={getTranslator('mr')} />
-  return <ShopSite content={site.content} template={site.template} t={getTranslator(site.content.language)} />
+  return (
+    <>
+      <ShopSite content={site.content} template={site.template} t={getTranslator(site.content.language)} />
+      {/* Competitor features stage 16: counts the visit (one phone once a day; nothing about the visitor is kept). */}
+      <VisitCounter slug={slug} />
+    </>
+  )
 }

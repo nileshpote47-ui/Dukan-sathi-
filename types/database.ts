@@ -1761,6 +1761,20 @@ export type Database = {
           },
         ]
       }
+      shop_website_visits: {
+        Row: { business_id: string; day: string; owner_id: string; visits: number }
+        Insert: { business_id: string; day: string; owner_id: string; visits?: number }
+        Update: { business_id?: string; day?: string; owner_id?: string; visits?: number }
+        Relationships: [
+          {
+            foreignKeyName: "shop_website_visits_business_owner_fkey"
+            columns: ["business_id", "owner_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id", "owner_id"]
+          },
+        ]
+      }
       shop_websites: {
         Row: {
           approved_at: string | null
@@ -2216,6 +2230,7 @@ export type Database = {
         Args: { p_slug: string }
         Returns: boolean
       }
+      website_count_visit: { Args: { p_slug: string }; Returns: boolean }
     }
     Enums: {
       [_ in never]: never

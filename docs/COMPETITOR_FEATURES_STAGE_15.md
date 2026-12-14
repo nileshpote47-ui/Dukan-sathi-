@@ -1,6 +1,6 @@
 # Competitor features stage 15 — keep what the owner wrote when the net drops
 
-**Status: built and checked 2026-12-14** (owner's choice "Net गेलं तरी लिहिलेलं जपणं (शिफारस)", the first of the three
+**Status: deployed to production 2026-12-14 (release `dfe525a`)** (owner's choice "Net गेलं तरी लिहिलेलं जपणं (शिफारस)", the first of the three
 picked on 2026-12-14: then "Website ला किती लोक आले" and the Synqora plan). Decisions were made on the owner's standing
 "dont ask me do on your own" and are listed below; the owner can ask for any of them to change.
 
@@ -71,3 +71,8 @@ The privacy policy has a new paragraph ("On your own phone") saying exactly this
   `app/dashboard/layout.tsx`, `app/profile/layout.tsx`, `components/layout/dashboard-nav.tsx` (log out),
   `components/layout/route-error.tsx`, `components/customers/{send-list,offer-sender,festival-offer-maker}.tsx`
   (imports only), `lib/i18n/error-words.ts`, `lib/i18n/messages/{en,mr,hi}.ts`, `app/privacy/page.tsx`, `CLAUDE.md`.
+
+## Production (2026-12-14)
+
+Health `dfe525a`; stage 15 e2e on production with Lite on: 3 passed, 1 skipped (Create is Pro only; nothing was sent);
+no runtime errors; test data removed (checked with SQL).

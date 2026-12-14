@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server'
+import { VISIT_PATH, visitRoute } from '@/lib/config/website-visits'
 import { updateSession } from '@/lib/supabase/proxy'
 import { canonicalRedirect } from '@/lib/utils/canonical-host'
 import { shopSitePath, shopSlugFromHost } from '@/lib/website/host'
@@ -9,7 +10,8 @@ export async function proxy(request: NextRequest) {
   const shop = shopSlugFromHost(request.headers.get('host'))
   if (shop) {
     const url = request.nextUrl.clone()
-    url.pathname = shopSitePath(shop)
+    // Website visits (competitor features stage 16): the visitor's page says "opened" with POST /visit.
+    url.pathname = request.method === 'POST' && request.nextUrl.pathname === VISIT_PATH ? visitRoute(shop) : shopSitePath(shop)
     url.search = ''
     return NextResponse.rewrite(url)
   }

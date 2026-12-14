@@ -9,6 +9,7 @@ import { GoogleHealthLine } from '@/components/setup/google-health-card'
 import { setupStepPath } from '@/lib/config/setup'
 import { googleProfileHealth } from '@/lib/setup/google-health'
 import { BrandKitEditor } from '@/components/my-dukaan/brand-kit-editor'
+import { WebsiteVisitsCard } from '@/components/website/website-visits-card'
 import { AccountStatusBadge, ChannelLabel } from '@/components/publishing/badges'
 import { buttonVariants } from '@/components/ui/button'
 import { Card, CardTitle } from '@/components/ui/card'
@@ -18,11 +19,13 @@ import { MORE_SECTIONS, NAV_GROUPS } from '@/lib/config/navigation'
 import { getBillingOverview } from '@/lib/data/billing'
 import { getBrandKit } from '@/lib/data/brand-kit'
 import { getSetupState } from '@/lib/data/setup'
+import { getWebsiteVisits } from '@/lib/data/website-visits'
 import { listSocialAccounts } from '@/lib/data/publishing'
 import { getTranslator, type MessageKey } from '@/lib/i18n'
 import { getModeState } from '@/lib/modes/mode'
 import { formatLocation, profileCompletion } from '@/lib/utils/business'
 import { cn } from '@/lib/utils/cn'
+import { intlLocale } from '@/lib/utils/datetime'
 
 export const metadata: Metadata = { title: 'My Dukaan' }
 
@@ -37,7 +40,7 @@ export default async function MyDukaanPage() {
   const [{ business: b, profile }, mode] = await Promise.all([requireOnboardedBusiness(), getModeState()])
   // Lite (Phase 10, Stage C): the shop as customers see it, with "बदला" on each part.
   if (mode.mode === 'LITE') return <LiteMyDukaan business={b} profile={profile} />
-  const [kit, accounts, billing, setup] = await Promise.all([getBrandKit(), listSocialAccounts(), getBillingOverview(), getSetupState()])
+  const [kit, accounts, billing, setup, visits] = await Promise.all([getBrandKit(), listSocialAccounts(), getBillingOverview(), getSetupState(), getWebsiteVisits()])
   const t = getTranslator(profile?.preferred_language)
   const completion = profileCompletion(b)
   const address = [b.address_line, formatLocation(b)].filter(Boolean).join(', ')
@@ -154,6 +157,9 @@ export default async function MyDukaanPage() {
           </Link>
         )}
       </Card>
+
+      {/* Competitor features stage 16: how many people opened the shop's website (owner only). */}
+      {visits && <WebsiteVisitsCard visits={visits} t={t} locale={intlLocale(profile?.preferred_language)} />}
 
       <Card>
         <div className="flex items-center justify-between gap-2">

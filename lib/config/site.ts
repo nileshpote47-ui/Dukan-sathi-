@@ -61,6 +61,8 @@ export const PUBLIC_ROUTES = [
   '/shipping-policy',
   // Shop websites (Phase 10, Stage D): only the owner-approved snapshot of a published site.
   '/site',
+  // Website visits (competitor features stage 16): "someone opened this page" from the shop's own address (no session).
+  '/api/site-visit',
   // A shop's shared link (competitor features stage 3): keeps the code, then opens sign-up.
   '/r',
   // Health check for uptime monitoring (no user data).

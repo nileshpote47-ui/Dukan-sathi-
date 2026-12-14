@@ -6,7 +6,8 @@ import { Progress } from '@/components/ui/progress'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { StepCard } from '@/components/ui/step-card'
 import { setupStepPath, type SetupStatus } from '@/lib/config/setup'
-import { siteAddress, siteUrlFor } from '@/lib/config/website'
+import { siteAddress } from '@/lib/config/website'
+import { ownerSiteUrl } from '@/lib/website/visits'
 import type { SetupState } from '@/lib/data/setup'
 import type { MessageKey, Translate } from '@/lib/i18n'
 import { SETUP_STEP_ICONS } from '@/lib/setup/guides'
@@ -114,7 +115,7 @@ export function SetupFinish({
 }) {
   const { summary, website, business, setup } = state
   const live: { key: string; label: string; value: string; href?: string; external?: boolean }[] = []
-  if (website?.status === 'PUBLISHED') live.push({ key: 'web', label: t('setup.step.WEBSITE.title'), value: siteAddress(website.slug), href: siteUrlFor(website.slug), external: true })
+  if (website?.status === 'PUBLISHED') live.push({ key: 'web', label: t('setup.step.WEBSITE.title'), value: siteAddress(website.slug), href: ownerSiteUrl(website.slug), external: true })
   if (business.google_business_url) live.push({ key: 'google', label: t('setup.step.GOOGLE_PROFILE.title'), value: t('setup.finish.openMaps'), href: business.google_business_url, external: true })
   for (const a of accountNames) live.push({ key: `${a.channel}-${a.name}`, label: t(`publishing.channel.${a.channel}` as MessageKey), value: a.name })
   if (setup?.google_review_url) live.push({ key: 'qr', label: t('setup.step.REVIEW_QR.title'), value: t('setup.finish.openQr'), href: '/dashboard/setup/review-qr' })

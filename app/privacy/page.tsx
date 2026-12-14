@@ -83,6 +83,13 @@ export default async function PrivacyPage() {
         you have already sent an offer or wish to. A customer&apos;s review you are replying to is kept only until you close
         that tab. None of this reaches our servers until you tap to send it, and Log out removes it from the phone.
       </p>
+      <p>
+        People who open a shop&apos;s website: we count how many times the website was opened each day, as one number per
+        shop per day, and show it only to that shop&apos;s owner. We do not keep anything about the visitor: no network
+        address, phone, browser details or cookie. The visitor&apos;s own browser remembers only the date it was last
+        counted, so one phone is counted once a day; that date never leaves the phone. Daily numbers are removed after
+        about 13 months.
+      </p>
 
       <h2>How long we keep it</h2>
       <p>

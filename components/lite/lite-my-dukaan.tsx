@@ -5,10 +5,12 @@ import { LogoutButton } from '@/components/layout/dashboard-nav'
 import { ProfileSummary } from '@/components/profile/profile-summary'
 import { buttonVariants } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
+import { WebsiteVisitsCard } from '@/components/website/website-visits-card'
 import { NEARBY_PATH } from '@/lib/config/nearby'
 import { REVIEW_REPLY_PATH } from '@/lib/config/review-reply'
 import { getAssetUrls } from '@/lib/data/media'
 import { listOfferingsWithPhotos } from '@/lib/data/offerings'
+import { getWebsiteVisits } from '@/lib/data/website-visits'
 import { getTranslator } from '@/lib/i18n'
 import { stepHref } from '@/lib/profile/journey'
 import { profileProgress } from '@/lib/profile/progress'
@@ -22,7 +24,11 @@ import type { Tables } from '@/types/database'
  * accounts and billing stay in Pro.
  */
 export async function LiteMyDukaan({ business, profile }: { business: Tables<'businesses'>; profile: Tables<'profiles'> | null }) {
-  const [offerings, urls] = await Promise.all([listOfferingsWithPhotos(), business.logo_asset_id ? getAssetUrls([business.logo_asset_id]) : Promise.resolve<Record<string, string>>({})])
+  const [offerings, urls, visits] = await Promise.all([
+    listOfferingsWithPhotos(),
+    business.logo_asset_id ? getAssetUrls([business.logo_asset_id]) : Promise.resolve<Record<string, string>>({}),
+    getWebsiteVisits(),
+  ])
   const t = getTranslator(profile?.preferred_language)
   const progress = profileProgress({ business, offeringsCount: offerings.length })
 
@@ -46,6 +52,9 @@ export async function LiteMyDukaan({ business, profile }: { business: Tables<'bu
           </Link>
         </section>
       )}
+
+      {/* Competitor features stage 16: how many people opened the shop's website (owner only). */}
+      {visits && <WebsiteVisitsCard visits={visits} t={t} locale={intlLocale(profile?.preferred_language)} />}
 
       <ProfileSummary
         business={business}
