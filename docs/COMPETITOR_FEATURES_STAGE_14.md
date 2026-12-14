@@ -1,6 +1,6 @@
 # Competitor features stage 14 — read the Google review aloud
 
-**Status: built and checked 2026-12-14** (owner's choice "Review reply ला बोलून review टाकणं", the last of the three
+**Status: deployed 2026-12-14 (release `7b2b71c`)** (owner's choice "Review reply ला बोलून review टाकणं", the last of the three
 picked on 2026-12-14). Decisions were made on the owner's standing "dont ask me do on your own" and are listed below;
 the owner can ask for any of them to change.
 
