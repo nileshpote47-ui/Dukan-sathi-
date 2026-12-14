@@ -1,6 +1,6 @@
 # Competitor features stage 16 — how many people saw the shop's website
 
-**Status: built and checked 2026-12-14** (owner's choice "Website ला किती लोक आले", the second of the three picked on
+**Status: deployed to production 2026-12-14 (release `70ceefb`)** (owner's choice "Website ला किती लोक आले", the second of the three picked on
 2026-12-14: after "Net गेलं तरी लिहिलेलं जपणं" and before the Synqora plan). Decisions were made on the owner's standing
 "dont ask me do on your own" and are listed below; the owner can ask for any of them to change.
 
@@ -87,3 +87,11 @@ security-definer function can be called without signing in (like `public_shop_we
   `app/dashboard/my-dukaan/page.tsx`, `components/lite/lite-my-dukaan.tsx`, `app/dashboard/setup/[step]/page.tsx`,
   `components/setup/setup-journey.tsx`, `types/database.ts`, `lib/i18n/messages/{en,mr,hi}.ts`, `app/privacy/page.tsx`,
   `CLAUDE.md`, `tests/e2e/README.md`.
+
+## Production (2026-12-14)
+
+Health `70ceefb`; `POST /api/site-visit/<anything>` answers 204; on a prepared test website one browser visit was
+counted (4 → 5) and a curl and a WhatsApp-preview request were not; My Dukaan (Lite on) shows the card with the owner
+link `https://<slug>.dukaansathi.co.in/?from=owner` and no sideways scrolling; stage 16 e2e on production: 1 passed,
+1 skipped (it needs the shop address, which the test machine's network does not allow; checked locally); the privacy
+paragraph is live; no runtime errors; test data removed (checked with SQL).

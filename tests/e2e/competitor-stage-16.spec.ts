@@ -68,7 +68,11 @@ test('a draft website counts nothing and shows no card; the shop address reaches
 
   // Locally the shop address works too: POST /visit is counted (here: nothing, it is a draft); GET /visit is the page.
   // (The browser itself resolves <slug>.localhost, so the page does these requests.)
-  test.skip(!LOCAL, 'Shop addresses are checked locally (<slug>.localhost)')
+  // A deployed site's shop subdomains are not reachable from every test machine: that part runs only locally.
+  if (!LOCAL) {
+    test.info().annotations.push({ type: 'note', description: 'Shop address part checked only on a local server' })
+    return
+  }
   expect((await page.goto(`${shopOrigin(DRAFT)}/visit`))?.status()).toBe(404)
   expect(await page.evaluate(async () => (await fetch('/visit', { method: 'POST' })).status)).toBe(204)
   expect(await page.evaluate(async () => (await fetch('/visit', { method: 'POST' })).status)).toBe(204)
