@@ -1,6 +1,6 @@
 # Competitor features stage 13 — app speed on cheap Android phones and slow internet
 
-**Status: built and checked 2026-12-14** (owner's choice "App चा वेग: स्वस्त Android + कमी net", the second of the
+**Status: deployed 2026-12-14 (release `afd621c`)** (owner's choice "App चा वेग: स्वस्त Android + कमी net", the second of the
 three picked on 2026-12-14; "Review reply ला बोलून review टाकणं" comes next). Decisions were made on the owner's
 standing "dont ask me do on your own" and are listed below; the owner can ask for any of them to change.
 
@@ -65,8 +65,21 @@ Home 4.1 → 2.7 s, Poster 2.2 → 1.3 s, Calendar 2.3 → 1.2 s.
 Not changed: moving from one page to another after a tap (Home → Create took 1.5–2.5 s in both builds) is mostly the
 server preparing the page; this stage did not change it and does not claim to.
 
-Production (Lite on) was measured with the same test before and after the deploy; the numbers are in the ledger
-(`PROJECT_PHASES.md`).
+## Production (Lite on), the same test before → after the deploy
+
+Slow internet, first visit:
+
+| Page | Page ready (load) | Main content shown (LCP) | HTML size | Fonts |
+|---|---|---|---|---|
+| Sign-in | 13.5 → 6.1 s | 6.8 → 4.9 s | 53 → 6 KB | 158 → 0 KB |
+| Home | 17.9 → 8.0 s | 6.7 → 1.8 s | 75 → 13 KB | 323 → 0 KB |
+| Ready pictures | 16.9 → 7.7 s | 2.4 → 1.4 s | 72 → 10 KB | 323 → 0 KB |
+| Customers | 18.1 → 9.2 s | 2.7 → 1.6 s | 74 → 11 KB | 323 → 0 KB |
+| My Dukaan | 17.1 → 8.1 s | 7.2 → 2.0 s | 74 → 12 KB | 323 → 0 KB |
+
+Slow internet, daily use: Home 3.0 → 1.5 s, Ready pictures 2.2 → 1.0 s, Customers 2.8 → 1.5 s, My Dukaan 2.2 → 1.1 s.
+Normal phone internet: sign-in 6.3 → 3.4 s; other first visits about 5 → 4.5 s (the brand fonts still load there, as
+before).
 
 ## Decisions (owner's standing go-ahead)
 

@@ -70,7 +70,7 @@ test('My Dukaan opens the reply page; a reply is written, can be changed and cop
 
   // Another reply, in Marathi, for a happy review: no phone number, one more AI post.
   await form.getByRole('button', { name: '5 stars' }).click()
-  await form.getByRole('button', { name: 'मराठी' }).click()
+  await form.getByRole('group', { name: 'Language of the reply' }).getByRole('button', { name: 'मराठी' }).click()
   await form.getByRole('button', { name: 'Write another reply' }).click()
   await expect(reply).toHaveValue(/^Ramesh, तुमच्या छान शब्दांसाठी धन्यवाद\. - Shree Ganesh Kirana/)
   expect(await aiPosts()).toEqual({ used: before.used + 2, reserved: 0 })

@@ -1894,6 +1894,8 @@ export const hi: Partial<Messages> = {
   'reviewReply.help': "ग्राहक ने Google पर जो review लिखा है, उसे यहां paste करें। AI आपकी दुकान की ओर से छोटा, विनम्र जवाब लिखेगा। उसे पढ़ें, चाहें तो बदलें और Google पर खुद डालें।",
   'reviewReply.reviewLabel': "ग्राहक का review",
   'reviewReply.reviewPlaceholder': "review यहां paste करें",
+  'reviewReply.speakLabel': "या माइक दबाएँ और review ज़ोर से पढ़ें",
+  'reviewReply.speakLanguage': "पढ़ने की भाषा",
   'reviewReply.starsLabel': "ग्राहक ने कितने स्टार दिए? (वैकल्पिक)",
   'reviewReply.stars': "{count} स्टार",
   'reviewReply.more': "नाम और भाषा (वैकल्पिक)",

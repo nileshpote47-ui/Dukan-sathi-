@@ -1,13 +1,14 @@
 'use client'
 
 import { Check, Copy, ExternalLink, RefreshCw, Sparkles, Star } from 'lucide-react'
-import { useId, useState, useTransition } from 'react'
+import { useId, useRef, useState, useTransition } from 'react'
 import { writeReviewReplyAction } from '@/app/dashboard/review-reply/actions'
+import { useSpeechSupported, VoiceButton } from '@/components/create/voice-button'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Chip } from '@/components/ui/chip'
 import { Input, Textarea } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
-import { LANGUAGES, type LanguageCode } from '@/lib/config/languages'
+import { isLanguageCode, LANGUAGES, type LanguageCode } from '@/lib/config/languages'
 import { REVIEW_NAME_MAX, REVIEW_STARS, REVIEW_TEXT_MAX } from '@/lib/config/review-reply'
 import { useI18n } from '@/lib/i18n/provider'
 import { cn } from '@/lib/utils/cn'
@@ -17,6 +18,11 @@ import { decodeMessage } from '@/lib/validation/messages'
  * "Google review ला उत्तर" (competitor features stage 10): one box for the customer's review, optional stars, and one
  * main button. The name and the reply's language are folded. The reply comes back into an editable box with Copy and
  * "Google वर उघडा"; nothing is saved, and the owner posts the reply on Google themselves.
+ *
+ * Speaking the review (competitor features stage 14, owner's choice 2026-12-14): where the phone's browser can turn
+ * speech into text, a microphone under the box lets the owner read the review aloud instead of pasting it, in the
+ * language they pick (the app's language at first). The phone's own speech typing writes the words into the box,
+ * after anything already there; only the box's text goes to the server, and only when the owner taps "Write a reply".
  */
 export function ReviewReplyForm({
   language,
@@ -29,9 +35,12 @@ export function ReviewReplyForm({
   outOfUses: boolean
   mapsLink: string | null
 }) {
-  const { t } = useI18n()
-  const ids = { review: useId(), name: useId(), reply: useId() }
+  const { t, locale } = useI18n()
+  const ids = { review: useId(), name: useId(), reply: useId(), speakLang: useId() }
   const [review, setReview] = useState('')
+  const speech = useSpeechSupported()
+  const [speakLang, setSpeakLang] = useState<LanguageCode>(isLanguageCode(locale) ? locale : language)
+  const spokenAfter = useRef('')
   const [stars, setStars] = useState<number | null>(null)
   const [name, setName] = useState('')
   const [lang, setLang] = useState<LanguageCode>(language)
@@ -89,6 +98,32 @@ export function ReviewReplyForm({
           maxLength={REVIEW_TEXT_MAX}
           placeholder={t('reviewReply.reviewPlaceholder')}
         />
+        {speech && (
+          <div className="flex items-start gap-3" data-testid="review-voice">
+            <VoiceButton
+              language={speakLang}
+              className="items-start [&>[role=alert]]:text-left"
+              onStart={() => {
+                spokenAfter.current = review.trim()
+                setError(null)
+              }}
+              onText={(heard) => setReview((spokenAfter.current ? `${spokenAfter.current} ${heard}` : heard).slice(0, REVIEW_TEXT_MAX))}
+            />
+            <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+              <span className="text-sm font-semibold">{t('reviewReply.speakLabel')}</span>
+              <span id={ids.speakLang} className="text-xs text-muted-foreground">
+                {t('reviewReply.speakLanguage')}
+              </span>
+              <div role="group" aria-labelledby={ids.speakLang} className="flex flex-wrap gap-2">
+                {LANGUAGES.map((l) => (
+                  <Chip key={l.code} selected={speakLang === l.code} onClick={() => setSpeakLang(l.code)} lang={l.code}>
+                    {l.nativeLabel}
+                  </Chip>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
         <div role="group" aria-label={t('reviewReply.starsLabel')} className="flex flex-col gap-2">
           <span className="text-sm font-semibold">{t('reviewReply.starsLabel')}</span>
           <div className="grid grid-cols-5 gap-1.5">

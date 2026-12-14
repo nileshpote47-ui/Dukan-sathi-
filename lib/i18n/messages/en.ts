@@ -2057,6 +2057,8 @@ export const en = {
   'reviewReply.help': "Paste a customer's review from Google. AI writes a short, polite reply from your shop. Check it, change it if you like, and post it on Google yourself.",
   'reviewReply.reviewLabel': "Customer's review",
   'reviewReply.reviewPlaceholder': "Paste the review here",
+  'reviewReply.speakLabel': "Or tap the mic and read the review aloud",
+  'reviewReply.speakLanguage': "Reading in",
   'reviewReply.starsLabel': "How many stars did they give? (optional)",
   'reviewReply.stars': "{count} stars",
   'reviewReply.more': "Name and language (optional)",
