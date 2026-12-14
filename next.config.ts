@@ -43,6 +43,11 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // Background music for reels (lib/config/music.ts): file names carry the version, so a phone may keep them.
+        source: '/music/:file*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+      },
+      {
         // The service worker that shows reminder notifications (competitor features stage 7): always fetched fresh
         // so a fix reaches phones at once, and allowed to load nothing but itself.
         source: '/sw.js',

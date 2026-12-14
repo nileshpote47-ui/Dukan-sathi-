@@ -1,10 +1,11 @@
-import { ArrowLeft, Film, Mic } from 'lucide-react'
+import { ArrowLeft, Film, Mic, Music } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { PageHeader } from '@/components/layout/page-header'
 import { FoldCard } from '@/components/ui/fold-card'
 import { StoryboardEditor } from '@/components/media/storyboard-editor'
+import { MusicFoldStatus, MusicPanel } from '@/components/media/music-panel'
 import { ReelVideoPanel } from '@/components/media/reel-video-panel'
 import { ReelAiVideoPanel } from '@/components/media/ai-clip-panel'
 import { VoiceoverPanel } from '@/components/media/voiceover-panel'
@@ -158,6 +159,10 @@ export default async function StoryboardPage({ params }: PageProps<'/dashboard/c
               fromLines={voice.fromLines}
               reelLanguage={reelLanguage}
             />
+          </FoldCard>
+          {/* Background music (owner's request 2026-12-14): chosen and kept on the phone, mixed in when the video is made. */}
+          <FoldCard testId="music-fold" icon={<Music aria-hidden className="size-5" />} title={t('music.title')} status={<MusicFoldStatus contentId={item.id} />}>
+            <MusicPanel bare contentId={item.id} scenes={cleaned.scenes} voiceoverUrl={voiceover?.url ?? null} />
           </FoldCard>
           {editable &&
             (aiVideoOpen ? (
