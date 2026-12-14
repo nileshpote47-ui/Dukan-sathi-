@@ -5,6 +5,7 @@ import { serverSecret } from '@/services/publishing/env'
 import { getPushProvider } from '@/services/push/service'
 import { dailyPostMessage, type DailyPostRow } from './daily-post'
 import { pushTargets } from './plan'
+import { sendClaimedPush } from './push-send'
 
 /*
  * The hourly daily-post reminder run (competitor features stage 9). pg_cron calls /api/reminders/daily-post one
@@ -41,38 +42,21 @@ export async function runDailyPostReminders(now = new Date(), options?: { onlyBu
     const targets = pushTargets(row.push)
     const message = dailyPostMessage(row, now)
     if (!targets.length || !message) continue
-    const { data: id, error: beginError } = await supabase.rpc('reminders_begin', {
-      p_secret: secret,
-      p_business_id: row.business_id,
-      p_kind: 'daily_post',
-      p_period_end: row.day_start,
-      p_stage: 0,
-      p_channel: 'push',
+    const sent = await sendClaimedPush({
+      supabase,
+      secret,
+      push,
+      businessId: row.business_id,
+      kind: 'daily_post',
+      periodEnd: row.day_start,
+      targets,
+      message,
+      logTag: '[daily-post]',
     })
-    if (beginError) {
-      log.error('[daily-post] begin', { code: beginError.code })
-      continue
-    }
-    if (!id) continue // already reminded today
+    if (sent === 'already' || sent === 'error') continue // already reminded today, or not claimed
     result.shops++
-    let delivered = 0
-    for (const target of targets) {
-      try {
-        const sent = await push.send(target, message)
-        if (sent.ok) delivered++
-        if (sent.ok || sent.gone) {
-          const { error: resultError } = await supabase.rpc('reminders_push_result', { p_secret: secret, p_endpoint: target.endpoint, p_gone: !sent.ok })
-          if (resultError) log.warn('[daily-post] push result', { code: resultError.code })
-        }
-      } catch {
-        // One phone failing does not stop the others.
-      }
-    }
-    const status = delivered > 0 ? 'sent' : 'failed'
-    if (status === 'sent') result.sent++
+    if (sent === 'sent') result.sent++
     else result.failed++
-    const { error: finishError } = await supabase.rpc('reminders_finish', { p_secret: secret, p_id: id, p_status: status })
-    if (finishError) log.error('[daily-post] finish', { code: finishError.code })
   }
   return result
 }

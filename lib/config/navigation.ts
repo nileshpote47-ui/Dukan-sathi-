@@ -2,6 +2,7 @@ import {
   BarChart3,
   Bot,
   CalendarDays,
+  CalendarRange,
   CreditCard,
   FileText,
   Gift,
@@ -9,8 +10,8 @@ import {
   Images,
   Inbox,
   LifeBuoy,
-  ListChecks,
   Link2,
+  ListChecks,
   type LucideIcon,
   MapPin,
   MessageSquareReply,
@@ -67,6 +68,8 @@ export const DASHBOARD_NAV: NavItem[] = [
   { group: 'shop', href: '/dashboard/analytics', labelKey: 'nav.analytics', icon: BarChart3, comingSoon: false, mobile: false, tab: '/dashboard/my-dukaan' },
   // Competitor features stage 8 (Lite and Pro): the shop's Google stars and reviews next to nearby shops, once a month.
   { group: 'shop', href: '/dashboard/nearby', labelKey: 'nav.nearby', icon: MapPin, comingSoon: false, mobile: false, tab: '/dashboard/my-dukaan' },
+  // Competitor features stage 18 (Lite and Pro): last week's numbers, also sent every Monday as a phone notification.
+  { group: 'shop', href: '/dashboard/week', labelKey: 'nav.week', icon: CalendarRange, comingSoon: false, mobile: false, tab: '/dashboard/my-dukaan' },
   { group: 'shop', href: '/dashboard/business', labelKey: 'nav.business', icon: UserRound, comingSoon: false, mobile: false, tab: '/dashboard/my-dukaan' },
   { group: 'shop', href: '/dashboard/billing', labelKey: 'nav.billing', icon: CreditCard, comingSoon: false, mobile: false, tab: '/dashboard/my-dukaan' },
   { group: 'shop', href: '/dashboard/refer', labelKey: 'nav.refer', icon: Gift, comingSoon: false, mobile: false, tab: '/dashboard/my-dukaan' },
@@ -117,13 +120,13 @@ export const LITE_NAV: LiteNavItem[] = [
 
 /**
  * The Lite tab to highlight: shop details, settings, customers, "सांगा" (stage 3), the nearby comparison (stage 8) and
- * the review reply (stage 10) belong to माझं दुकान.
+ * the review reply (stage 10) and the weekly summary (stage 18) belong to माझं दुकान.
  */
 export function liteTabFor(pathname: string): string | null {
   if (['/dashboard/setup', '/dashboard/ready'].some((href) => pathname === href || pathname.startsWith(`${href}/`)) || pathname === '/dashboard')
     return '/dashboard'
   if (pathname.startsWith('/dashboard/help')) return '/dashboard/help'
-  if (['/dashboard/my-dukaan', '/dashboard/business', '/dashboard/settings', '/dashboard/customers', '/dashboard/refer', '/dashboard/nearby', '/dashboard/review-reply'].some((href) => pathname === href || pathname.startsWith(`${href}/`)))
+  if (['/dashboard/my-dukaan', '/dashboard/business', '/dashboard/settings', '/dashboard/customers', '/dashboard/refer', '/dashboard/nearby', '/dashboard/review-reply', '/dashboard/week'].some((href) => pathname === href || pathname.startsWith(`${href}/`)))
     return '/dashboard/my-dukaan'
   return null
 }

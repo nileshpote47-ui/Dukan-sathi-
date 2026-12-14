@@ -1909,6 +1909,7 @@ export type Database = {
           reminder_emails: boolean
           updated_at: string
           user_id: string
+          weekly_summary: boolean
         }
         Insert: {
           created_at?: string
@@ -1923,6 +1924,7 @@ export type Database = {
           reminder_emails?: boolean
           updated_at?: string
           user_id: string
+          weekly_summary?: boolean
         }
         Update: {
           created_at?: string
@@ -1937,6 +1939,7 @@ export type Database = {
           reminder_emails?: boolean
           updated_at?: string
           user_id?: string
+          weekly_summary?: boolean
         }
         Relationships: []
       }
@@ -2231,6 +2234,32 @@ export type Database = {
         Returns: boolean
       }
       website_count_visit: { Args: { p_slug: string }; Returns: boolean }
+      week_summary: {
+        Args: { p_business_id: string; p_from: string; p_to: string }
+        Returns: {
+          has_website: boolean
+          new_customers: number
+          posts_made: number
+          posts_published: number
+          visits: number
+        }[]
+      }
+      weekly_summary_due: {
+        Args: { p_now?: string; p_secret: string }
+        Returns: {
+          business_id: string
+          has_website: boolean
+          language: string
+          new_customers: number
+          owner_id: string
+          posts_made: number
+          posts_published: number
+          push: Json
+          visits: number
+          week_end: string
+          week_start: string
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never

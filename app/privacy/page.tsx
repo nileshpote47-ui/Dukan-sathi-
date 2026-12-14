@@ -37,8 +37,10 @@ export default async function PrivacyPage() {
         <li>To show your plan, usage and analytics, and to process payments.</li>
         <li>
           To remind you, in the app, by email and (if you turn it on) by phone notification, before your website&apos;s paid
-          year, your free Starter month or your free trial ends. You can turn reminder emails off in Settings or with the
-          link in every reminder email, and phone notifications off in Settings.
+          year, your free Starter month or your free trial ends. By phone notification only: one a day about today&apos;s
+          post if you pick a time, and every Monday morning one with last week&apos;s numbers of your own shop (website
+          visitors, new posts, new customers). You can turn reminder emails off in Settings or with the link in every
+          reminder email, and phone notifications (and the Monday summary) off in Settings.
         </li>
         <li>To protect the service (limits against abuse, security logs) and to fix problems.</li>
       </ul>

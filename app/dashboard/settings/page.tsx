@@ -15,6 +15,7 @@ import { pushPublicKey } from '@/services/push/service'
 import { AccountMethods } from './account-methods'
 import { DailyPostChoice } from './daily-post-choice'
 import { PushReminders } from './push-reminders'
+import { WeeklySummaryChoice } from './weekly-summary-choice'
 import { SettingsForm } from './settings-form'
 
 export const metadata: Metadata = { title: 'Settings' }
@@ -79,6 +80,17 @@ export default async function SettingsPage() {
           <div className="mt-4">
             {pushKey ? (
               <DailyPostChoice hour={profile?.daily_post_hour ?? null} hasPhone={pushEndpoints.length > 0} />
+            ) : (
+              <p className="text-muted-foreground">{t('common.comingSoon')}</p>
+            )}
+          </div>
+        </Card>
+        {/* Last week's numbers every Monday morning (competitor features stage 18); goes to the phones above. */}
+        <Card id="weekly-summary" className="scroll-mt-20">
+          <CardTitle>{t('week.settings.title')}</CardTitle>
+          <div className="mt-4">
+            {pushKey ? (
+              <WeeklySummaryChoice on={profile?.weekly_summary ?? true} hasPhone={pushEndpoints.length > 0} />
             ) : (
               <p className="text-muted-foreground">{t('common.comingSoon')}</p>
             )}

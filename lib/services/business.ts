@@ -52,6 +52,8 @@ export async function updateProfile(values: {
   preferred_mode?: AppMode
   /** India-time hour of the daily post reminder, or null for off (competitor features stage 9). */
   daily_post_hour?: number | null
+  /** The Monday weekly summary notification on or off (competitor features stage 18). */
+  weekly_summary?: boolean
 }): Promise<ServiceResult> {
   const user = await requireUser()
   const supabase = await createClient()

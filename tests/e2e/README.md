@@ -113,6 +113,14 @@ snapshot (copy one made by the website preview of a test shop), `approved_at`/`p
 user A's shops. Afterwards delete that shop (`delete from public.businesses where id = '<id>'` removes the website and
 its visit numbers) and check `shop_website_visits` has no rows of the test users.
 
+## Weekly summary (competitor features stage 18)
+
+`competitor-stage-18.spec.ts` needs the weekly summary migration and `PUBLISHING_SERVER_SECRET` in the runner. The
+page, the Settings choice and the owner's own numbers work everywhere; the sending check runs only against a local
+server started with `PUSH_PROVIDER=mock REMINDERS_TEST_CLOCK=1` and the same secret, with
+`E2E_REMINDERS_TEST_CLOCK=1` in the runner: it saves a test phone, then runs fixed Mondays (the shop is new, so the
+first summary comes the Monday after this week; only that shop; nothing is really sent).
+
 ## Reel video
 
 `reel-video.spec.ts` renders real MP4 files in the test browser (WebCodecs H.264; Chromium on Linux has no AAC

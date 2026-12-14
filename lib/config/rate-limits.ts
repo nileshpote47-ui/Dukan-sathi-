@@ -38,6 +38,8 @@ export const RATE_LIMITS = {
   push_test: { limit: 5, windowSeconds: 10 * 60 },
   // Competitor features stage 9: choosing the daily post reminder time (a few taps while deciding).
   daily_post_save: { limit: 20, windowSeconds: 10 * 60 },
+  // Competitor features stage 18: turning the Monday weekly summary on or off.
+  weekly_summary_save: { limit: 20, windowSeconds: 10 * 60 },
   // Competitor features stage 8: finding the shop on Google and the monthly comparison (each a paid Google search;
   // the database also allows only 10 finds a day and one comparison a month), and choosing the shop.
   nearby_find: { limit: 5, windowSeconds: 10 * 60 },

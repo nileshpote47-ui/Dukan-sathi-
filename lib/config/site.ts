@@ -19,7 +19,7 @@ export const siteConfig = {
   legalName: operatorName(process.env.BUSINESS_LEGAL_NAME),
   businessAddress: process.env.BUSINESS_ADDRESS?.trim() ?? '',
   /** Date (YYYY-MM-DD, shown in the reader's language) the Privacy Policy was last changed. */
-  legalUpdated: '2026-12-13',
+  legalUpdated: '2026-12-14',
   /** Date the Terms, Refund, Delivery, Contact and About pages were last changed. */
   policiesUpdated: '2026-12-13',
 } as const
@@ -82,6 +82,8 @@ export const PUBLIC_ROUTES = [
   '/api/reminders/run',
   // The hourly daily post reminder (competitor features stage 9; pg_cron, server secret).
   '/api/reminders/daily-post',
+  // The Monday weekly summary (competitor features stage 18; pg_cron, server secret).
+  '/api/reminders/weekly-summary',
   '/api/reminders/unsubscribe',
   '/reminders/stop',
   '/sw.js',
