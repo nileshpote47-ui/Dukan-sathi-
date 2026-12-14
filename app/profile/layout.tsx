@@ -5,7 +5,7 @@ import { SkipLink } from '@/components/layout/skip-link'
 import { Providers } from '@/components/providers'
 import { buttonVariants } from '@/components/ui/button'
 import { getBusiness, requireUser } from '@/lib/auth/dal'
-import { getMessages, getTranslator } from '@/lib/i18n'
+import { getTranslator } from '@/lib/i18n'
 import { journeyLocale } from '@/lib/profile/locale'
 
 /**
@@ -17,7 +17,7 @@ export default async function ProfileLayout({ children }: { children: ReactNode 
   const [business, locale] = await Promise.all([getBusiness(), journeyLocale()])
   const t = getTranslator(locale)
   return (
-    <Providers locale={locale} messages={getMessages(locale)}>
+    <Providers locale={locale}>
       <div className="flex min-h-dvh flex-col px-4 pt-4">
         <SkipLink label={t('common.skipToContent')} />
         <header className="mx-auto flex w-full max-w-xl items-center justify-between gap-3">

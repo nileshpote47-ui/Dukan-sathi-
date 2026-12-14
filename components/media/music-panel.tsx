@@ -25,11 +25,21 @@ import { useMusicChoice } from './use-music-choice'
 
 const mb = (bytes: number) => (bytes / 1_000_000).toFixed(1)
 
+/** The music fold's one-line status: the chosen song, read from the phone. */
+export function MusicFoldStatus({ contentId }: { contentId: string }) {
+  const { t } = useI18n()
+  const [choice] = useMusicChoice(contentId)
+  return <>{choice.trackId ? t('reel.fold.musicOn', { name: t(`music.track.${choice.trackId}` as MessageKey) }) : t('reel.fold.musicOff')}</>
+}
+
 export function MusicPanel({
   contentId,
   scenes,
   voiceoverUrl,
+  bare = false,
 }: {
+  /** Inside a fold card: no card of its own and no heading (the fold shows them). */
+  bare?: boolean
   contentId: string
   /** The SAVED storyboard scenes (the reel's length comes from them and the voice). */
   scenes: StoryboardScene[] | null
@@ -182,17 +192,22 @@ export function MusicPanel({
   const trackName = (id: MusicTrackId) => t(`music.track.${id}` as MessageKey)
   const allSaved = saved.size === MUSIC_TRACKS.length
 
+  const Root = bare ? 'div' : Card
   return (
-    <Card className="flex flex-col gap-4">
-      <div className="flex items-start gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent-ink">
-          <Music aria-hidden className="size-5" />
-        </span>
-        <div className="min-w-0">
-          <CardTitle className="text-base">{t('music.title')}</CardTitle>
-          <p className="mt-0.5 text-sm text-muted-foreground">{t('music.body')}</p>
+    <Root className="flex flex-col gap-4">
+      {bare ? (
+        <p className="text-sm text-muted-foreground">{t('music.body')}</p>
+      ) : (
+        <div className="flex items-start gap-3">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent-ink">
+            <Music aria-hidden className="size-5" />
+          </span>
+          <div className="min-w-0">
+            <CardTitle className="text-base">{t('music.title')}</CardTitle>
+            <p className="mt-0.5 text-sm text-muted-foreground">{t('music.body')}</p>
+          </div>
         </div>
-      </div>
+      )}
 
       <p className="rounded-xl bg-muted px-3 py-2 text-sm font-medium" aria-live="polite">
         {current ? t('music.current', { name: trackName(current.id) }) : t('music.currentNone')}
@@ -327,6 +342,6 @@ export function MusicPanel({
         )}
         <p className="text-xs text-muted-foreground">{t('music.free')}</p>
       </div>
-    </Card>
+    </Root>
   )
 }

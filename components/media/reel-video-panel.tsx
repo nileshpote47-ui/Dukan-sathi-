@@ -1,6 +1,6 @@
 'use client'
 
-import { Clapperboard, Download, Send, TriangleAlert } from 'lucide-react'
+import { Clapperboard, Download, RefreshCw, Send, TriangleAlert } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
@@ -12,6 +12,7 @@ import type { MessageKey } from '@/lib/i18n'
 import { useI18n } from '@/lib/i18n/provider'
 import type { PartClip } from '@/lib/media/reel-timeline'
 import type { StoryboardScene } from '@/lib/media/storyboard'
+import { cn } from '@/lib/utils/cn'
 import { useMusicChoice } from './use-music-choice'
 
 /*
@@ -140,16 +141,29 @@ export function ReelVideoPanel({
           ? t('reelVideo.checking')
           : null
 
+  // One main button: "व्हिडिओ बनवा" until there is a video, then "लोकांना दाखवा" (making it again moves down).
+  const makeButton = (main: boolean) => (
+    <Button
+      type="button"
+      variant={main ? 'accent' : 'secondary'}
+      size={main ? 'xl' : 'lg'}
+      fullWidth
+      className="rounded-2xl"
+      onClick={() => void make()}
+      disabled={blocked || busy || supported === null}
+      loading={busy}
+    >
+      {current ? <RefreshCw aria-hidden className="size-5" /> : <Clapperboard aria-hidden className="size-5" />}
+      {current ? t('reelVideo.makeAgain') : t('reelVideo.make')}
+    </Button>
+  )
+  const publishMain = Boolean(current && canPublish)
+
   return (
-    <Card className="flex flex-col gap-3">
-      <div className="flex items-start gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
-          <Clapperboard aria-hidden className="size-5" />
-        </span>
-        <div className="min-w-0">
-          <CardTitle className="text-base">{t('reelVideo.title')}</CardTitle>
-          <p className="mt-0.5 text-sm text-muted-foreground">{t('reelVideo.body')}</p>
-        </div>
+    <Card className="flex flex-col gap-3" data-testid="reel-video">
+      <div>
+        <CardTitle className="text-base">{t('reelVideo.title')}</CardTitle>
+        <p className="mt-0.5 text-sm text-muted-foreground">{t('reelVideo.body')}</p>
       </div>
 
       {current && (
@@ -162,20 +176,6 @@ export function ReelVideoPanel({
               {t('reelVideo.opusWarning')}
             </p>
           )}
-          <div className="flex flex-wrap gap-2">
-            {current.downloadUrl && (
-              <a href={current.downloadUrl} className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
-                <Download aria-hidden className="size-4" />
-                {t('reelVideo.download')}
-              </a>
-            )}
-            {canPublish && (
-              <Link href={`/dashboard/content/${contentId}/publish`} className={buttonVariants({ size: 'sm' })}>
-                <Send aria-hidden className="size-4" />
-                {t('reelVideo.publish')}
-              </Link>
-            )}
-          </div>
         </div>
       )}
 
@@ -202,17 +202,30 @@ export function ReelVideoPanel({
 
       <ActionError messageKey={error} />
 
-      <div className="flex flex-wrap gap-2">
-        <Button type="button" onClick={() => void make()} disabled={blocked || busy || supported === null} loading={busy}>
-          <Clapperboard aria-hidden className="size-4" />
-          {current ? t('reelVideo.makeAgain') : t('reelVideo.make')}
+      {publishMain ? (
+        <Link href={`/dashboard/content/${contentId}/publish`} className={cn(buttonVariants({ variant: 'accent', size: 'xl', fullWidth: true }), 'rounded-2xl')}>
+          <Send aria-hidden className="size-5" />
+          {t('reelVideo.publish')}
+        </Link>
+      ) : (
+        makeButton(true)
+      )}
+      {(publishMain || current?.downloadUrl) && (
+        <div className={cn('grid gap-2', publishMain && current?.downloadUrl ? 'grid-cols-2' : 'grid-cols-1')}>
+          {publishMain && makeButton(false)}
+          {current?.downloadUrl && (
+            <a href={current.downloadUrl} className={cn(buttonVariants({ variant: 'secondary', size: 'lg', fullWidth: true }), 'rounded-2xl')}>
+              <Download aria-hidden className="size-5" />
+              {t('reelVideo.download')}
+            </a>
+          )}
+        </div>
+      )}
+      {phase === 'rendering' && (
+        <Button type="button" variant="ghost" onClick={() => abortRef.current?.abort()}>
+          {t('common.cancel')}
         </Button>
-        {phase === 'rendering' && (
-          <Button type="button" variant="secondary" onClick={() => abortRef.current?.abort()}>
-            {t('common.cancel')}
-          </Button>
-        )}
-      </div>
+      )}
     </Card>
   )
 }

@@ -14,7 +14,7 @@ import { useToast } from '@/components/ui/toast'
 import { OPT_IN_SOURCES } from '@/lib/config/publishing'
 import type { MessageKey } from '@/lib/i18n'
 import { useI18n } from '@/lib/i18n/provider'
-import { decodeMessage } from '@/lib/validation/fields'
+import { decodeMessage } from '@/lib/validation/messages'
 import { contactInputSchema, type ContactInput } from '@/lib/validation/publishing'
 
 /** Add a customer who agreed to receive WhatsApp messages (consent must be confirmed); the birthday is optional. */

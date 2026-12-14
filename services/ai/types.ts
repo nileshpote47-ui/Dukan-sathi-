@@ -133,6 +133,26 @@ export interface SetupQuestionResponse {
   answer: string
 }
 
+/**
+ * "Google review ला उत्तर" (competitor features stage 10, owner's choice 2026-12-13): a short, polite reply from the
+ * shop to ONE customer review the owner pasted. Only the review, the optional stars and name, and the shop's own saved
+ * details go in; the owner checks the reply and posts it on Google themselves. Nothing is stored.
+ */
+export interface ReviewReplyRequest {
+  shop: { name: string; category: string; location?: string; phone?: string }
+  /** The customer's review, as the owner pasted it. */
+  review: string
+  /** The stars the customer gave (1–5), when the owner picked them. */
+  stars?: number
+  /** The customer's name as Google shows it, when the owner typed it. */
+  customerName?: string
+  language: LanguageCode
+}
+
+export interface ReviewReplyResponse {
+  reply: string
+}
+
 export interface AIProvider {
   readonly id: string
   readonly model: string
@@ -144,6 +164,8 @@ export interface AIProvider {
   polishDescription(request: DescriptionRequest): Promise<DescriptionResponse>
   /** Answers the owner's setup question in simple words (validated) or throws AIError. */
   answerSetupQuestion(request: SetupQuestionRequest): Promise<SetupQuestionResponse>
+  /** Writes a short, polite reply to one customer review (validated) or throws AIError. */
+  writeReviewReply(request: ReviewReplyRequest): Promise<ReviewReplyResponse>
 }
 
 export interface AIGenerationResult {

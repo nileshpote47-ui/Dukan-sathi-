@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next'
 import type { ReactNode } from 'react'
+import { FontWarmup } from '@/components/layout/font-warmup'
 import { BRAND_COLORS, publicSiteUrl, siteConfig } from '@/lib/config/site'
+import { FONT_CHOICE_SCRIPT } from '@/lib/fonts'
 // Three font files cover the whole app (~100 KB each in Devanagari): Mukta 400 and 600, Baloo 2 700 for headings.
 // "medium" (500) falls back to 400 and "bold" (700) to 600 — they look almost the same and save ~200 KB on slow phones.
 import '@fontsource/mukta/400.css'
@@ -35,8 +37,15 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
-      <body className="min-h-dvh">{children}</body>
+    // The font script adds `brand-fonts` to <html> before the first paint (stage 13), hence suppressHydrationWarning.
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: FONT_CHOICE_SCRIPT }} />
+      </head>
+      <body className="min-h-dvh">
+        {children}
+        <FontWarmup />
+      </body>
     </html>
   )
 }

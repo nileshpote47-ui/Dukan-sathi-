@@ -5,7 +5,7 @@ import { SkipLink } from '@/components/layout/skip-link'
 import { Providers } from '@/components/providers'
 import { ModeSwitch } from '@/components/ui/mode-switch'
 import { requireOnboardedBusiness } from '@/lib/auth/dal'
-import { getMessages, getTranslator, type MessageKey } from '@/lib/i18n'
+import { getTranslator, type MessageKey } from '@/lib/i18n'
 import { getAttentionSummary } from '@/lib/data/publishing'
 import { countPendingAutopilot } from '@/lib/data/autopilot'
 import { getRenewals } from '@/lib/data/renewals'
@@ -40,7 +40,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
     ) : null
 
   return (
-    <Providers locale={locale} messages={getMessages(locale)}>
+    <Providers locale={locale}>
       <div lang={isLanguageCode(locale) ? locale : DEFAULT_LANGUAGE} className="min-h-dvh md:grid md:grid-cols-[17rem_1fr]">
         <SkipLink label={t('common.skipToContent')} />
         <aside className="hidden border-r border-border bg-card p-4 md:sticky md:top-0 md:flex md:h-dvh md:flex-col md:gap-6">

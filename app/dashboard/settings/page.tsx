@@ -13,6 +13,7 @@ import { getTranslator } from '@/lib/i18n'
 import { formatDate, intlLocale } from '@/lib/utils/datetime'
 import { pushPublicKey } from '@/services/push/service'
 import { AccountMethods } from './account-methods'
+import { DailyPostChoice } from './daily-post-choice'
 import { PushReminders } from './push-reminders'
 import { SettingsForm } from './settings-form'
 
@@ -70,6 +71,17 @@ export default async function SettingsPage() {
           <CardTitle>{t('push.title')}</CardTitle>
           <div className="mt-4">
             {pushKey ? <PushReminders publicKey={pushKey} savedEndpoints={pushEndpoints} /> : <p className="text-muted-foreground">{t('common.comingSoon')}</p>}
+          </div>
+        </Card>
+        {/* The daily post reminder at the owner's chosen time (competitor features stage 9); goes to the phones above. */}
+        <Card id="daily-post" className="scroll-mt-20">
+          <CardTitle>{t('daily.title')}</CardTitle>
+          <div className="mt-4">
+            {pushKey ? (
+              <DailyPostChoice hour={profile?.daily_post_hour ?? null} hasPhone={pushEndpoints.length > 0} />
+            ) : (
+              <p className="text-muted-foreground">{t('common.comingSoon')}</p>
+            )}
           </div>
         </Card>
       </div>

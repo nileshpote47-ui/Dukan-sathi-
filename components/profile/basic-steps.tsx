@@ -8,7 +8,7 @@ import { BUSINESS_CATEGORIES, type BusinessCategory } from '@/lib/config/categor
 import { CATEGORY_ICONS } from '@/lib/config/category-icons'
 import { LANGUAGES, type LanguageCode } from '@/lib/config/languages'
 import { useI18n } from '@/lib/i18n/provider'
-import { decodeMessage } from '@/lib/validation/fields'
+import { decodeMessage } from '@/lib/validation/messages'
 import { stepHref, type StepLinks } from '@/lib/profile/journey'
 import { cn } from '@/lib/utils/cn'
 import { categoryStepSchema, nameStepSchema } from '@/lib/validation/business'

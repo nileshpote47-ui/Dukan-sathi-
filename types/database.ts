@@ -1884,6 +1884,7 @@ export type Database = {
       profiles: {
         Row: {
           created_at: string
+          daily_post_hour: number | null
           full_name: string | null
           id: string
           phone: string | null
@@ -1897,6 +1898,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          daily_post_hour?: number | null
           full_name?: string | null
           id?: string
           phone?: string | null
@@ -1910,6 +1912,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          daily_post_hour?: number | null
           full_name?: string | null
           id?: string
           phone?: string | null
@@ -2168,6 +2171,18 @@ export type Database = {
           p_stage: number
         }
         Returns: string
+      }
+      daily_post_due: {
+        Args: { p_now?: string; p_secret: string }
+        Returns: {
+          business_id: string
+          category: string
+          day_start: string
+          language: string
+          owner_id: string
+          push: Json
+          ready_title: string | null
+        }[]
       }
       reminders_due: {
         Args: { p_now?: string; p_secret: string }

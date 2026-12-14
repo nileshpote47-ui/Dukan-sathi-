@@ -1,10 +1,11 @@
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Film, Mic, Music } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { PageHeader } from '@/components/layout/page-header'
+import { FoldCard } from '@/components/ui/fold-card'
 import { StoryboardEditor } from '@/components/media/storyboard-editor'
-import { MusicPanel } from '@/components/media/music-panel'
+import { MusicFoldStatus, MusicPanel } from '@/components/media/music-panel'
 import { ReelVideoPanel } from '@/components/media/reel-video-panel'
 import { ReelAiVideoPanel } from '@/components/media/ai-clip-panel'
 import { VoiceoverPanel } from '@/components/media/voiceover-panel'
@@ -24,6 +25,7 @@ import { voiceoverLanguage, voiceoverText } from '@/lib/media/voiceover-text'
 import { stockOptions } from '@/lib/media/stock-options'
 import { isVoiceConfigured } from '@/services/voice/provider'
 import { DEFAULT_LANGUAGE, isLanguageCode } from '@/lib/config/languages'
+import { getVoice } from '@/lib/config/voiceover'
 import { getTranslator } from '@/lib/i18n'
 import { hasReelCopy } from '@/lib/media/storyboard'
 import { storyboardSchema } from '@/lib/validation/media'
@@ -87,12 +89,15 @@ export default async function StoryboardPage({ params }: PageProps<'/dashboard/c
   })
   const partClips = readyPartClips(plan?.parts ?? [], clips)
   const editable = isEditable(item.status as ContentStatus)
+  const aiAccess = { configured: isVideoClipConfigured(), limit: aiUsage?.monthly_limit ?? 0, remaining: aiUsage?.remaining ?? 0 }
+  const aiVideoOpen = aiAccess.configured && aiAccess.limit >= 1
   // A picture deleted since saving is simply unassigned.
   const known = new Set(options.map((p) => p.id))
   const cleaned = storyboard && {
     ...storyboard,
     scenes: storyboard.scenes.map((s) => (s.asset_id && !known.has(s.asset_id) ? { ...s, asset_id: null } : s)),
   }
+  const planned = { parts: cleaned ? splitIntoParts(cleaned.scenes).length : 0, seconds: cleaned ? sumDurations(cleaned.scenes) : 0 }
 
   return (
     <>
@@ -116,52 +121,66 @@ export default async function StoryboardPage({ params }: PageProps<'/dashboard/c
         stock={stockOptions(business.business_category, t)}
         shopPhotoIds={shopPhotoIds}
         partClips={partClips}
-      />
-      {cleaned && editable && (
-        <div className="mt-4">
-          <ReelAiVideoPanel
+        videoPanel={
+          <ReelVideoPanel
             contentId={item.id}
-            access={{ configured: isVideoClipConfigured(), limit: aiUsage?.monthly_limit ?? 0, remaining: aiUsage?.remaining ?? 0 }}
-            parts={parts ?? null}
-            stale={stale}
-            planned={{ parts: splitIntoParts(cleaned.scenes).length, seconds: sumDurations(cleaned.scenes) }}
+            scenes={cleaned?.scenes ?? null}
+            urls={{ ...Object.fromEntries(options.filter((p) => p.url).map((p) => [p.id, p.url!])), ...Object.fromEntries(partClips.map((p) => [p.clipId, p.url])) }}
+            videoIds={options.filter((p) => p.video).map((p) => p.id)}
+            shopPhotoIds={shopPhotoIds}
+            partClips={partClips.map(({ clipId, sceneIds }) => ({ clipId, sceneIds }))}
+            businessName={business.business_name}
+            voiceoverUrl={voiceover?.url ?? null}
+            editable={editable}
+            canPublish={PUBLISHABLE_STATUSES.includes(item.status as ContentStatus)}
+            current={video && { url: video.url, downloadUrl: video.downloadUrl, duration: video.duration, audioCodec: video.audioCodec }}
           />
-        </div>
-      )}
-      <div className="mt-4">
-        <VoiceoverPanel
-          key={voice.language}
-          contentId={item.id}
-          available={isVoiceConfigured()}
-          remaining={voiceUsage ? voiceUsage.remaining : null}
-          hasLines={Boolean(lines)}
-          editable={editable}
-          current={voiceover}
-          language={voice.language}
-          fromLines={voice.fromLines}
-          reelLanguage={reelLanguage}
-        />
-      </div>
+        }
+      />
+      {/* Optional extras, folded (owner's request 2026-12-13: one main button, options folded, like Create). */}
       {cleaned && (
-        <div className="mt-4">
-          <MusicPanel contentId={item.id} scenes={cleaned.scenes} voiceoverUrl={voiceover?.url ?? null} />
+        <div className="mt-4 flex flex-col gap-3">
+          <FoldCard
+            testId="voice-fold"
+            icon={<Mic aria-hidden className="size-5" />}
+            title={t('voiceover.title')}
+            status={voiceover ? t('reel.fold.voiceOn', { name: getVoice(voiceover.voice)?.name ?? '' }) : t('reel.fold.voiceOff')}
+          >
+            <VoiceoverPanel
+              key={voice.language}
+              bare
+              contentId={item.id}
+              available={isVoiceConfigured()}
+              remaining={voiceUsage ? voiceUsage.remaining : null}
+              hasLines={Boolean(lines)}
+              editable={editable}
+              current={voiceover}
+              language={voice.language}
+              fromLines={voice.fromLines}
+              reelLanguage={reelLanguage}
+            />
+          </FoldCard>
+          {/* Background music (owner's request 2026-12-14): chosen and kept on the phone, mixed in when the video is made. */}
+          <FoldCard testId="music-fold" icon={<Music aria-hidden className="size-5" />} title={t('music.title')} status={<MusicFoldStatus contentId={item.id} />}>
+            <MusicPanel bare contentId={item.id} scenes={cleaned.scenes} voiceoverUrl={voiceover?.url ?? null} />
+          </FoldCard>
+          {editable &&
+            (aiVideoOpen ? (
+              <FoldCard
+                testId="ai-video-fold"
+                icon={<Film aria-hidden className="size-5" />}
+                title={t('aiVideo.title')}
+                status={t('reel.fold.aiVideo')}
+                defaultOpen={Boolean(parts?.some((p) => p.clip?.status === 'GENERATING'))}
+              >
+                <ReelAiVideoPanel bare contentId={item.id} access={aiAccess} parts={parts ?? null} stale={stale} planned={planned} />
+              </FoldCard>
+            ) : (
+              // Not set up (nothing shown) or not on Premium (a one-line note).
+              <ReelAiVideoPanel contentId={item.id} access={aiAccess} parts={parts ?? null} stale={stale} planned={planned} />
+            ))}
         </div>
       )}
-      <div className="mt-4">
-        <ReelVideoPanel
-          contentId={item.id}
-          scenes={cleaned?.scenes ?? null}
-          urls={{ ...Object.fromEntries(options.filter((p) => p.url).map((p) => [p.id, p.url!])), ...Object.fromEntries(partClips.map((p) => [p.clipId, p.url])) }}
-          videoIds={options.filter((p) => p.video).map((p) => p.id)}
-          shopPhotoIds={shopPhotoIds}
-          partClips={partClips.map(({ clipId, sceneIds }) => ({ clipId, sceneIds }))}
-          businessName={business.business_name}
-          voiceoverUrl={voiceover?.url ?? null}
-          editable={editable}
-          canPublish={PUBLISHABLE_STATUSES.includes(item.status as ContentStatus)}
-          current={video && { url: video.url, downloadUrl: video.downloadUrl, duration: video.duration, audioCodec: video.audioCodec }}
-        />
-      </div>
     </>
   )
 }

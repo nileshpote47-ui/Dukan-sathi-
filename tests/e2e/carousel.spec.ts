@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { mockPng } from '../../services/media/providers/mock'
-import { apiClientFor, cleanupBusinesses, hasTestUsers, login, resetBusiness, trackPageErrors, users } from './helpers'
+import { apiClientFor, cleanupBusinesses, hasTestUsers, login, openFold, resetBusiness, trackPageErrors, users } from './helpers'
 
 /*
  * Carousels (owner's request, 2026-12-04) with MOCK providers, on the Free plan:
@@ -79,7 +79,9 @@ const dots = (page: Page) => page.getByRole('group', { name: 'Slides', exact: tr
 const slideButton = (page: Page, n: number) => page.getByRole('button', { name: `Go to slide ${n}`, exact: true })
 /** Swipe the preview picture sideways with a finger-like drag (owner's request: no arrow buttons). */
 async function swipe(page: Page, direction: 'left' | 'right') {
-  const box = (await page.locator('[aria-roledescription="carousel"]').boundingBox())!
+  const preview = page.locator('[aria-roledescription="carousel"]')
+  await preview.scrollIntoViewIfNeeded()
+  const box = (await preview.boundingBox())!
   const y = box.y + box.height / 2
   const [from, to] = direction === 'left' ? [box.x + box.width * 0.8, box.x + box.width * 0.2] : [box.x + box.width * 0.2, box.x + box.width * 0.8]
   await page.mouse.move(from, y)
@@ -100,7 +102,12 @@ test('carousel: AI points become slides; edit, reorder, photos as slides; save o
   // Cover + one slide per AI point + closing slide; the owner's price is on the cover.
   await expect(dots(page)).toHaveCount(5)
   await expect(page.getByLabel('Slide text')).toHaveValue('Diwali rice sale')
+  // The cover's badge is shown (its fold opens when it has text); design, size and shop details are folded.
   await expect(page.getByLabel(/^Offer or price badge/)).toHaveValue('₹40/kg')
+  const design = page.getByTestId('carousel-design')
+  await expect(design).toContainText('Design, size and shop details')
+  await expect(page.getByLabel('Business name')).toBeHidden()
+  await design.locator('summary').click()
   await expect(page.getByLabel('Business name')).toHaveValue('Shree Ganesh Kirana')
 
   // No arrow buttons: the owner swipes the picture itself (or uses the arrow keys); the first slide does not go back.
@@ -224,11 +231,13 @@ test('carousel publish: Instagram gets every slide as one carousel post (mock), 
   await expect(page.getByText('1 account(s) connected.')).toBeVisible()
 
   await page.goto(`/dashboard/content/${ids.carousel}/publish`)
-  // The saved carousel is offered first and chosen by default.
+  // The saved carousel is offered first and chosen by default (the picture choice is folded under the preview).
+  await openFold(page, 'publish-media')
   await expect(page.getByRole('radio', { name: 'CAROUSEL 1080×1350' })).toBeChecked()
   await expect(page.getByText('Carousel · 6 slides').first()).toBeVisible()
   await page.getByRole('checkbox', { name: /Instagram/ }).first().check()
   await expect(page.getByRole('list', { name: 'Carousel · 6 slides' }).getByRole('img')).toHaveCount(6)
+  await openFold(page, 'publish-text')
   await expect(page.getByLabel('Post text')).toHaveValue(/Diwali rice sale[\s\S]*#Diwali #Shirur/)
   await page.getByRole('checkbox', { name: /I checked this post/ }).check()
   await page.getByRole('button', { name: 'Publish now' }).click()

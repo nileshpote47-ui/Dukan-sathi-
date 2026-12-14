@@ -7,7 +7,7 @@ import { SkipLink } from '@/components/layout/skip-link'
 import { Providers } from '@/components/providers'
 import { requireAdmin } from '@/lib/auth/admin'
 import { getProfile } from '@/lib/auth/dal'
-import { getMessages, getTranslator, type MessageKey } from '@/lib/i18n'
+import { getTranslator, type MessageKey } from '@/lib/i18n'
 
 export const metadata: Metadata = { title: 'Admin', robots: { index: false, follow: false } }
 
@@ -34,7 +34,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   const t = getTranslator(locale)
 
   return (
-    <Providers locale={locale} messages={getMessages(locale)}>
+    <Providers locale={locale}>
       <div className="min-h-dvh">
         <SkipLink label={t('common.skipToContent')} />
         <header className="border-b border-border bg-card">

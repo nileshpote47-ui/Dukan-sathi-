@@ -17,7 +17,7 @@ import { useI18n } from '@/lib/i18n/provider'
 import { validateDraft, type SheetChannel } from '@/lib/publishing/compose'
 import { cn } from '@/lib/utils/cn'
 import { intlLocale, istInputToIso } from '@/lib/utils/datetime'
-import { decodeMessage } from '@/lib/validation/fields'
+import { decodeMessage } from '@/lib/validation/messages'
 
 type When = 'now' | 'pick' | 'slot'
 

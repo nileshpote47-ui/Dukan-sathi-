@@ -8,7 +8,7 @@ import { DEFAULT_CLOSE_TIME, DEFAULT_OPEN_TIME, WEEKDAYS, type Weekday } from '@
 import { useI18n } from '@/lib/i18n/provider'
 import type { StepLinks } from '@/lib/profile/journey'
 import { cn } from '@/lib/utils/cn'
-import { decodeMessage } from '@/lib/validation/fields'
+import { decodeMessage } from '@/lib/validation/messages'
 import { weeklyHoursSchema, type WeeklyHours } from '@/lib/validation/profile'
 import { saveHoursStep } from '@/app/profile/actions'
 import { StepShell } from './step-shell'

@@ -3,7 +3,7 @@
 Owner's request, 2026-12-14 (Marathi): add background music to the reel maker, mixed with the voiceover. The songs
 must be downloaded to the phone (not streamed), use no AI tool and cost nothing per use, and be premium quality.
 
-## What the owner sees (reel maker, under "Voiceover")
+## What the owner sees (reel maker, folded card "Background music" under the scenes, after "Voiceover")
 
 - **Background music** card: "No music" or one of twelve songs in four groups — festive and Indian, full of energy,
   modern, calm — each with a line on which shops it suits. ▶ plays a song; a tick shows it is on the phone.

@@ -1,6 +1,6 @@
 'use client'
 
-import { ChevronDown, ChevronLeft, ChevronRight, ImagePlus, Plus, Save, Trash2 } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, ImagePlus, Palette, Plus, Save, Trash2 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { discardCarouselSlides, saveCarousel, saveCarouselSlide } from '@/app/dashboard/content/[id]/carousel/actions'
@@ -8,6 +8,7 @@ import { ActionError } from '@/components/billing/action-error'
 import { LIMIT_MESSAGES } from '@/lib/config/billing'
 import { Button } from '@/components/ui/button'
 import { Card, CardTitle } from '@/components/ui/card'
+import { FoldCard } from '@/components/ui/fold-card'
 import { FormField } from '@/components/ui/form-field'
 import { Input, Textarea } from '@/components/ui/input'
 import { useToast } from '@/components/ui/toast'
@@ -319,8 +320,8 @@ export function CarouselEditor({ contentId, templates, initial, pictures: initia
 
           <div className="flex flex-col gap-2">
             <ActionError messageKey={error} />
-            <Button type="button" size="lg" fullWidth onClick={onSave} loading={busy === 'save'} disabled={locked}>
-              <Save aria-hidden className="size-4" />
+            <Button type="button" variant="accent" size="xl" fullWidth className="rounded-2xl" onClick={onSave} loading={busy === 'save'} disabled={locked}>
+              <Save aria-hidden className="size-5" />
               {busy === 'save' && progress ? t('carousel.saving', { n: progress.done, total: progress.total }) : t('carousel.save')}
             </Button>
             <p className="text-center text-xs text-muted-foreground">{t('carousel.saveHint')}</p>
@@ -417,12 +418,21 @@ export function CarouselEditor({ contentId, templates, initial, pictures: initia
             <FormField label={t('poster.field.body')} optional>
               <Textarea rows={3} value={current.texts.body} onChange={(e) => setText('body', e.target.value)} disabled={locked} />
             </FormField>
-            <FormField label={t('poster.field.badge')} optional hint={t('poster.field.badgeHint')}>
-              <Input value={current.texts.badge} onChange={(e) => setText('badge', e.target.value)} disabled={locked} />
-            </FormField>
-            <FormField label={t('poster.field.cta')} optional>
-              <Input value={current.texts.cta} onChange={(e) => setText('cta', e.target.value)} disabled={locked} />
-            </FormField>
+            {/* Badge and button text are folded; a slide that has them opens with them shown. */}
+            <details key={current.id} open={Boolean(current.texts.badge.trim() || current.texts.cta.trim())} className="group/more rounded-2xl border border-border">
+              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 rounded-2xl px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+                {t('carousel.moreText')}
+                <ChevronDown aria-hidden className="size-4 transition group-open/more:rotate-180" />
+              </summary>
+              <div className="flex flex-col gap-3 border-t border-border p-3">
+                <FormField label={t('poster.field.badge')} optional hint={t('poster.field.badgeHint')}>
+                  <Input value={current.texts.badge} onChange={(e) => setText('badge', e.target.value)} disabled={locked} />
+                </FormField>
+                <FormField label={t('poster.field.cta')} optional>
+                  <Input value={current.texts.cta} onChange={(e) => setText('cta', e.target.value)} disabled={locked} />
+                </FormField>
+              </div>
+            </details>
           </div>
         </Card>
 
@@ -443,8 +453,15 @@ export function CarouselEditor({ contentId, templates, initial, pictures: initia
           />
         </Card>
 
-        <Card>
-          <CardTitle className="mb-3 text-base">{t('poster.chooseTemplate')}</CardTitle>
+        <FoldCard
+          testId="carousel-design"
+          icon={<Palette aria-hidden className="size-5" />}
+          title={t('carousel.designFold')}
+          status={`${templates.find((option) => option.slug === template)?.name ?? ''} · ${aspectRatio}`}
+        >
+          <div className="flex flex-col gap-5">
+          <section>
+          <h3 className="mb-3 text-base font-semibold">{t('poster.chooseTemplate')}</h3>
           <div role="radiogroup" aria-label={t('poster.chooseTemplate')} className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {templates.map((option) => {
               const selected = option.slug === template
@@ -474,10 +491,10 @@ export function CarouselEditor({ contentId, templates, initial, pictures: initia
               )
             })}
           </div>
-        </Card>
+          </section>
 
-        <Card>
-          <CardTitle className="mb-3 text-base">{t('poster.chooseSize')}</CardTitle>
+          <section>
+          <h3 className="mb-3 text-base font-semibold">{t('poster.chooseSize')}</h3>
           <div role="radiogroup" aria-label={t('poster.chooseSize')} className="grid grid-cols-2 gap-2">
             {CAROUSEL_ASPECT_RATIOS.map((ratio) => (
               <button
@@ -497,10 +514,10 @@ export function CarouselEditor({ contentId, templates, initial, pictures: initia
               </button>
             ))}
           </div>
-        </Card>
+          </section>
 
-        <Card>
-          <CardTitle className="text-base">{t('carousel.shopDetails')}</CardTitle>
+          <section>
+          <h3 className="text-base font-semibold">{t('carousel.shopDetails')}</h3>
           <p className="mt-1 mb-3 text-sm text-muted-foreground">{t('carousel.shopDetailsHint')}</p>
           <div className="flex flex-col gap-3">
             <FormField label={t('poster.field.businessName')}>
@@ -510,7 +527,9 @@ export function CarouselEditor({ contentId, templates, initial, pictures: initia
               <Input value={shared.footer} onChange={(e) => setShared('footer', e.target.value)} disabled={locked} />
             </FormField>
           </div>
-        </Card>
+          </section>
+          </div>
+        </FoldCard>
       </div>
     </div>
   )

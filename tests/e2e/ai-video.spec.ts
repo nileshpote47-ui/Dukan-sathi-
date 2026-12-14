@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { apiClientFor, cleanupBusinesses, hasTestUsers, login, resetBusiness, trackPageErrors, users } from './helpers'
+import { apiClientFor, cleanupBusinesses, hasTestUsers, login, openFold, resetBusiness, trackPageErrors, users } from './helpers'
 
 /*
  * Premium AI video in parts (owner's request, 2026-12-05) with the MOCK AI writer and MOCK video provider
@@ -98,7 +98,11 @@ test('Premium: AI writes the parts → the owner makes part 1, then part 2 → v
   await login(page, users.a)
   await page.goto(`/dashboard/content/${reelId}/storyboard`)
 
-  // Before the parts are written: how many parts this reel needs, and one button (not one per scene).
+  // AI video is folded under the scenes ("Optional"); before the parts are written: how many parts this reel needs,
+  // and one button (not one per scene).
+  const fold = page.getByTestId('ai-video-fold')
+  await expect(fold).toContainText('Optional · a moving AI video behind your scenes')
+  await fold.locator('summary').click()
   const panel = page.getByRole('region', { name: 'AI video for the reel (in parts)' })
   await expect(panel.getByText('Your reel is 12 seconds long, so its AI video is made in 2 part(s) of about 8–10 seconds.', { exact: false })).toBeVisible()
   await expect(panel.getByRole('button', { name: /Make part/ })).toHaveCount(0)
@@ -113,6 +117,7 @@ test('Premium: AI writes the parts → the owner makes part 1, then part 2 → v
   // The owner fixes the scenes (one the video AI refuses) and saves; AI writes the parts from the saved scenes.
   await setScenes(['Close-up of cashews in a steel bowl', '[mock:blocked] something the AI refuses', 'Shop counter'])
   await page.reload()
+  await fold.locator('summary').click()
   await panel.getByRole('button', { name: 'Write AI video parts' }).click()
   await expect(page.getByText('The AI video parts are written. Now make the video for part 1.')).toBeVisible({ timeout: 30_000 })
   expect(await used('ai_text_generation')).toMatchObject({ used: writes + 1, reserved: 0 })
@@ -154,6 +159,7 @@ test('Premium: AI writes the parts → the owner makes part 1, then part 2 → v
   // The owner changes the scenes after the parts were written → the parts must be written again first.
   await setScenes(['Close-up of cashews in a steel bowl', 'Shop counter', 'Farmer at the counter'])
   await page.reload()
+  await fold.locator('summary').click()
   await expect(panel.getByText('You changed the storyboard after the parts were written.', { exact: false })).toBeVisible()
   await expect(part1.getByRole('button', { name: 'Make part 1 again' })).toBeDisabled()
   await expect(part2.getByRole('button', { name: 'Make part 2 video' })).toBeDisabled()
@@ -221,6 +227,7 @@ test('Premium: AI writes the parts → the owner makes part 1, then part 2 → v
   await expect(page.getByText('2 account(s) connected.')).toBeVisible()
   await page.goto(`/dashboard/content/${reelId}/publish`)
   await page.getByRole('checkbox', { name: /Facebook/ }).first().check()
+  await openFold(page, 'publish-media')
   await expect(page.getByRole('group', { name: 'Picture or reel video' }).locator('video')).toHaveCount(1)
   expect(errors).toEqual([])
 })

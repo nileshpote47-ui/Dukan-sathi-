@@ -71,6 +71,7 @@ export function ReelAiVideoPanel({
   parts,
   stale,
   planned,
+  bare = false,
 }: {
   contentId: string
   access: AiVideoAccess
@@ -80,6 +81,8 @@ export function ReelAiVideoPanel({
   stale: boolean
   /** How many parts the saved storyboard makes, and its length in seconds. */
   planned: { parts: number; seconds: number }
+  /** Inside a fold that already shows the title: no card and no heading of its own. */
+  bare?: boolean
 }) {
   const { t } = useI18n()
   const toast = useToast()
@@ -185,12 +188,15 @@ export function ReelAiVideoPanel({
   const sceneList = (part: AiVideoPartView) =>
     part.scenes.length === 1 ? t('aiVideo.parts.scene', { n: part.scenes[0] }) : t('aiVideo.parts.scenes', { from: part.scenes[0], to: part.scenes[part.scenes.length - 1] })
 
+  const Root = bare ? 'div' : Card
   return (
-    <Card role="region" className="flex flex-col gap-3" aria-labelledby="reel-ai-video">
-      <CardTitle id="reel-ai-video" className="flex items-center gap-2 text-base">
-        <Film aria-hidden className="size-5 text-primary" />
-        {t('aiVideo.title')}
-      </CardTitle>
+    <Root role="region" className="flex flex-col gap-3" aria-labelledby={bare ? undefined : 'reel-ai-video'} aria-label={bare ? t('aiVideo.title') : undefined}>
+      {!bare && (
+        <CardTitle id="reel-ai-video" className="flex items-center gap-2 text-base">
+          <Film aria-hidden className="size-5 text-primary" />
+          {t('aiVideo.title')}
+        </CardTitle>
+      )}
       <p className="text-sm text-muted-foreground">{t('aiVideo.description')}</p>
 
       {!parts && (
@@ -313,6 +319,6 @@ export function ReelAiVideoPanel({
           </Button>
         </div>
       </Dialog>
-    </Card>
+    </Root>
   )
 }

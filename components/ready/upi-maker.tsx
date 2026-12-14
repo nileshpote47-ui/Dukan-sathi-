@@ -21,7 +21,7 @@ import { layoutUpiCard } from '@/lib/ready/layouts'
 import { upiPayLink } from '@/lib/ready/upi'
 import { qrMatrix } from '@/lib/setup/qr'
 import { cn } from '@/lib/utils/cn'
-import { decodeMessage } from '@/lib/validation/fields'
+import { decodeMessage } from '@/lib/validation/messages'
 
 export interface UpiCardData {
   upiId: string

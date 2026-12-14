@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { cleanupBusinesses, hasTestUsers, login, resetBusiness, trackPageErrors, users } from './helpers'
+import { cleanupBusinesses, hasTestUsers, login, openFold, resetBusiness, trackPageErrors, users } from './helpers'
 
 /*
  * Phase 9: "Let AI design the whole poster" (DIRECT_POSTER_PROVIDER=mock: no cost).
@@ -26,7 +26,9 @@ test('AI designs the poster with the owner lines; it can be used only after the 
   const errors = trackPageErrors(page)
   await login(page, users.a)
   await page.goto(`/dashboard/content/${contentId}/poster`)
-  await expect(page.getByText('Or let AI design the whole poster')).toBeVisible()
+  // Folded under the picture and the design ("Optional").
+  await expect(page.getByTestId('poster-ai')).toContainText('Or let AI design the whole poster')
+  await openFold(page, 'poster-ai')
   await expect(page.getByText(/Uses 1 AI poster · 3 left this month/)).toBeVisible()
 
   await page.getByRole('button', { name: 'Design with AI' }).click()
@@ -46,6 +48,7 @@ test('AI designs the poster with the owner lines; it can be used only after the 
 test('an unconfirmed AI poster asks for the check on its media page', async ({ page }) => {
   await login(page, users.a)
   await page.goto(`/dashboard/content/${contentId}/poster`)
+  await openFold(page, 'poster-ai')
   await page.getByRole('button', { name: 'Design with AI' }).click()
   await expect(page.getByRole('img', { name: 'Poster designed by AI' })).toBeVisible({ timeout: 60_000 })
 

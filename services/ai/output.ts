@@ -1,7 +1,15 @@
 import { z } from 'zod'
 import { AI_VIDEO_PARTS } from '@/lib/config/ai-video'
 import type { ContentType } from '@/lib/config/content'
-import { AIError, type AIContentResponse, type DescriptionResponse, type OutputField, type SetupQuestionResponse, type VideoPartsResponse } from './types'
+import {
+  AIError,
+  type AIContentResponse,
+  type DescriptionResponse,
+  type OutputField,
+  type ReviewReplyResponse,
+  type SetupQuestionResponse,
+  type VideoPartsResponse,
+} from './types'
 
 /*
  * Output structure per content type. Providers are asked for the type-specific keys
@@ -390,4 +398,33 @@ export function normalizeSetupAnswer(raw: unknown): SetupQuestionResponse {
       : ''
   if (!answer) throw new AIError('invalid_response', 'Answer is empty')
   return { answer: answer.length > SETUP_ANSWER_MAX ? `${answer.slice(0, SETUP_ANSWER_MAX - 1).trimEnd()}…` : answer }
+}
+
+/** Longest review reply shown to the owner (Google allows much more; a reply this long is already too long to read). */
+export const REVIEW_REPLY_MAX = 600
+
+export function reviewReplyJsonSchema() {
+  return {
+    type: 'object',
+    properties: { reply: { type: 'string', description: "The shop's reply to the review, in the requested language" } },
+    required: ['reply'],
+  }
+}
+
+/** Validates a review reply: plain text on one line, not empty, within the limit (the owner checks it before posting). */
+export function normalizeReviewReply(raw: unknown): ReviewReplyResponse {
+  let data: unknown = raw
+  if (typeof raw === 'string') {
+    const text = raw.trim().replace(/^```(?:json)?\s*/i, '').replace(/```$/, '').trim()
+    if (!text) throw new AIError('empty_response', 'Provider returned empty text')
+    try {
+      data = JSON.parse(text)
+    } catch (cause) {
+      throw new AIError('invalid_response', 'Provider returned text that is not JSON', { cause })
+    }
+  }
+  const value = data && typeof data === 'object' && !Array.isArray(data) ? (data as Record<string, unknown>).reply : undefined
+  const reply = typeof value === 'string' ? oneLine(value.replace(/[*#`]+/g, ''), REVIEW_REPLY_MAX - 1) : ''
+  if (!reply) throw new AIError('invalid_response', 'Reply is empty')
+  return { reply }
 }

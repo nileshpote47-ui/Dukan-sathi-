@@ -6,7 +6,7 @@ import { Select } from '@/components/ui/input'
 import { monthNames } from '@/lib/customers/birthdays'
 import { useI18n } from '@/lib/i18n/provider'
 import { intlLocale } from '@/lib/utils/datetime'
-import { decodeMessage } from '@/lib/validation/fields'
+import { decodeMessage } from '@/lib/validation/messages'
 
 /**
  * A customer's birthday (competitor features stage 4): a day picker and a month picker, both optional together. No

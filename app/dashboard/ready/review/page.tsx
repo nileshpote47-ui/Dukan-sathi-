@@ -1,4 +1,4 @@
-import { MessageSquareHeart } from 'lucide-react'
+import { MessageSquareHeart, MessageSquareReply } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ReadyHeader } from '@/components/ready/ready-tiles'
@@ -6,6 +6,7 @@ import { ReviewMessage } from '@/components/ready/review-message'
 import { buttonVariants } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/states'
 import { requireOnboardedBusiness } from '@/lib/auth/dal'
+import { REVIEW_REPLY_PATH } from '@/lib/config/review-reply'
 import { GOOGLE_REVIEW_LINK_HOSTS, setupStepPath } from '@/lib/config/setup'
 import { pictureLanguage } from '@/lib/data/ready'
 import { getSetupState } from '@/lib/data/setup'
@@ -42,6 +43,14 @@ export default async function ReviewMessagePage() {
           }
         />
       )}
+      <Link
+        href={REVIEW_REPLY_PATH}
+        data-testid="review-reply-link"
+        className={cn(buttonVariants({ variant: 'secondary', size: 'lg' }), 'min-h-12 justify-start gap-3 rounded-2xl')}
+      >
+        <MessageSquareReply className="size-5 shrink-0" aria-hidden />
+        {t('reviewReply.fromAsk')}
+      </Link>
     </div>
   )
 }

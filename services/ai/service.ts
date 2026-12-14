@@ -6,6 +6,8 @@ import {
   type AIGenerationResult,
   type DescriptionRequest,
   type DescriptionResponse,
+  type ReviewReplyRequest,
+  type ReviewReplyResponse,
   type SetupQuestionRequest,
   type SetupQuestionResponse,
   type VideoPartsRequest,
@@ -138,6 +140,39 @@ export async function answerSetupQuestion(
       provider: provider.id,
       model: provider.model,
       type: 'SETUP_ANSWER',
+      code: aiError.code,
+      reason: aiError.message,
+      detail: aiError.cause instanceof Error ? aiError.cause.message.slice(0, 300) : undefined,
+      ms: Date.now() - started,
+    })
+    throw aiError
+  }
+}
+
+const MAX_REVIEW_REPLY_REQUEST_CHARS = 4_000
+
+/**
+ * "Google review ला उत्तर" (competitor features stage 10, owner's choice 2026-12-13): a short, polite reply to one
+ * customer review the owner pasted. Only from the review reply page, on an explicit tap, metered (one
+ * ai_text_generation credit) by the caller. One call, no automatic retries; logs only metadata (never the review or
+ * the reply). Nothing is stored.
+ */
+export async function writeReviewReply(request: ReviewReplyRequest): Promise<ReviewReplyResponse & { provider: string; model: string }> {
+  if (!request.review.trim() || JSON.stringify(request).length > MAX_REVIEW_REPLY_REQUEST_CHARS) {
+    throw new AIError('invalid_request', 'Review is empty or too large')
+  }
+  const provider = getAIProvider()
+  const started = Date.now()
+  try {
+    const result = await provider.writeReviewReply(request)
+    log.info('[ai] ok', { provider: provider.id, model: provider.model, type: 'REVIEW_REPLY', ms: Date.now() - started })
+    return { ...result, provider: provider.id, model: provider.model }
+  } catch (error) {
+    const aiError = error instanceof AIError ? error : new AIError('unknown', 'Unexpected AI error', { cause: error })
+    log.error('[ai] failed', {
+      provider: provider.id,
+      model: provider.model,
+      type: 'REVIEW_REPLY',
       code: aiError.code,
       reason: aiError.message,
       detail: aiError.cause instanceof Error ? aiError.cause.message.slice(0, 300) : undefined,

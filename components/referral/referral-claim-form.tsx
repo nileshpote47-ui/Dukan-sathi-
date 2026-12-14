@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input'
 import { useToast } from '@/components/ui/toast'
 import type { MessageKey } from '@/lib/i18n'
 import { useI18n } from '@/lib/i18n/provider'
-import { decodeMessage } from '@/lib/validation/fields'
+import { decodeMessage } from '@/lib/validation/messages'
 
 /** "तुम्हाला कोणी सांगितलं?" — the code of the shop that told this one (checked again on the server and in the database). */
 export function ReferralClaimForm() {

@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input'
 import { FormError } from '@/components/ui/states'
 import { OTP_LENGTH, OTP_RESEND_SECONDS, displayMobile, localMobileDigits } from '@/lib/auth/phone'
 import { useI18n } from '@/lib/i18n/provider'
-import { decodeMessage } from '@/lib/validation/fields'
+import { decodeMessage } from '@/lib/validation/messages'
 
 /** Seconds left before another code may be asked for; the component is keyed by each send, so it restarts. */
 function useResendCountdown() {

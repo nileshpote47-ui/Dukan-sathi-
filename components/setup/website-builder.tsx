@@ -10,7 +10,7 @@ import { SITE_ROOT_DOMAIN, SITE_SLUG_MAX, WEBSITE_TEMPLATES, type WebsiteTemplat
 import { useI18n } from '@/lib/i18n/provider'
 import type { MessageKey } from '@/lib/i18n'
 import { cn } from '@/lib/utils/cn'
-import { decodeMessage } from '@/lib/validation/fields'
+import { decodeMessage } from '@/lib/validation/messages'
 import { isValidSiteSlug } from '@/lib/validation/setup'
 import { checkSlugAction, saveWebsiteDraftAction } from '@/app/dashboard/setup/actions'
 

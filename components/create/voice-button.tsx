@@ -42,6 +42,11 @@ function recognitionConstructor(): RecognitionConstructor | null {
 
 const noSubscribe = () => () => {}
 
+/** Whether this phone's browser can turn speech into text (the microphone button shows only then). */
+export function useSpeechSupported(): boolean {
+  return useSyncExternalStore(noSubscribe, () => recognitionConstructor() !== null, () => false)
+}
+
 export function VoiceButton({
   language,
   onStart,
@@ -56,7 +61,7 @@ export function VoiceButton({
   className?: string
 }) {
   const { t } = useI18n()
-  const supported = useSyncExternalStore(noSubscribe, () => recognitionConstructor() !== null, () => false)
+  const supported = useSpeechSupported()
   const [listening, setListening] = useState(false)
   const [failed, setFailed] = useState(false)
   const recognition = useRef<Recognition | null>(null)

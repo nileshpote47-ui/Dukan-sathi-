@@ -106,6 +106,14 @@ describe('mixing the voice and the music', () => {
   })
 })
 
+describe('the reel page', () => {
+  it('shows the music as a folded card under the scenes, like the voice', () => {
+    const page = readFileSync(join(process.cwd(), 'app/dashboard/content/[id]/storyboard/page.tsx'), 'utf8')
+    expect(page).toMatch(/<FoldCard[^>]*?testId="music-fold"[\s\S]*?<MusicPanel\s+bare/)
+    for (const dict of [en, mr, hi] as Record<string, string>[]) for (const key of ['reel.fold.musicOn', 'reel.fold.musicOff']) expect(dict[key]).toBeTruthy()
+  })
+})
+
 describe("the owner's music choice (kept on the phone)", () => {
   it('reads back what was saved, and falls back to no music for anything unknown', () => {
     const choice = { trackId: 'diwali-roshni' as const, volume: 75, duck: false }
