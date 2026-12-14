@@ -3,6 +3,8 @@
 import { ArrayBufferTarget, Muxer } from 'mp4-muxer'
 import { AI_CLIP } from '@/lib/config/ai-video'
 import { REEL_VIDEO, REEL_VIDEO_CODECS } from '@/lib/config/media'
+import { decodeTrack } from '@/lib/media/music-library'
+import { mixReelAudio } from '@/lib/media/music-mix'
 import { drawReelFrame, REEL_FONT, type ReelSource } from '@/lib/media/reel-frame'
 import { buildTimeline, clipSpan, clipTime, frameAt, frameCount, frameTimestamp, sceneBackgrounds, type PartClip } from '@/lib/media/reel-timeline'
 import type { StoryboardScene } from '@/lib/media/storyboard'
@@ -10,8 +12,9 @@ import type { StoryboardScene } from '@/lib/media/storyboard'
 /*
  * Reel video renderer (browser only, free: no video service). Draws each frame of the saved storyboard on a
  * 720×1280 canvas with drawReelFrame (the same drawing as the live preview: picture or shop photo, typed text,
- * shop name) — encodes it with the phone's own H.264 encoder (WebCodecs), adds the voiceover (AAC, or Opus where
- * the browser has no AAC encoder) and writes an MP4 with mp4-muxer. The server checks the file again.
+ * shop name) — encodes it with the phone's own H.264 encoder (WebCodecs), adds the voiceover and the chosen
+ * background music (mixed by lib/media/music-mix.ts; AAC, or Opus where the browser has no AAC encoder; stereo when
+ * there is music and the phone can encode it) and writes an MP4 with mp4-muxer. The server checks the file again.
  */
 
 const { width: W, height: H, fps: FPS } = REEL_VIDEO
@@ -21,10 +24,12 @@ export interface ReelVideoSupport {
   videoCodec: string | null
   aac: boolean
   opus: boolean
+  /** Stereo sound can be encoded with the codec that will be used (music sounds better in stereo). */
+  stereo: boolean
 }
 
 export async function reelVideoSupport(): Promise<ReelVideoSupport> {
-  if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') return { videoCodec: null, aac: false, opus: false }
+  if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') return { videoCodec: null, aac: false, opus: false, stereo: false }
   let videoCodec: string | null = null
   for (const codec of REEL_VIDEO_CODECS) {
     const result = await VideoEncoder.isConfigSupported({ codec, width: W, height: H, bitrate: REEL_VIDEO.videoBitrate, framerate: FPS }).catch(() => null)
@@ -33,10 +38,13 @@ export async function reelVideoSupport(): Promise<ReelVideoSupport> {
       break
     }
   }
-  const audio = async (codec: string) =>
+  const audio = async (codec: string, numberOfChannels = 1) =>
     typeof AudioEncoder !== 'undefined' &&
-    Boolean((await AudioEncoder.isConfigSupported({ codec, sampleRate: REEL_VIDEO.audioSampleRate, numberOfChannels: 1, bitrate: REEL_VIDEO.audioBitrate }).catch(() => null))?.supported)
-  return { videoCodec, aac: await audio('mp4a.40.2'), opus: await audio('opus') }
+    Boolean((await AudioEncoder.isConfigSupported({ codec, sampleRate: REEL_VIDEO.audioSampleRate, numberOfChannels, bitrate: REEL_VIDEO.audioBitrate * numberOfChannels }).catch(() => null))?.supported)
+  const aac = await audio('mp4a.40.2')
+  const opus = await audio('opus')
+  const stereo = aac ? await audio('mp4a.40.2', 2) : opus ? await audio('opus', 2) : false
+  return { videoCodec, aac, opus, stereo }
 }
 
 export interface RenderReelInput {
@@ -46,6 +54,8 @@ export interface RenderReelInput {
   businessName: string
   /** Signed URL of the saved voiceover MP3, if any. */
   audioUrl?: string | null
+  /** Background music chosen by the owner (the track's file, from the phone), mixed under the voice. */
+  music?: { bytes: ArrayBuffer; volume: number; duck: boolean } | null
   /** Scene assets that are AI video clips (drawn frame by frame; their own sound is not used). */
   videoIds?: string[]
   /** The shop's own photos, shown behind scenes that have no picture (in turn). */
@@ -66,7 +76,7 @@ export interface RenderedReel {
 }
 
 export class ReelRenderError extends Error {
-  constructor(public readonly reason: 'unsupported' | 'audio_unsupported' | 'picture' | 'audio' | 'encode' | 'aborted') {
+  constructor(public readonly reason: 'unsupported' | 'audio_unsupported' | 'picture' | 'audio' | 'music' | 'encode' | 'aborted') {
     super(reason)
     this.name = 'ReelRenderError'
   }
@@ -148,19 +158,46 @@ export async function renderReel(input: RenderReelInput): Promise<RenderedReel> 
     images.set(id, videoIds.has(id) ? await loadVideo(input.urls[id]) : await loadBitmap(input.urls[id]))
   }
   let samples: Float32Array | null = null
+  let music: Float32Array[] | null = null
   let audioCodec: 'aac' | 'opus' | null = null
-  if (input.audioUrl) {
+  if (input.audioUrl || input.music) {
     audioCodec = support.aac ? 'aac' : support.opus ? 'opus' : null
     if (!audioCodec) throw new ReelRenderError('audio_unsupported')
-    samples = await decodeAudio(input.audioUrl)
+  }
+  if (input.audioUrl) samples = await decodeAudio(input.audioUrl)
+  if (input.music) {
+    music = await decodeTrack(input.music.bytes, REEL_VIDEO.audioSampleRate).catch(() => {
+      throw new ReelRenderError('music')
+    })
   }
   check()
 
+  // The voice decides the length (as before); music only plays under it.
   const timeline = buildTimeline(input.scenes, samples ? samples.length / REEL_VIDEO.audioSampleRate : null)
+  const totalFrames = Math.round(timeline.duration * REEL_VIDEO.audioSampleRate)
+  let channels: Float32Array[] | null = null
+  if (audioCodec) {
+    channels = mixReelAudio({
+      voice: samples,
+      music,
+      frames: totalFrames,
+      sampleRate: REEL_VIDEO.audioSampleRate,
+      volume: input.music?.volume ?? 0,
+      duck: input.music?.duck ?? true,
+    })
+    // A phone that cannot encode stereo gets the same mix in mono.
+    if (channels.length === 2 && !support.stereo) {
+      const [l, r] = channels
+      const mono = new Float32Array(l.length)
+      for (let i = 0; i < mono.length; i++) mono[i] = (l[i] + r[i]) / 2
+      channels = [mono]
+    }
+  }
+  const audioChannels = channels?.length ?? 1
   const muxer = new Muxer({
     target: new ArrayBufferTarget(),
     video: { codec: 'avc', width: W, height: H, frameRate: FPS },
-    audio: audioCodec ? { codec: audioCodec, numberOfChannels: 1, sampleRate: REEL_VIDEO.audioSampleRate } : undefined,
+    audio: audioCodec ? { codec: audioCodec, numberOfChannels: audioChannels, sampleRate: REEL_VIDEO.audioSampleRate } : undefined,
     fastStart: 'in-memory',
     firstTimestampBehavior: 'offset',
   })
@@ -199,34 +236,35 @@ export async function renderReel(input: RenderReelInput): Promise<RenderedReel> 
       // Keep the encoder queue short (memory on phones) and let the page update the progress.
       while (videoEncoder.encodeQueueSize > 4) await new Promise((r) => setTimeout(r, 1))
       if (i % 15 === 0) {
-        input.onProgress?.((i / frames) * (samples ? 0.9 : 0.97))
+        input.onProgress?.((i / frames) * (channels ? 0.9 : 0.97))
         await new Promise((r) => setTimeout(r, 0))
       }
     }
     await videoEncoder.flush()
     if (failure) throw new ReelRenderError('encode')
 
-    if (samples && audioCodec) {
+    if (channels && audioCodec) {
       const audioEncoder = new AudioEncoder({ output: (chunk, meta) => muxer.addAudioChunk(chunk, meta), error: (e) => (failure = e) })
       audioEncoder.configure({
         codec: audioCodec === 'aac' ? 'mp4a.40.2' : 'opus',
         sampleRate: REEL_VIDEO.audioSampleRate,
-        numberOfChannels: 1,
-        bitrate: REEL_VIDEO.audioBitrate,
+        numberOfChannels: audioChannels,
+        bitrate: REEL_VIDEO.audioBitrate * audioChannels,
       })
-      // The voice, then silence until the end of the video (never longer than the video).
-      const total = Math.round(timeline.duration * REEL_VIDEO.audioSampleRate)
+      // The mixed sound (voice, then silence or music) until the end of the video (never longer than the video).
+      const total = totalFrames
       const block = 1024
       for (let at = 0; at < total; at += block) {
         check()
         const n = Math.min(block, total - at)
-        const data = new Float32Array(n)
-        if (at < samples.length) data.set(samples.subarray(at, Math.min(samples.length, at + n)))
+        // Planar layout: each channel's samples one after the other.
+        const data = new Float32Array(n * audioChannels)
+        channels.forEach((channel, c) => data.set(channel.subarray(at, at + n), c * n))
         const audioData = new AudioData({
           format: 'f32-planar',
           sampleRate: REEL_VIDEO.audioSampleRate,
           numberOfFrames: n,
-          numberOfChannels: 1,
+          numberOfChannels: audioChannels,
           timestamp: Math.round((at * 1_000_000) / REEL_VIDEO.audioSampleRate),
           data,
         })
