@@ -69,3 +69,10 @@ export async function cleanupBusinesses(...list: { email: string; password: stri
     await client.from('profiles').update({ preferred_language: 'en' }).eq('user_id', userId)
   }
 }
+
+/** Open a folded card (`FoldCard`, by its test id) if it is closed; an open one stays open. */
+export async function openFold(page: Page, testId: string) {
+  const fold = page.getByTestId(testId)
+  if (!(await fold.evaluate((d) => (d as HTMLDetailsElement).open))) await fold.locator('summary').click()
+  await expect(fold).toHaveAttribute('open', '')
+}

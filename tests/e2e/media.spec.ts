@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { mockPng } from '../../services/media/providers/mock'
-import { apiClientFor, cleanupBusinesses, hasTestUsers, login, resetBusiness, trackPageErrors, users } from './helpers'
+import { apiClientFor, cleanupBusinesses, hasTestUsers, login, openFold, resetBusiness, trackPageErrors, users } from './helpers'
 
 /*
  * Phase 4 journeys with MOCK providers (the app must run with AI_PROVIDER=mock and
@@ -97,6 +97,10 @@ test('poster: from content to template, 4:5, picture, preview, save, open, downl
   await page.getByRole('link', { name: 'Create poster' }).click()
   await expect(page.getByRole('heading', { name: 'Create poster' })).toBeVisible()
   // Defaults come from the content: offer template, 4:5, saved AI copy, the owner's price as badge.
+  // Design, size and colours are one fold (its small design previews are drawn once it is opened).
+  await expect(page.getByTestId('poster-design')).toContainText('Special Offer · 4:5')
+  await expect(page.getByRole('radio', { name: /Product Showcase/ })).toHaveCount(0)
+  await openFold(page, 'poster-design')
   await expect(page.getByRole('radio', { name: /Special Offer/ })).toHaveAttribute('aria-checked', 'true')
   await expect(page.getByRole('radio', { name: /Product Showcase/ }).locator('canvas')).toHaveCount(1) // a real small rendering of each design
   await expect(page.getByRole('radio', { name: /^4:5/ })).toHaveAttribute('aria-checked', 'true')
@@ -153,6 +157,7 @@ test('poster: from content to template, 4:5, picture, preview, save, open, downl
   await page.getByRole('link', { name: 'Make another version' }).click()
   await expect(page.getByLabel('Headline')).toHaveValue('ताजा बासमती तांदूळ — वीकेंड')
   await expect(page.getByRole('radio', { name: 'Picture 1' })).toHaveAttribute('aria-checked', 'true')
+  await openFold(page, 'poster-design')
   await page.getByRole('radio', { name: /^9:16/ }).click()
   await expect(preview).toHaveAttribute('height', '1920')
   await noSidewaysScroll(page)

@@ -57,7 +57,7 @@ describe('stage 11 layout', () => {
   it('a fold never closes by itself (only the owner closes it) and works without JavaScript', () => {
     expect(fold).toContain('<details')
     expect(fold).toContain('<summary')
-    expect(fold).toMatch(/if \(defaultOpen\) setOpen\(true\)/)
+    expect(fold).toMatch(/if \(defaultOpen\) \{?\s*setOpen\(true\)/)
     expect(fold).not.toMatch(/setOpen\(false\)/)
   })
 })

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { apiClientFor, cleanupBusinesses, hasTestUsers, login, resetBusiness, trackPageErrors, users } from './helpers'
+import { apiClientFor, cleanupBusinesses, hasTestUsers, login, openFold, resetBusiness, trackPageErrors, users } from './helpers'
 
 /*
  * Premium AI video in parts (owner's request, 2026-12-05) with the MOCK AI writer and MOCK video provider
@@ -227,6 +227,7 @@ test('Premium: AI writes the parts → the owner makes part 1, then part 2 → v
   await expect(page.getByText('2 account(s) connected.')).toBeVisible()
   await page.goto(`/dashboard/content/${reelId}/publish`)
   await page.getByRole('checkbox', { name: /Facebook/ }).first().check()
+  await openFold(page, 'publish-media')
   await expect(page.getByRole('group', { name: 'Picture or reel video' }).locator('video')).toHaveCount(1)
   expect(errors).toEqual([])
 })

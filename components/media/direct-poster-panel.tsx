@@ -6,6 +6,7 @@ import { useId, useState, useTransition } from 'react'
 import { confirmDirectPosterAction, generateDirectPosterAction } from '@/app/dashboard/media/actions'
 import { Button } from '@/components/ui/button'
 import { Card, CardTitle } from '@/components/ui/card'
+import { cn } from '@/lib/utils/cn'
 import { Spinner } from '@/components/ui/spinner'
 import type { AspectRatio } from '@/lib/config/media'
 import type { MessageKey } from '@/lib/i18n'
@@ -24,6 +25,7 @@ export function DirectPosterPanel({
   texts,
   available,
   remaining,
+  bare = false,
 }: {
   contentId: string
   template: string
@@ -31,6 +33,8 @@ export function DirectPosterPanel({
   texts: PosterTexts
   available: boolean
   remaining: number | null
+  /** Inside a fold that already shows the title: no card or heading of its own. */
+  bare?: boolean
 }) {
   const { t } = useI18n()
   const router = useRouter()
@@ -42,6 +46,7 @@ export function DirectPosterPanel({
   const [generating, startGenerating] = useTransition()
   const [confirming, startConfirming] = useTransition()
   const outOfUses = left !== null && left <= 0
+  const Root = bare ? 'div' : Card
 
   const generate = () =>
     startGenerating(async () => {
@@ -62,16 +67,20 @@ export function DirectPosterPanel({
     })
 
   return (
-    <Card className="flex flex-col gap-3 border-2 border-dashed border-primary/40">
-      <div className="flex items-start gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
-          <Wand2 aria-hidden className="size-5" />
-        </span>
-        <div className="min-w-0">
-          <CardTitle className="text-base">{t('directPoster.title')}</CardTitle>
-          <p className="mt-0.5 text-sm text-muted-foreground">{t('directPoster.body')}</p>
+    <Root className={cn('flex flex-col gap-3', !bare && 'border-2 border-dashed border-primary/40')}>
+      {bare ? (
+        <p className="text-sm text-muted-foreground">{t('directPoster.body')}</p>
+      ) : (
+        <div className="flex items-start gap-3">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
+            <Wand2 aria-hidden className="size-5" />
+          </span>
+          <div className="min-w-0">
+            <CardTitle className="text-base">{t('directPoster.title')}</CardTitle>
+            <p className="mt-0.5 text-sm text-muted-foreground">{t('directPoster.body')}</p>
+          </div>
         </div>
-      </div>
+      )}
 
       {result?.url && (
         <figure className="flex flex-col gap-2">
@@ -118,6 +127,6 @@ export function DirectPosterPanel({
             : t('directPoster.cost', { remaining: Math.max(left, 0) })}
         {generating && ` ${t('directPoster.wait')}`}
       </p>
-    </Card>
+    </Root>
   )
 }

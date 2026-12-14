@@ -1,6 +1,6 @@
 'use client'
 
-import { ImageOff } from 'lucide-react'
+import { ImageOff, Images, PenLine } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useState, useTransition } from 'react'
@@ -8,6 +8,7 @@ import { loadTemplatesAction, publishContentAction } from '@/app/dashboard/conte
 import { ActionError } from '@/components/billing/action-error'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardTitle } from '@/components/ui/card'
+import { FoldCard } from '@/components/ui/fold-card'
 import { FormField } from '@/components/ui/form-field'
 import { Checkbox, Input, Radio, Select, Textarea } from '@/components/ui/input'
 import { useToast } from '@/components/ui/toast'
@@ -196,9 +197,15 @@ export function PublishForm(props: Props) {
   const videoChosen = selectedMedia?.kind === 'video'
   const accountNames = selected.map((a) => `${t(`publishing.channel.${a.channel}` as MessageKey)} (${a.name})`).join(', ')
 
+  const captionKeys: MessageKey[] = ['publishing.validation.captionRequired', 'publishing.validation.captionTooLong', 'publishing.validation.tooManyHashtags', 'publishing.validation.tooManyMentions']
+  const mediaKeys: MessageKey[] = ['publishing.validation.aspect', 'publishing.validation.needsImage', 'publishing.validation.needsVideo', 'publishing.validation.noVideo', 'publishing.validation.instagramSound']
+  const firstCaption = textChannels.length ? captions[textChannels[0]].replace(/\s+/g, ' ').trim() : ''
+  const captionExcerpt = firstCaption.length > 60 ? `${firstCaption.slice(0, 60)}…` : firstCaption || '…'
+
+  // One column, the main button at the end (owner's request 2026-12-14: "Publish screens सोपे"): where → how it
+  // looks → (folded) change the text / the picture → when → check and publish.
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-      <div className="flex flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
         <Card>
           <fieldset>
             <legend className="mb-1 text-base font-semibold">{t('publishing.form.accounts')}</legend>
@@ -239,25 +246,6 @@ export function PublishForm(props: Props) {
           </fieldset>
         </Card>
 
-        {textChannels.map((channel) => {
-          const rules = CHANNEL_RULES[channel]
-          const caption = captions[channel]
-          return (
-            <Card key={channel}>
-              <FormField
-                label={textChannels.length > 1 ? t('publishing.form.captionFor', { channel: t(`publishing.channel.${channel}` as MessageKey) }) : t('publishing.form.caption')}
-                hint={[
-                  t('publishing.form.captionHint', { n: caption.length, max: rules.maxCaption }),
-                  rules.maxHashtags !== undefined ? t('publishing.form.hashtags', { n: countHashtags(caption), max: rules.maxHashtags }) : null,
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              >
-                <Textarea rows={8} value={caption} maxLength={rules.maxCaption + 500} onChange={(e) => setCaptions((c) => ({ ...c, [channel]: e.target.value }))} />
-              </FormField>
-            </Card>
-          )
-        })}
         {waAccount && (
           <Card className="flex flex-col gap-4">
             <p className="rounded-xl bg-primary-soft p-3 text-sm">{t('publishing.wa.policy')}</p>
@@ -326,83 +314,14 @@ export function PublishForm(props: Props) {
           </Card>
         )}
 
-        {selected.length > 0 && usesMedia && (
-          <Card>
-            <fieldset>
-              <legend className="mb-3 text-base font-semibold">{t(hasVideo ? 'publishing.form.pictureOrVideo' : 'publishing.form.picture')}</legend>
-              {!media.length ? (
-                <div className="flex flex-col items-start gap-2 text-sm">
-                  <p className="text-muted-foreground">{t('publishing.form.noMedia')}</p>
-                  <Link href={`/dashboard/content/${props.contentId}/poster`} className={buttonVariants({ variant: 'secondary' })}>
-                    {t('publishing.form.makePoster')}
-                  </Link>
-                </div>
-              ) : (
-                <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-                  {media.map((m) => (
-                    <label key={m.id} className={cn('relative cursor-pointer overflow-hidden rounded-xl border-2', m.id === mediaId ? 'border-primary' : 'border-transparent')}>
-                      <Radio name="media" className="sr-only" checked={m.id === mediaId} onChange={() => setMediaId(m.id)} aria-label={`${m.type} ${m.width}×${m.height}`} />
-                      {m.kind === 'video' ? (
-                        <>
-                          <video src={`${m.url}#t=0.5`} muted playsInline preload="metadata" className="h-28 w-full bg-black object-contain" />
-                          <span className="absolute top-1 left-1 rounded-md bg-black/70 px-1.5 py-0.5 text-xs font-medium text-white">{t('publishing.form.videoBadge')}</span>
-                        </>
-                      ) : (
-                        <>
-                          {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL */}
-                          <img src={m.url} alt="" loading="lazy" className="h-28 w-full bg-muted object-contain" />
-                          {m.slides && (
-                            <span className="absolute top-1 left-1 rounded-md bg-black/70 px-1.5 py-0.5 text-xs font-medium text-white">
-                              {t('publishing.form.carouselBadge', { n: m.slides.length })}
-                            </span>
-                          )}
-                        </>
-                      )}
-                    </label>
-                  ))}
-                  {pictureOptional && (
-                    <label className={cn('flex h-28 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 bg-muted text-xs', mediaId === null ? 'border-primary' : 'border-transparent')}>
-                      <Radio name="media" className="sr-only" checked={mediaId === null} onChange={() => setMediaId(null)} />
-                      <ImageOff aria-hidden className="size-5" />
-                      {t('publishing.form.noPicture')}
-                    </label>
-                  )}
-                </div>
-              )}
-              {selectedMedia?.slides && selected.some((a) => a.channel !== 'INSTAGRAM' && a.channel !== 'FACEBOOK') && (
-                <p className="mt-3 text-sm text-muted-foreground">{t('publishing.form.carouselCoverOnly')}</p>
-              )}
-            </fieldset>
-          </Card>
-        )}
-
-        {selected.length > 0 && (
-          <Card>
-            <fieldset>
-              <legend className="mb-3 text-base font-semibold">{t('publishing.form.when')}</legend>
-              <div className="flex flex-col gap-2 sm:flex-row">
-                {(['now', 'schedule'] as const).map((value) => (
-                  <label key={value} className={cn('flex min-h-11 flex-1 items-center gap-3 rounded-xl border p-3', mode === value ? 'border-primary bg-primary-soft' : 'border-border')}>
-                    <Radio name="mode" checked={mode === value} onChange={() => setMode(value)} />
-                    {t(value === 'now' ? 'publishing.form.now' : 'publishing.form.schedule')}
-                  </label>
-                ))}
-              </div>
-              {mode === 'schedule' && (
-                <FormField label={t('publishing.form.dateTime')} className="mt-3">
-                  <Input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
-                </FormField>
-              )}
-            </fieldset>
-          </Card>
-        )}
-      </div>
-
-      <div className="flex flex-col gap-4 lg:sticky lg:top-4 lg:self-start">
+        {selected.length === 0 ? (
+          <p className="rounded-2xl bg-muted p-4 text-sm text-muted-foreground">{t('publishing.form.pickFirst')}</p>
+        ) : (
+          <div className={cn(selected.length > 1 ? '-mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-1' : 'flex flex-col gap-4')}>
         {selected.map((account) => {
           const channel = account.channel
           return (
-            <Card key={account.id} aria-label={t('publishing.form.previewFor', { channel: t(`publishing.channel.${channel}` as MessageKey) })}>
+            <Card key={account.id} className={cn(selected.length > 1 && 'w-[85%] shrink-0 snap-center')} aria-label={t('publishing.form.previewFor', { channel: t(`publishing.channel.${channel}` as MessageKey) })}>
               <CardTitle className="mb-3 text-base">{t('publishing.form.preview')}</CardTitle>
               <div className={cn('overflow-hidden rounded-2xl border border-border', channel === 'WHATSAPP' && 'bg-success-soft p-3')}>
                 {channel !== 'WHATSAPP' && (
@@ -438,6 +357,116 @@ export function PublishForm(props: Props) {
           )
         })}
 
+          </div>
+        )}
+
+        {textChannels.length > 0 && (
+          <FoldCard
+            testId="publish-text"
+            icon={<PenLine aria-hidden className="size-5" />}
+            title={t('publishing.form.editText')}
+            status={captionExcerpt}
+            defaultOpen={shownIssues.some((i) => captionKeys.includes(i.key))}
+          >
+            <div className="flex flex-col gap-4">
+              {textChannels.map((channel) => {
+                const rules = CHANNEL_RULES[channel]
+                const caption = captions[channel]
+                return (
+                  <FormField
+                    key={channel}
+                    label={textChannels.length > 1 ? t('publishing.form.captionFor', { channel: t(`publishing.channel.${channel}` as MessageKey) }) : t('publishing.form.caption')}
+                    hint={[
+                      t('publishing.form.captionHint', { n: caption.length, max: rules.maxCaption }),
+                      rules.maxHashtags !== undefined ? t('publishing.form.hashtags', { n: countHashtags(caption), max: rules.maxHashtags }) : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  >
+                    <Textarea rows={6} value={caption} maxLength={rules.maxCaption + 500} onChange={(e) => setCaptions((c) => ({ ...c, [channel]: e.target.value }))} />
+                  </FormField>
+                )
+              })}
+            </div>
+          </FoldCard>
+        )}
+
+        {selected.length > 0 &&
+          usesMedia &&
+          (!media.length ? (
+            <Card className="flex flex-col items-start gap-2 text-sm">
+              <p className="text-muted-foreground">{t('publishing.form.noMedia')}</p>
+              <Link href={`/dashboard/content/${props.contentId}/poster`} className={buttonVariants({ variant: 'secondary' })}>
+                {t('publishing.form.makePoster')}
+              </Link>
+            </Card>
+          ) : (
+            <FoldCard
+              testId="publish-media"
+              icon={<Images aria-hidden className="size-5" />}
+              title={t(hasVideo ? 'publishing.form.changeMedia' : 'publishing.form.changePicture')}
+              status={selectedMedia ? t('publishing.form.mediaShown') : t('publishing.form.noPicture')}
+              defaultOpen={shownIssues.some((i) => mediaKeys.includes(i.key))}
+            >
+              <fieldset>
+                <legend className="sr-only">{t(hasVideo ? 'publishing.form.pictureOrVideo' : 'publishing.form.picture')}</legend>
+                <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                  {media.map((m) => (
+                    <label key={m.id} className={cn('relative cursor-pointer overflow-hidden rounded-xl border-2', m.id === mediaId ? 'border-primary' : 'border-transparent')}>
+                      <Radio name="media" className="sr-only" checked={m.id === mediaId} onChange={() => setMediaId(m.id)} aria-label={`${m.type} ${m.width}×${m.height}`} />
+                      {m.kind === 'video' ? (
+                        <>
+                          <video src={`${m.url}#t=0.5`} muted playsInline preload="metadata" className="h-28 w-full bg-black object-contain" />
+                          <span className="absolute top-1 left-1 rounded-md bg-black/70 px-1.5 py-0.5 text-xs font-medium text-white">{t('publishing.form.videoBadge')}</span>
+                        </>
+                      ) : (
+                        <>
+                          {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL */}
+                          <img src={m.url} alt="" loading="lazy" className="h-28 w-full bg-muted object-contain" />
+                          {m.slides && (
+                            <span className="absolute top-1 left-1 rounded-md bg-black/70 px-1.5 py-0.5 text-xs font-medium text-white">
+                              {t('publishing.form.carouselBadge', { n: m.slides.length })}
+                            </span>
+                          )}
+                        </>
+                      )}
+                    </label>
+                  ))}
+                  {pictureOptional && (
+                    <label className={cn('flex h-28 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 bg-muted text-xs', mediaId === null ? 'border-primary' : 'border-transparent')}>
+                      <Radio name="media" className="sr-only" checked={mediaId === null} onChange={() => setMediaId(null)} />
+                      <ImageOff aria-hidden className="size-5" />
+                      {t('publishing.form.noPicture')}
+                    </label>
+                  )}
+                </div>
+                {selectedMedia?.slides && selected.some((a) => a.channel !== 'INSTAGRAM' && a.channel !== 'FACEBOOK') && (
+                  <p className="mt-3 text-sm text-muted-foreground">{t('publishing.form.carouselCoverOnly')}</p>
+                )}
+              </fieldset>
+            </FoldCard>
+          ))}
+
+        {selected.length > 0 && (
+          <Card>
+            <fieldset>
+              <legend className="mb-3 text-base font-semibold">{t('publishing.form.when')}</legend>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                {(['now', 'schedule'] as const).map((value) => (
+                  <label key={value} className={cn('flex min-h-11 flex-1 items-center gap-3 rounded-xl border p-3', mode === value ? 'border-primary bg-primary-soft' : 'border-border')}>
+                    <Radio name="mode" checked={mode === value} onChange={() => setMode(value)} />
+                    {t(value === 'now' ? 'publishing.form.now' : 'publishing.form.schedule')}
+                  </label>
+                ))}
+              </div>
+              {mode === 'schedule' && (
+                <FormField label={t('publishing.form.dateTime')} className="mt-3">
+                  <Input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
+                </FormField>
+              )}
+            </fieldset>
+          </Card>
+        )}
         <Card className="flex flex-col gap-3">
           {props.credits && (
             <p className={cn('text-sm', noCredits ? 'font-semibold text-destructive' : 'text-muted-foreground')}>
@@ -479,11 +508,18 @@ export function PublishForm(props: Props) {
             </label>
           )}
           <ActionError messageKey={error} />
-          <Button onClick={submit} loading={pending} disabled={!selected.length || noCredits || (alreadyPublished && !allowRepeat)} size="lg">
+          <Button
+            onClick={submit}
+            loading={pending}
+            disabled={!selected.length || noCredits || (alreadyPublished && !allowRepeat)}
+            variant="accent"
+            size="xl"
+            fullWidth
+            className="rounded-2xl"
+          >
             {mode === 'schedule' ? t('publishing.form.submitSchedule') : waAccount && !textChannels.length ? t('publishing.form.sendNow') : t('publishing.form.submitNow')}
           </Button>
         </Card>
-      </div>
     </div>
   )
 }

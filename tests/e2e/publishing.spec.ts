@@ -1,7 +1,7 @@
 import { createHmac } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
 import sharp from 'sharp'
-import { apiClientFor, cleanupBusinesses, hasTestUsers, login, resetBusiness, trackPageErrors, users } from './helpers'
+import { apiClientFor, cleanupBusinesses, hasTestUsers, login, openFold, resetBusiness, trackPageErrors, users } from './helpers'
 
 /*
  * Phase 6 journeys with MOCK social providers (app started with PUBLISHING_PROVIDER=mock,
@@ -95,7 +95,10 @@ async function openPublish(page: Page) {
 async function publishTo(page: Page, account: RegExp, opts: { caption?: string; schedule?: string; repeat?: boolean } = {}) {
   await openPublish(page)
   await page.getByRole('checkbox', { name: account }).first().check()
-  if (opts.caption !== undefined) await page.getByLabel('Post text').fill(opts.caption)
+  if (opts.caption !== undefined) {
+    await openFold(page, 'publish-text')
+    await page.getByLabel('Post text').fill(opts.caption)
+  }
   if (opts.schedule) {
     await page.getByRole('radio', { name: 'Schedule' }).check()
     await page.getByLabel('Date and time (India time)').fill(opts.schedule)
@@ -159,7 +162,9 @@ test('publish now to Instagram: validation, preview, JPEG picture, external id, 
   // YouTube is listed; it posts only reel videos (this content has a picture).
   await expect(page.getByRole('checkbox', { name: /YouTube/ }).first()).toBeEnabled()
   await expect(page.getByText(/Needs a reel video/)).toBeVisible()
-  // Caption pre-filled from the saved AI copy, with hashtags for Instagram.
+  // Caption pre-filled from the saved AI copy, with hashtags for Instagram (folded under the preview).
+  await expect(page.getByTestId('publish-text')).toContainText('Change the post text')
+  await openFold(page, 'publish-text')
   await expect(page.getByLabel('Post text')).toHaveValue(/Diwali rice offer[\s\S]*#Diwali #Shirur/)
   await expect(page.getByLabel('Preview').getByText('Fresh basmati rice at our shop.')).toBeVisible()
   // Publishing needs an explicit confirmation.
@@ -262,6 +267,7 @@ test('Premium: one post goes to Facebook and Instagram at once (up to 4 accounts
   await expect(page.getByRole('checkbox', { name: /Facebook/ }).first()).not.toBeChecked()
   await page.getByRole('checkbox', { name: /Facebook/ }).first().check()
   await page.getByRole('checkbox', { name: /Instagram/ }).first().check()
+  await openFold(page, 'publish-text')
   await page.getByLabel('Caption for Facebook').fill('Diwali rice offer this week! (Facebook)')
   await page.getByLabel('Caption for Instagram').fill('Diwali rice offer this week! #Diwali')
   await page.getByRole('radio', { name: 'Schedule' }).check()

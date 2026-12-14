@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { apiClientFor, cleanupBusinesses, hasTestUsers, login, resetBusiness, trackPageErrors, users } from './helpers'
+import { apiClientFor, cleanupBusinesses, hasTestUsers, login, openFold, resetBusiness, trackPageErrors, users } from './helpers'
 
 /*
  * UX refresh, stage 1: the dashboard composer (one sentence → draft + AI copy, mock AI),
@@ -200,6 +200,7 @@ test('Create: poster templates take the Brand Kit colours (on by default once ch
 
   await login(page, users.a)
   await page.goto(`/dashboard/content/${id}/poster`)
+  await openFold(page, 'poster-design')
   const toggle = page.getByRole('checkbox', { name: /Use my brand colours and logo/ })
   await expect(toggle).toBeChecked()
   await expect(page.getByRole('link', { name: 'Change colours or logo' })).toHaveAttribute('href', '/dashboard/my-dukaan#brand-kit')
@@ -223,6 +224,7 @@ test('Create: poster templates take the Brand Kit colours (on by default once ch
   expect((saved as { metadata: { brand: boolean } }).metadata.brand).toBe(true)
   // "Make another version" of this poster re-opens it with the Brand Kit on.
   await page.goto(`/dashboard/content/${id}/poster?from=${page.url().split('/').pop()}`)
+  await openFold(page, 'poster-design')
   await expect(page.getByRole('checkbox', { name: /Use my brand colours and logo/ })).toBeChecked()
 })
 

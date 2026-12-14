@@ -1,6 +1,6 @@
 'use client'
 
-import { Palette, Save } from 'lucide-react'
+import { Palette, Save, Wand2 } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useRef, useState } from 'react'
@@ -8,6 +8,7 @@ import { savePoster } from '@/app/dashboard/media/actions'
 import { DirectPosterPanel } from './direct-poster-panel'
 import { Button } from '@/components/ui/button'
 import { Card, CardTitle } from '@/components/ui/card'
+import { FoldCard } from '@/components/ui/fold-card'
 import { FoldSection } from '@/components/ui/fold-section'
 import { FormField } from '@/components/ui/form-field'
 import { Checkbox, Input, Textarea } from '@/components/ui/input'
@@ -102,9 +103,11 @@ export function PosterEditor({ contentId, templates, initial, brandKit, pictures
     }
   }
 
+  const templateName = templates.find((o) => o.slug === template)?.name ?? ''
+
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
-      {/* Preview first on phones: owners see the result while they edit below. */}
+      {/* Preview and the one main button first on phones (owner's request 2026-12-14: "Poster screens सोपे"). */}
       <div className="lg:order-2">
         <div className="lg:sticky lg:top-4">
           <Card className="p-3">
@@ -129,105 +132,30 @@ export function PosterEditor({ contentId, templates, initial, brandKit, pictures
           </Card>
           <div className="mt-3 flex flex-col gap-2">
             <ActionError messageKey={error} />
-            <Button type="button" size="lg" fullWidth onClick={onSave} loading={saving}>
-              <Save aria-hidden className="size-4" />
+            <Button type="button" variant="accent" size="xl" fullWidth className="rounded-2xl" onClick={onSave} loading={saving}>
+              <Save aria-hidden className="size-5" />
               {saving ? t('common.saving') : t('poster.save')}
             </Button>
             <p className="text-center text-xs text-muted-foreground">{t('poster.saveHint')}</p>
-          </div>
-          <div className="mt-4">
-            <DirectPosterPanel
-              contentId={contentId}
-              template={template}
-              aspectRatio={aspectRatio}
-              texts={texts}
-              available={direct.available}
-              remaining={direct.remaining}
-            />
           </div>
         </div>
       </div>
 
       <div className="flex min-w-0 flex-col gap-4 lg:order-1">
-        <Card className="flex flex-col gap-2">
-          <label className="flex min-h-11 cursor-pointer items-center gap-3">
-            <Checkbox checked={useBrand} onChange={(e) => setUseBrand(e.target.checked)} />
-            <span className="min-w-0 flex-1">
-              <span className="block font-semibold">{t('poster.useBrand')}</span>
-              <span className="block text-sm text-muted-foreground">{t(brandKit.logoUrl ? 'poster.useBrandHint' : 'poster.useBrandNoLogo')}</span>
-            </span>
-            <span aria-hidden className="flex shrink-0 items-center gap-1">
-              <span className="size-7 rounded-full border border-black/10" style={{ backgroundColor: brandKit.primary }} />
-              <span className="size-7 rounded-full border border-black/10" style={{ backgroundColor: brandKit.accent }} />
-              {brandKit.logoUrl && (
-                // eslint-disable-next-line @next/next/no-img-element -- short-lived signed link
-                <img src={brandKit.logoUrl} alt="" className="size-8 rounded-md border border-border bg-white object-contain p-0.5" />
-              )}
-            </span>
-          </label>
-          <Link href="/dashboard/my-dukaan#brand-kit" className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-medium text-primary underline-offset-4 hover:underline">
-            <Palette aria-hidden className="size-4" />
-            {t('poster.changeBrand')}
-          </Link>
-        </Card>
-
         <Card>
-          <CardTitle className="mb-3 text-base">{t('poster.chooseTemplate')}</CardTitle>
-          <div role="radiogroup" aria-label={t('poster.chooseTemplate')} className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {templates.map((option) => {
-              const selected = option.slug === template
-              return (
-                <button
-                  key={option.slug}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  onClick={() => setTemplate(option.slug)}
-                  className={cn(
-                    'flex min-h-11 flex-col gap-2 rounded-xl border bg-card p-2 text-left text-sm hover:bg-muted',
-                    selected && 'border-primary ring-2 ring-primary',
-                  )}
-                >
-                  {/* A real, small rendering of this design with the owner's own text and picture. */}
-                  <span aria-hidden className="block">
-                    <PosterCanvas
-                      template={option.slug}
-                      aspectRatio={aspectRatio === '16:9' ? '16:9' : '1:1'}
-                      texts={texts}
-                      imageUrl={picture?.url ?? null}
-                      scale={0.25}
-                      label={t('poster.templateSample')}
-                      className="rounded-lg shadow-none"
-                      brand={brand}
-                    />
-                  </span>
-                  <span className="font-medium">{option.name}</span>
-                </button>
-              )
-            })}
-          </div>
-        </Card>
-
-        <Card>
-          <CardTitle className="mb-3 text-base">{t('poster.chooseSize')}</CardTitle>
-          <div role="radiogroup" aria-label={t('poster.chooseSize')} className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {ASPECT_RATIO_KEYS.map((ratio) => (
-              <button
-                key={ratio}
-                type="button"
-                role="radio"
-                aria-checked={ratio === aspectRatio}
-                onClick={() => setAspectRatio(ratio)}
-                className={cn(
-                  'flex min-h-11 flex-col items-center justify-center rounded-xl border bg-card px-2 py-1 text-sm hover:bg-muted',
-                  ratio === aspectRatio && 'border-primary ring-2 ring-primary',
-                )}
-              >
-                <span className="font-semibold">{ratio}</span>
-                <span className="text-xs text-muted-foreground">{t(ASPECT_RATIO_LABELS[ratio])}</span>
-              </button>
-            ))}
-          </div>
+          <CardTitle className="text-base">{t('media.picture.title')}</CardTitle>
+          <p className="mt-1 mb-3 text-sm text-muted-foreground">{t('poster.pictureHint')}</p>
+          <PicturePicker
+            contentId={contentId}
+            pictures={pictures}
+            selectedId={picture?.id ?? null}
+            onSelect={setPicture}
+            onAdded={(p) => setPictures((prev) => [p, ...prev])}
+            aiAvailable={aiAvailable}
+            generate={{ purpose: 'poster', aspect_ratio: aspectRatio, template }}
+            disabled={saving}
+            stock={stock}
+          />
         </Card>
 
         {/* The text comes filled in from the post; changing it is folded away (Phase 10, Stage F). */}
@@ -254,21 +182,109 @@ export function PosterEditor({ contentId, templates, initial, brandKit, pictures
           </div>
         </FoldSection>
 
-        <Card>
-          <CardTitle className="text-base">{t('media.picture.title')}</CardTitle>
-          <p className="mt-1 mb-3 text-sm text-muted-foreground">{t('poster.pictureHint')}</p>
-          <PicturePicker
+        {/* Design, size and brand colours: one fold. The small design previews are drawn only once it is opened. */}
+        <FoldCard
+          testId="poster-design"
+          lazy
+          icon={<Palette aria-hidden className="size-5" />}
+          title={t('poster.designFold')}
+          status={`${templateName} · ${aspectRatio}`}
+        >
+          <div className="flex flex-col gap-5">
+            <section className="flex flex-col gap-2">
+              <label className="flex min-h-11 cursor-pointer items-center gap-3">
+                <Checkbox checked={useBrand} onChange={(e) => setUseBrand(e.target.checked)} />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold">{t('poster.useBrand')}</span>
+                  <span className="block text-sm text-muted-foreground">{t(brandKit.logoUrl ? 'poster.useBrandHint' : 'poster.useBrandNoLogo')}</span>
+                </span>
+                <span aria-hidden className="flex shrink-0 items-center gap-1">
+                  <span className="size-7 rounded-full border border-black/10" style={{ backgroundColor: brandKit.primary }} />
+                  <span className="size-7 rounded-full border border-black/10" style={{ backgroundColor: brandKit.accent }} />
+                  {brandKit.logoUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element -- short-lived signed link
+                    <img src={brandKit.logoUrl} alt="" className="size-8 rounded-md border border-border bg-white object-contain p-0.5" />
+                  )}
+                </span>
+              </label>
+              <Link href="/dashboard/my-dukaan#brand-kit" className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-medium text-primary underline-offset-4 hover:underline">
+                <Palette aria-hidden className="size-4" />
+                {t('poster.changeBrand')}
+              </Link>
+            </section>
+
+            <section>
+              <h3 className="mb-3 font-semibold">{t('poster.chooseTemplate')}</h3>
+              <div role="radiogroup" aria-label={t('poster.chooseTemplate')} className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {templates.map((option) => {
+                  const selected = option.slug === template
+                  return (
+                    <button
+                      key={option.slug}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      onClick={() => setTemplate(option.slug)}
+                      className={cn(
+                        'flex min-h-11 flex-col gap-2 rounded-xl border bg-card p-2 text-left text-sm hover:bg-muted',
+                        selected && 'border-primary ring-2 ring-primary',
+                      )}
+                    >
+                      {/* A real, small rendering of this design with the owner's own text and picture. */}
+                      <span aria-hidden className="block">
+                        <PosterCanvas
+                          template={option.slug}
+                          aspectRatio={aspectRatio === '16:9' ? '16:9' : '1:1'}
+                          texts={texts}
+                          imageUrl={picture?.url ?? null}
+                          scale={0.25}
+                          label={t('poster.templateSample')}
+                          className="rounded-lg shadow-none"
+                          brand={brand}
+                        />
+                      </span>
+                      <span className="font-medium">{option.name}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </section>
+
+            <section>
+              <h3 className="mb-3 font-semibold">{t('poster.chooseSize')}</h3>
+              <div role="radiogroup" aria-label={t('poster.chooseSize')} className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {ASPECT_RATIO_KEYS.map((ratio) => (
+                  <button
+                    key={ratio}
+                    type="button"
+                    role="radio"
+                    aria-checked={ratio === aspectRatio}
+                    onClick={() => setAspectRatio(ratio)}
+                    className={cn(
+                      'flex min-h-11 flex-col items-center justify-center rounded-xl border bg-card px-2 py-1 text-sm hover:bg-muted',
+                      ratio === aspectRatio && 'border-primary ring-2 ring-primary',
+                    )}
+                  >
+                    <span className="font-semibold">{ratio}</span>
+                    <span className="text-xs text-muted-foreground">{t(ASPECT_RATIO_LABELS[ratio])}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          </div>
+        </FoldCard>
+
+        <FoldCard testId="poster-ai" icon={<Wand2 aria-hidden className="size-5" />} title={t('directPoster.title')} status={t('poster.fold.ai')}>
+          <DirectPosterPanel
+            bare
             contentId={contentId}
-            pictures={pictures}
-            selectedId={picture?.id ?? null}
-            onSelect={setPicture}
-            onAdded={(p) => setPictures((prev) => [p, ...prev])}
-            aiAvailable={aiAvailable}
-            generate={{ purpose: 'poster', aspect_ratio: aspectRatio, template }}
-            disabled={saving}
-            stock={stock}
+            template={template}
+            aspectRatio={aspectRatio}
+            texts={texts}
+            available={direct.available}
+            remaining={direct.remaining}
           />
-        </Card>
+        </FoldCard>
       </div>
     </div>
   )

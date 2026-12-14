@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { apiClientFor, cleanupBusinesses, hasTestUsers, login, resetBusiness, trackPageErrors, users } from './helpers'
+import { apiClientFor, cleanupBusinesses, hasTestUsers, login, openFold, resetBusiness, trackPageErrors, users } from './helpers'
 
 /*
  * Reel video (MP4) made in the browser from the saved storyboard, then published as a Reel / Short with MOCK
@@ -154,8 +154,10 @@ test('Free plan: publish the video as a Facebook Reel', async ({ page }) => {
   await expect(page.getByText('1 account(s) connected.')).toBeVisible()
 
   await page.goto(`/dashboard/content/${reelId}/publish`)
+  await openFold(page, 'publish-media')
   await expect(page.getByRole('group', { name: 'Picture or reel video' })).toBeVisible()
   await expect(page.getByLabel('Preview').locator('video')).toBeVisible()
+  await openFold(page, 'publish-text')
   await page.getByLabel('Post text').fill('Diwali cashew offer — ₹899/kg')
   await page.getByRole('checkbox', { name: /I checked this post/ }).check()
   await page.getByRole('button', { name: 'Publish now' }).click()
@@ -192,6 +194,7 @@ test('Premium: Facebook Reel + YouTube Short in one post; Instagram refuses Opus
   await page.getByRole('checkbox', { name: /Facebook/ }).first().check()
   await page.getByRole('checkbox', { name: /YouTube/ }).first().check()
   await expect(page.getByText(/YouTube keeps videos uploaded by new apps private/)).toBeVisible()
+  await openFold(page, 'publish-text')
   for (const field of await page.getByLabel(/Post text/).all()) await field.fill('Diwali cashew offer ₹899/kg')
   await page.getByRole('checkbox', { name: /I checked this post/ }).check()
   await page.getByRole('button', { name: 'Publish now' }).click()

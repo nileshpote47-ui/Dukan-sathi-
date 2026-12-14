@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { mockPng } from '../../services/media/providers/mock'
-import { apiClientFor, cleanupBusinesses, hasTestUsers, login, resetBusiness, trackPageErrors, users } from './helpers'
+import { apiClientFor, cleanupBusinesses, hasTestUsers, login, openFold, resetBusiness, trackPageErrors, users } from './helpers'
 
 /*
  * Carousels (owner's request, 2026-12-04) with MOCK providers, on the Free plan:
@@ -231,11 +231,13 @@ test('carousel publish: Instagram gets every slide as one carousel post (mock), 
   await expect(page.getByText('1 account(s) connected.')).toBeVisible()
 
   await page.goto(`/dashboard/content/${ids.carousel}/publish`)
-  // The saved carousel is offered first and chosen by default.
+  // The saved carousel is offered first and chosen by default (the picture choice is folded under the preview).
+  await openFold(page, 'publish-media')
   await expect(page.getByRole('radio', { name: 'CAROUSEL 1080×1350' })).toBeChecked()
   await expect(page.getByText('Carousel · 6 slides').first()).toBeVisible()
   await page.getByRole('checkbox', { name: /Instagram/ }).first().check()
   await expect(page.getByRole('list', { name: 'Carousel · 6 slides' }).getByRole('img')).toHaveCount(6)
+  await openFold(page, 'publish-text')
   await expect(page.getByLabel('Post text')).toHaveValue(/Diwali rice sale[\s\S]*#Diwali #Shirur/)
   await page.getByRole('checkbox', { name: /I checked this post/ }).check()
   await page.getByRole('button', { name: 'Publish now' }).click()
