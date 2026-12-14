@@ -18,8 +18,8 @@ insert into public.businesses (id, owner_id, business_name, business_category, o
 select results_eq(
   $$ select p.slug, e.monthly_limit from public.plan_entitlements e join public.billing_plans p on p.id = e.plan_id
      where e.feature_key = 'direct_poster' order by e.monthly_limit $$,
-  $$ values ('free'::text, 3), ('starter'::text, 30), ('growth'::text, 70) $$,
-  'direct poster limits per plan: Free 3, Starter 30, Growth 70'
+  $$ values ('free'::text, 3), ('starter'::text, 30), ('growth'::text, 70), ('premium'::text, 120) $$,
+  'direct poster limits per plan: Free 3, Starter 30, Growth 70, Premium 120'
 );
 
 -- Owner A on the Free plan: three direct posters, then the limit.

@@ -21,6 +21,10 @@ where feature_key = 'image_generation' and plan_id = (select id from public.bill
 
 -- Test webhook secret and signed events (created as postgres; anon only reads this temp table).
 select vault.create_secret('test-webhook-secret', 'mock_webhook_secret');
+-- A Razorpay secret for the "signed with another secret" check on a fresh local database (production already has
+-- one, which is left untouched; everything here is rolled back).
+select vault.create_secret('test-razorpay-secret', 'razorpay_webhook_secret')
+ where not exists (select 1 from vault.secrets where name = 'razorpay_webhook_secret');
 create temp table ev (name text primary key, event_id text, body text, sig text);
 grant select on ev to anon, authenticated;
 insert into ev (name, event_id, body)

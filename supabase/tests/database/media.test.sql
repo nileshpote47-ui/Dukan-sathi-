@@ -25,8 +25,8 @@ insert into storage.objects (bucket_id, name) values ('business-media', '2222222
 
 select results_eq(
   $$ select public, file_size_limit::bigint from storage.buckets where id = 'business-media' $$,
-  $$ values (false, 3500000::bigint) $$,
-  'media bucket is private with a size limit'
+  $$ values (false, 50000000::bigint) $$,
+  'media bucket is private with a size limit (50 MB since reel videos; pictures stay at 3.5 MB by the media_assets check)'
 );
 
 set local role authenticated;
