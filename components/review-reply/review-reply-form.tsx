@@ -11,7 +11,7 @@ import { LANGUAGES, type LanguageCode } from '@/lib/config/languages'
 import { REVIEW_NAME_MAX, REVIEW_STARS, REVIEW_TEXT_MAX } from '@/lib/config/review-reply'
 import { useI18n } from '@/lib/i18n/provider'
 import { cn } from '@/lib/utils/cn'
-import { decodeMessage } from '@/lib/validation/fields'
+import { decodeMessage } from '@/lib/validation/messages'
 
 /*
  * "Google review ला उत्तर" (competitor features stage 10): one box for the customer's review, optional stars, and one

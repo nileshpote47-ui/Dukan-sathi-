@@ -6,7 +6,7 @@ import { SkipLink } from '@/components/layout/skip-link'
 import { Providers } from '@/components/providers'
 import { getBusiness, getProfile, requireUser } from '@/lib/auth/dal'
 import { DEFAULT_LANGUAGE, isLanguageCode } from '@/lib/config/languages'
-import { getMessages, getTranslator } from '@/lib/i18n'
+import { getTranslator } from '@/lib/i18n'
 import { getVisitorLanguage } from '@/lib/i18n/visitor'
 import { liteModeEnabled } from '@/lib/modes/mode'
 import { ONBOARDING_STEPS } from '@/lib/validation/business'
@@ -36,7 +36,7 @@ export default async function OnboardingPage() {
   const locale = saved && saved !== DEFAULT_LANGUAGE && isLanguageCode(saved) ? saved : await getVisitorLanguage()
 
   return (
-    <Providers locale={locale} messages={getMessages(locale)}>
+    <Providers locale={locale}>
       <div className="flex min-h-dvh flex-col px-4 py-6">
         <SkipLink label={getTranslator(locale)('common.skipToContent')} />
         <header className="mx-auto w-full max-w-xl">

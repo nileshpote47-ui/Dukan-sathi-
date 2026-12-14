@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/input'
 import { SETUP_QUESTION_MAX_CHARS, type SetupQuestionTopic } from '@/lib/config/setup'
 import { useI18n } from '@/lib/i18n/provider'
-import { decodeMessage } from '@/lib/validation/fields'
+import { decodeMessage } from '@/lib/validation/messages'
 import { askSetupQuestionAction } from '@/app/dashboard/setup/actions'
 
 /**

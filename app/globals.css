@@ -129,9 +129,27 @@
   --color-primary-from: var(--primary-from);
   --color-brand-foreground: var(--brand-foreground);
   --color-accent-ink: var(--accent-ink);
-  /* Mukta and Baloo 2 cover Latin + Devanagari (self-hosted via @fontsource; system fonts as fallback). */
-  --font-sans: "Mukta", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", sans-serif;
-  --font-display: "Baloo 2", "Mukta", ui-sans-serif, system-ui, "Noto Sans Devanagari", sans-serif;
+  /* The app's fonts switch with the `brand-fonts` class (see below). */
+  --font-sans: var(--app-font-sans);
+  --font-display: var(--app-font-display);
+}
+
+/*
+ * Fonts (competitor features stage 13: app speed). Mukta and Baloo 2 cover Latin + Devanagari (self-hosted
+ * via @fontsource, about 330 KB in Marathi). They are used when <html> has `brand-fonts`, which the script in
+ * app/layout.tsx adds before the first paint on a normal connection, or once the fonts are already on the
+ * phone. On a slow connection (2G/3G or Data Saver) the first visit uses the phone's own fonts, so the page
+ * becomes usable sooner; the brand fonts download quietly after the page is ready (`FontWarmup`) and are
+ * used from the next visit.
+ */
+:root {
+  --app-font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", sans-serif;
+  --app-font-display: var(--app-font-sans);
+}
+
+:root.brand-fonts {
+  --app-font-sans: "Mukta", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", sans-serif;
+  --app-font-display: "Baloo 2", "Mukta", ui-sans-serif, system-ui, "Noto Sans Devanagari", sans-serif;
 }
 
 body {

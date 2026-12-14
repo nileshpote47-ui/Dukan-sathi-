@@ -1,25 +1,11 @@
 import { z } from 'zod'
 import { BUSINESS_CATEGORIES } from '@/lib/config/categories'
 import { LANGUAGE_CODES } from '@/lib/config/languages'
-import type { MessageKey, TranslationValues } from '@/lib/i18n'
+import { msg } from './messages'
 
-/**
- * Validation messages are translation keys (plus values) encoded as JSON,
- * so the same schema works on the server and shows translated errors in the UI.
- */
-export const msg = (key: MessageKey, values?: TranslationValues) => JSON.stringify({ key, values })
+// Message helpers live in a file without zod, so browser screens that only show errors stay small (stage 13).
+export { decodeMessage, msg } from './messages'
 
-export function decodeMessage(message: string | undefined): { key: MessageKey; values?: TranslationValues } {
-  try {
-    const parsed = JSON.parse(message ?? '')
-    if (parsed && typeof parsed.key === 'string') return parsed
-  } catch {
-    // fall through
-  }
-  return { key: 'errors.generic' }
-}
-
-/** Mirrors the database rules in supabase/migrations. Keep both in sync. */
 export const PHONE_PATTERN = /^\+?[0-9]{10,15}$/
 export const PINCODE_PATTERN = /^[1-9][0-9]{5}$/
 

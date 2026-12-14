@@ -2,17 +2,21 @@
 
 import { Button } from '@/components/ui/button'
 import { ErrorState } from '@/components/ui/states'
-import { getTranslator } from '@/lib/i18n'
+import { ERROR_WORDS_EN } from '@/lib/i18n/error-words'
+import { useOptionalI18n } from '@/lib/i18n/provider'
+import { interpolate, type Translate } from '@/lib/i18n/translate'
 
 /**
- * Shared body for error.tsx boundaries. Error boundaries render outside the page's providers,
- * so this uses the English dictionary directly. The raw error is never shown: in production
+ * Shared body for error.tsx boundaries. Inside the app's providers (e.g. the dashboard) it speaks the
+ * owner's language; the root boundaries render outside them and use the few English words in
+ * `ERROR_WORDS_EN` (never the whole dictionary, which would slow every page). The raw error is never shown: in production
  * Next.js replaces it with a digest, shown here as a support reference that matches the
  * "[unhandled] server error" line in the server logs (instrumentation.ts).
  * "Try again" uses retry(), which fetches the page again (reset() would only re-render).
  */
 export function RouteError({ error, retry, reset }: { error: unknown; retry?: () => void; reset?: () => void }) {
-  const t = getTranslator('en')
+  const i18n = useOptionalI18n()
+  const t: Translate = i18n?.t ?? ((key, values) => interpolate(ERROR_WORDS_EN[key as keyof typeof ERROR_WORDS_EN] ?? '', values))
   const digest = typeof error === 'object' && error !== null && 'digest' in error ? String(error.digest) : null
 
   return (

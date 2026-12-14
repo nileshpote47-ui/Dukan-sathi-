@@ -2,7 +2,7 @@
 
 import { cloneElement, isValidElement, useId, type ReactElement, type ReactNode } from 'react'
 import { useI18n } from '@/lib/i18n/provider'
-import { decodeMessage } from '@/lib/validation/fields'
+import { decodeMessage } from '@/lib/validation/messages'
 
 interface FormFieldProps {
   label: string
