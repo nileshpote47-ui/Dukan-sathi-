@@ -1,6 +1,6 @@
 # Competitor features stage 18 — last week's summary every Monday
 
-**Status: built and checked 2026-12-14** (owner's choice "आठवड्याचा हिशोब (शिफारस)", picked together with "Synqora अभ्यास
+**Status: deployed to production 2026-12-14 (release `1dc2475`)** (owner's choice "आठवड्याचा हिशोब (शिफारस)", picked together with "Synqora अभ्यास
 — DukaanSathi बाजू" on 2026-12-14). Decisions were made on the owner's standing "dont ask me do on your own" and are
 listed below; the owner can ask for any of them to change.
 
@@ -100,3 +100,11 @@ claimed once, the secret, the cron schedule). Security advisor: only the expecte
   `lib/services/business.ts`, `app/dashboard/settings/page.tsx`, `components/lite/lite-my-dukaan.tsx`,
   `app/privacy/page.tsx`, `types/database.ts`, `lib/i18n/messages/{en,mr,hi}.ts`, `CLAUDE.md`,
   `tests/e2e/README.md`.
+
+## Production (2026-12-14)
+
+Health `1dc2475`; `POST /api/reminders/weekly-summary` answers 401 without the server secret and with a wrong one;
+`/dashboard/week` signed out goes to the sign-in page; the privacy page says what the Monday notification carries;
+stage 18 e2e on production with Lite on: 3 passed, 1 skipped (the sending check needs the local test clock; checked
+locally); no runtime errors; test data removed (checked with SQL). The cron job `weekly-summary` is scheduled; the
+first real summaries go out on Monday 2026-12-21 at 09:23 India time.
