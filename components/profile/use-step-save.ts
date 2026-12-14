@@ -4,11 +4,13 @@ import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import type { z } from 'zod'
 import { useI18n } from '@/lib/i18n/provider'
+import { trySend } from '@/lib/net/online'
 import { validationFailure, type ActionResult } from '@/lib/validation/result'
 
 /**
  * Saving one step of the profile journey: check in the browser first (the server checks again), save, then go to
- * the next screen. Field problems show under their field; anything else shows above the buttons.
+ * the next screen. Field problems show under their field; anything else shows above the buttons. With no net (competitor
+ * features stage 15) nothing is sent and the screen says so; the answers stay on the screen to send again.
  */
 export function useStepSave() {
   const router = useRouter()
@@ -31,7 +33,12 @@ export function useStepSave() {
     setError(null)
     setFieldErrors({})
     startTransition(async () => {
-      const result = await action()
+      const outcome = await trySend(action)
+      if (!outcome.sent) {
+        setError(t(outcome.offline ? 'offline.notSent' : 'errors.generic'))
+        return
+      }
+      const result = outcome.value
       if (result.ok) {
         router.push(nextHref)
         return

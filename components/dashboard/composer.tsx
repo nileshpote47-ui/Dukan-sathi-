@@ -7,6 +7,7 @@ import { type ReactNode, useId, useRef, useState, useTransition } from 'react'
 import { quickCreateWithAI } from '@/app/dashboard/content/ai-actions'
 import { VoiceButton } from '@/components/create/voice-button'
 import { Spinner } from '@/components/ui/spinner'
+import { DraftNote } from '@/components/ui/draft-note'
 import { useToast } from '@/components/ui/toast'
 import { TONE_TEXT, TONE_TILE } from '@/components/ui/tone'
 import {
@@ -18,8 +19,11 @@ import {
   type QuickCreateType,
 } from '@/lib/config/content'
 import { LANGUAGES, type LanguageCode } from '@/lib/config/languages'
+import { draftKey } from '@/lib/drafts/store'
+import { useDraft } from '@/lib/drafts/use-draft'
 import type { MessageKey } from '@/lib/i18n'
 import { useI18n } from '@/lib/i18n/provider'
+import { trySend } from '@/lib/net/online'
 import { cn } from '@/lib/utils/cn'
 
 /** One "Ideas for today" card, already translated on the server. */
@@ -36,8 +40,13 @@ export interface ComposerIdea {
  * Dashboard composer: "What shall we make today: a reel, a poster or a WhatsApp status?". The owner writes one sentence (or taps
  * an example), picks what it becomes and the language, and one tap creates the draft with AI
  * copy. AI runs only on this explicit tap; the server checks plan and burst limits.
+ *
+ * The box's words are kept on this phone while the owner writes (competitor features stage 15), per shop, so a dropped
+ * net or a reload does not lose them; they are removed once the draft is made. With no net, "Make it" says so and sends
+ * nothing (no credit is used).
  */
 export function Composer({
+  draftScope,
   defaultLanguage,
   remaining,
   aiReady,
@@ -46,7 +55,9 @@ export function Composer({
   initialType = 'POST',
   afterForm,
 }: {
-  /** Prefilled from Home ("Edit" on today's idea). */
+  /** The shop's id: the box's words are kept on this phone per shop. */
+  draftScope: string
+  /** Prefilled from Home ("Edit" on today's idea); wins over words kept from an earlier visit. */
   initialBrief?: string
   initialType?: QuickCreateType
   defaultLanguage: LanguageCode
@@ -61,7 +72,9 @@ export function Composer({
   const router = useRouter()
   const toast = useToast()
   const ids = { brief: useId(), hint: useId(), error: useId(), ideas: useId(), options: useId() }
-  const [brief, setBrief] = useState(initialBrief)
+  const draft = useDraft(draftKey('create', draftScope), { initial: initialBrief, preferInitial: true })
+  const brief = draft.value
+  const setBrief = draft.set
   const [type, setType] = useState<QuickCreateType>(initialType)
   const [language, setLanguage] = useState<LanguageCode>(defaultLanguage)
   // Type and language are folded under one "Change" row (Phase 10, Stage F): most owners keep the defaults.
@@ -95,16 +108,20 @@ export function Composer({
     }
     setError(null)
     startTransition(async () => {
-      const result = await quickCreateWithAI({
-        brief,
-        content_type: type,
-        language,
-      })
+      const outcome = await trySend(() =>
+        quickCreateWithAI({
+          brief,
+          content_type: type,
+          language,
+        }),
+      )
+      if (!outcome.sent) return setError({ key: outcome.offline ? 'offline.notSent' : 'errors.generic' })
+      const result = outcome.value
       if (!result.ok) return setError({ key: result.error })
       const { id, aiError } = result.data!
       if (aiError) return setError({ key: aiError, draftId: id })
       // The new draft opens at the top of the drafts screen, with its chat ready for changes.
-      setBrief('')
+      draft.clear()
       toast.success(t('composer.created'))
       router.push(`/dashboard/create/drafts?draft=${id}#draft-${id}`)
     })
@@ -193,6 +210,7 @@ export function Composer({
                 {t(error.key)}
               </p>
             )}
+            <DraftNote hasText={brief.trim() !== ''} restored={draft.restored} onDiscard={draft.discard} />
           </div>
           <VoiceButton
             language={language}

@@ -77,6 +77,12 @@ export default async function PrivacyPage() {
         through short-lived links, platform tokens are encrypted, and keys stay on our servers. No system is perfectly
         secure, but we work to protect your information and fix problems quickly.
       </p>
+      <p>
+        On your own phone: words you are still writing in the Create box, your shop description and offer messages are
+        kept in your phone&apos;s browser so that a dropped net or a reload does not lose them, together with which customers
+        you have already sent an offer or wish to. A customer&apos;s review you are replying to is kept only until you close
+        that tab. None of this reaches our servers until you tap to send it, and Log out removes it from the phone.
+      </p>
 
       <h2>How long we keep it</h2>
       <p>

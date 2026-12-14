@@ -3,8 +3,12 @@
 import { Sparkles, Undo2 } from 'lucide-react'
 import { useState, useTransition } from 'react'
 import { Button } from '@/components/ui/button'
+import { DraftNote } from '@/components/ui/draft-note'
 import { Textarea } from '@/components/ui/input'
+import { draftKey } from '@/lib/drafts/store'
+import { useDraft } from '@/lib/drafts/use-draft'
 import { useI18n } from '@/lib/i18n/provider'
+import { trySend } from '@/lib/net/online'
 import type { StepLinks } from '@/lib/profile/journey'
 import { profileDescriptionSchema } from '@/lib/validation/profile'
 import { polishDescriptionAction, saveDescriptionStep } from '@/app/profile/actions'
@@ -18,10 +22,26 @@ const HELP_MIN = 10
  * Step 7: two or three lines about the shop in the owner's own words (typed or spoken). "लिहायला मदत करा" tidies
  * those words on an explicit tap (one AI writing credit); the result comes back into the box to check — it is
  * saved only with "पुढे", and the owner's own version can be brought back.
+ *
+ * The words are kept on this phone while the owner writes (competitor features stage 15), per shop, so a dropped net
+ * or a reload does not lose them; they are removed once the step is saved.
  */
-export function DescriptionStep({ links, initial, aiAvailable }: { links: StepLinks; initial: string; aiAvailable: boolean }) {
+export function DescriptionStep({
+  links,
+  initial,
+  aiAvailable,
+  draftScope,
+}: {
+  links: StepLinks
+  initial: string
+  aiAvailable: boolean
+  /** The shop's id: the words are kept on this phone per shop. */
+  draftScope: string
+}) {
   const { t } = useI18n()
-  const [text, setText] = useState(initial)
+  const draft = useDraft(draftKey('description', draftScope), { initial })
+  const text = draft.value
+  const setText = draft.set
   const [before, setBefore] = useState<string | null>(null)
   const [helping, startHelp] = useTransition()
   const [helpError, setHelpError] = useState<string | null>(null)
@@ -30,14 +50,23 @@ export function DescriptionStep({ links, initial, aiAvailable }: { links: StepLi
   const submit = () => {
     const values = { description: text }
     if (!step.check(profileDescriptionSchema, values)) return
-    step.save(() => saveDescriptionStep(values), links.nextHref)
+    step.save(async () => {
+      const result = await saveDescriptionStep(values)
+      if (result.ok) draft.forget()
+      return result
+    }, links.nextHref)
   }
 
   const help = () => {
     setHelpError(null)
     const own = text
     startHelp(async () => {
-      const result = await polishDescriptionAction({ description: own })
+      const outcome = await trySend(() => polishDescriptionAction({ description: own }))
+      if (!outcome.sent) {
+        setHelpError(t(outcome.offline ? 'offline.notSent' : 'errors.generic'))
+        return
+      }
+      const result = outcome.value
       if (result.ok && result.data) {
         setBefore(own)
         setText(result.data.description)
@@ -61,6 +90,7 @@ export function DescriptionStep({ links, initial, aiAvailable }: { links: StepLi
       <VoiceField label={t('field.description')} value={text} onChange={setText} error={step.fieldErrors.description}>
         <Textarea value={text} onChange={(e) => setText(e.target.value)} placeholder={t('profile.description.placeholder')} maxLength={1000} rows={5} />
       </VoiceField>
+      <DraftNote hasText={text.trim() !== ''} restored={draft.restored} onDiscard={draft.discard} />
 
       {aiAvailable && (
         <div className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-4">

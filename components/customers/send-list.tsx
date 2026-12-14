@@ -1,9 +1,10 @@
 'use client'
 
 import { Check, Send } from 'lucide-react'
-import { type ReactNode, useMemo, useState, useSyncExternalStore } from 'react'
+import { type ReactNode, useMemo, useState } from 'react'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { messageKey, whatsAppSendLink } from '@/lib/customers/offer'
+import { parseStored, useStored, writeStored } from '@/lib/drafts/store'
 import { useI18n } from '@/lib/i18n/provider'
 import { cn } from '@/lib/utils/cn'
 
@@ -14,47 +15,9 @@ export interface OfferCustomer {
 }
 
 /*
- * Per-phone conveniences only (a draft, the "पाठवलं" ticks), kept in the browser: pages work the same without them.
- * Shared by "ग्राहकांना ऑफर पाठवा" (stage 3) and "सणाची ऑफर" (stage 5); each passes its own keys.
+ * Per-phone conveniences only (a draft, the "पाठवलं" ticks), kept in the browser (`lib/drafts/store.ts`): pages work the
+ * same without them. Shared by "ग्राहकांना ऑफर पाठवा" (stage 3) and "सणाची ऑफर" (stage 5); each passes its own keys.
  */
-const STORE_EVENT = 'ds-offer-store'
-
-function subscribe(callback: () => void) {
-  window.addEventListener('storage', callback)
-  window.addEventListener(STORE_EVENT, callback)
-  return () => {
-    window.removeEventListener('storage', callback)
-    window.removeEventListener(STORE_EVENT, callback)
-  }
-}
-function readRaw(key: string): string | null {
-  try {
-    return window.localStorage.getItem(key)
-  } catch {
-    return null
-  }
-}
-export function parseStored<T>(raw: string | null): T | null {
-  try {
-    return raw ? (JSON.parse(raw) as T) : null
-  } catch {
-    return null
-  }
-}
-export function writeStored(key: string, value: unknown) {
-  try {
-    window.localStorage.setItem(key, JSON.stringify(value))
-    window.dispatchEvent(new Event(STORE_EVENT))
-  } catch {
-    // Private window or storage blocked: it is just not remembered.
-  }
-}
-export const useStored = (key: string) =>
-  useSyncExternalStore(
-    subscribe,
-    () => readRaw(key),
-    () => null,
-  )
 
 type SentMark = { key: string; ids: string[] }
 

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { AttentionBell, MobileNav, Sidebar, type ShellInfo } from '@/components/layout/dashboard-nav'
 import { Logo } from '@/components/layout/logo'
+import { OfflineBar } from '@/components/layout/offline-bar'
 import { SkipLink } from '@/components/layout/skip-link'
 import { Providers } from '@/components/providers'
 import { ModeSwitch } from '@/components/ui/mode-switch'
@@ -69,6 +70,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
         </div>
       </div>
       <MobileNav lite={lite} />
+      <OfflineBar />
     </Providers>
   )
 }

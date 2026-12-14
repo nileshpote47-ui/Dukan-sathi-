@@ -15,7 +15,8 @@ export const metadata: Metadata = { title: 'Reply to a Google review' }
 /**
  * "Google review ला उत्तर" (competitor features stage 10, owner's choice 2026-12-13; Lite and Pro, every plan): the
  * owner pastes one customer review, taps "उत्तर लिहा" (one AI writing credit), checks the reply and posts it on Google
- * themselves. The review and the reply are never stored.
+ * themselves. The review and the reply are never stored on the server; the review box is kept only in the owner's
+ * open tab while they work (competitor features stage 15: net drops).
  */
 export default async function ReviewReplyPage() {
   const [{ business, profile }, mode, billing] = await Promise.all([requireOnboardedBusiness(), getModeState(), getBillingOverview()])
@@ -34,7 +35,7 @@ export default async function ReviewReplyPage() {
         backHref="/dashboard/my-dukaan"
         backLabel={t(mode.mode === 'LITE' ? 'nav.lite.shop' : 'nav.myDukaan')}
       />
-      <ReviewReplyForm language={language} aiReady={isAIConfigured()} outOfUses={aiUsage ? aiUsage.remaining <= 0 : false} mapsLink={mapsLink} />
+      <ReviewReplyForm draftScope={business.id} language={language} aiReady={isAIConfigured()} outOfUses={aiUsage ? aiUsage.remaining <= 0 : false} mapsLink={mapsLink} />
     </div>
   )
 }

@@ -9,5 +9,6 @@ export const ERROR_WORDS_EN = {
   'errors.pageTitle': 'Something went wrong',
   'errors.pageBody': 'This page could not be loaded. Your data is safe.',
   'errors.reference': 'Reference: {code}',
+  'errors.offline': 'No internet right now. Check that the net is on, then try again.',
   'common.tryAgain': 'Try again',
 } as const satisfies Partial<Messages>

@@ -7,10 +7,14 @@ import { useSpeechSupported, VoiceButton } from '@/components/create/voice-butto
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Chip } from '@/components/ui/chip'
 import { Input, Textarea } from '@/components/ui/input'
+import { DraftNote } from '@/components/ui/draft-note'
 import { Spinner } from '@/components/ui/spinner'
 import { isLanguageCode, LANGUAGES, type LanguageCode } from '@/lib/config/languages'
 import { REVIEW_NAME_MAX, REVIEW_STARS, REVIEW_TEXT_MAX } from '@/lib/config/review-reply'
+import { draftKey } from '@/lib/drafts/store'
+import { useDraft } from '@/lib/drafts/use-draft'
 import { useI18n } from '@/lib/i18n/provider'
+import { trySend } from '@/lib/net/online'
 import { cn } from '@/lib/utils/cn'
 import { decodeMessage } from '@/lib/validation/messages'
 
@@ -23,13 +27,20 @@ import { decodeMessage } from '@/lib/validation/messages'
  * speech into text, a microphone under the box lets the owner read the review aloud instead of pasting it, in the
  * language they pick (the app's language at first). The phone's own speech typing writes the words into the box,
  * after anything already there; only the box's text goes to the server, and only when the owner taps "Write a reply".
+ *
+ * Net drops (competitor features stage 15): the review box is kept only for this tab (session storage, per shop), so a
+ * reload brings it back but closing the tab forgets it, and it is removed once a reply is written. The customer's
+ * name and the reply are not kept. With no net, "Write a reply" says so and sends nothing (no credit is used).
  */
 export function ReviewReplyForm({
+  draftScope,
   language,
   aiReady,
   outOfUses,
   mapsLink,
 }: {
+  /** The shop's id: the review box is kept per shop. */
+  draftScope: string
   language: LanguageCode
   aiReady: boolean
   outOfUses: boolean
@@ -37,7 +48,9 @@ export function ReviewReplyForm({
 }) {
   const { t, locale } = useI18n()
   const ids = { review: useId(), name: useId(), reply: useId(), speakLang: useId() }
-  const [review, setReview] = useState('')
+  const draft = useDraft(draftKey('review', draftScope), { area: 'session' })
+  const review = draft.value
+  const setReview = draft.set
   const speech = useSpeechSupported()
   const [speakLang, setSpeakLang] = useState<LanguageCode>(isLanguageCode(locale) ? locale : language)
   const spokenAfter = useRef('')
@@ -57,7 +70,12 @@ export function ReviewReplyForm({
     }
     startTransition(async () => {
       setError(null)
-      const result = await writeReviewReplyAction({ review, stars, customerName: name, language: lang })
+      const outcome = await trySend(() => writeReviewReplyAction({ review, stars, customerName: name, language: lang }))
+      if (!outcome.sent) {
+        setError(t(outcome.offline ? 'offline.notSent' : 'errors.generic'))
+        return
+      }
+      const result = outcome.value
       if (!result.ok) {
         // A field problem (too short or too long) says which; anything else uses the action's own message.
         const field = result.fieldErrors?.review
@@ -67,6 +85,8 @@ export function ReviewReplyForm({
       }
       setReply(result.data?.reply ?? '')
       setCopied(false)
+      // The review stays in the box for "write again", but is no longer kept in the tab.
+      draft.forget()
       requestAnimationFrame(() => document.getElementById(ids.reply)?.focus())
     })
   }
@@ -98,6 +118,7 @@ export function ReviewReplyForm({
           maxLength={REVIEW_TEXT_MAX}
           placeholder={t('reviewReply.reviewPlaceholder')}
         />
+        <DraftNote hasText={review.trim() !== ''} restored={draft.restored} onDiscard={draft.discard} />
         {speech && (
           <div className="flex items-start gap-3" data-testid="review-voice">
             <VoiceButton

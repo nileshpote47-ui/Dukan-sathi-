@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { Logo } from '@/components/layout/logo'
+import { OfflineBar } from '@/components/layout/offline-bar'
 import { SkipLink } from '@/components/layout/skip-link'
 import { Providers } from '@/components/providers'
 import { buttonVariants } from '@/components/ui/button'
@@ -32,6 +33,7 @@ export default async function ProfileLayout({ children }: { children: ReactNode 
           {children}
         </main>
       </div>
+      <OfflineBar />
     </Providers>
   )
 }

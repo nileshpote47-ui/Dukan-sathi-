@@ -2,11 +2,12 @@
 
 import { Plus } from 'lucide-react'
 import { useId, useState } from 'react'
-import { CustomerSendList, type OfferCustomer, parseStored, useStored, writeStored } from '@/components/customers/send-list'
+import { CustomerSendList, type OfferCustomer } from '@/components/customers/send-list'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/input'
 import { OFFER_MESSAGE_MAX } from '@/lib/config/customers'
 import { appendPiece, offerText } from '@/lib/customers/offer'
+import { parseStored, useStored, writeStored } from '@/lib/drafts/store'
 import { useI18n } from '@/lib/i18n/provider'
 
 export type { OfferCustomer }

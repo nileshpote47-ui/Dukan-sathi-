@@ -67,6 +67,7 @@ export default async function CreatePage({ searchParams }: PageProps<'/dashboard
       </header>
 
       <Composer
+        draftScope={business.id}
         defaultLanguage={language}
         remaining={aiUsage ? aiUsage.remaining : null}
         aiReady={aiReady}

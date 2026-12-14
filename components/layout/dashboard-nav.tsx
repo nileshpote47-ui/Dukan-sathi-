@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation'
 import { logout } from '@/app/(auth)/actions'
 import { BOTTOM_TABS, DASHBOARD_NAV, LITE_NAV, NAV_GROUPS, activeTabFor, liteTabFor, navItemFor, type NavItem } from '@/lib/config/navigation'
 import type { MessageKey } from '@/lib/i18n'
+import { clearDrafts } from '@/lib/drafts/store'
 import { useI18n } from '@/lib/i18n/provider'
 import { cn } from '@/lib/utils/cn'
 
@@ -19,7 +20,8 @@ function SoonBadge({ label }: { label: string }) {
 export function LogoutButton({ className }: { className?: string }) {
   const { t } = useI18n()
   return (
-    <form action={logout}>
+    // Words kept on this phone (competitor features stage 15) are removed on log out, for the next person on the phone.
+    <form action={logout} onSubmit={() => clearDrafts()}>
       <button
         type="submit"
         className={cn(

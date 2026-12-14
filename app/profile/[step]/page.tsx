@@ -97,7 +97,14 @@ export default async function ProfileStepPage({ params, searchParams }: PageProp
       return <PhotoStep links={stepLinks('photo', returnTo)} currentUrl={business.logo_asset_id ? (urls[business.logo_asset_id] ?? null) : null} />
     }
     case 'description':
-      return <DescriptionStep links={stepLinks('description', returnTo)} initial={business.description ?? ''} aiAvailable={isAIConfigured()} />
+      return (
+        <DescriptionStep
+          links={stepLinks('description', returnTo)}
+          initial={business.description ?? ''}
+          aiAvailable={isAIConfigured()}
+          draftScope={business.id}
+        />
+      )
     case 'offerings':
       return (
         <OfferingsStep
