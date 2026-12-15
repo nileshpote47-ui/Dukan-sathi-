@@ -1,6 +1,6 @@
 # Competitor features stage 23 — ask for a Google review, one tap at a time
 
-**Status: built and checked 2026-12-15 (not deployed yet).** From the owner's report "DukaanSathi + Synqora: अंतिम
+**Status: deployed to production 2026-12-15 (release `7482037`).** From the owner's report "DukaanSathi + Synqora: अंतिम
 अहवाल" (P1 plan, features 12 "Google review मागा" and 38 "समाधानी ग्राहकांना review link"), built on the owner's
 standing "dont ask me do on your own". The decisions below can be changed on the owner's word.
 
