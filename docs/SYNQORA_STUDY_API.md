@@ -2,7 +2,8 @@
 
 This is the contract for "Synqora अभ्यास" (competitor features stage 19). The plan behind it is option A in
 `docs/SYNQORA_INTEGRATION_PLAN.md`. DukaanSathi's side is built and deployed. Synqora's side (the two endpoints
-below and the callback) has to be built in the Synqora repository. Until Synqora is live and both secrets are set,
+below and the callback) is built in the Synqora repository (`src/api/`, branch `claude/dukaansathi-study-api`,
+2026-12-15; see "Synqora's side" at the end) and is not deployed yet. Until Synqora is live and both secrets are set,
 DukaanSathi's page shows "लवकरच" and never calls Synqora.
 
 ## Settings
@@ -11,8 +12,8 @@ DukaanSathi's page shows "लवकरच" and never calls Synqora.
 |---|---|---|
 | DukaanSathi (Vercel, server-only) | `SYNQORA_URL` | Synqora's https address, with no path (for example `https://synqora.example.in`) |
 | DukaanSathi (Vercel, server-only) | `SYNQORA_SHARED_SECRET` | a random secret of at least 32 characters |
-| Synqora | the same shared secret | the same value as `SYNQORA_SHARED_SECRET` |
-| Synqora | DukaanSathi's callback address | `https://dukaansathi.co.in/api/synqora/callback` |
+| Synqora | `SYNQORA_SHARED_SECRET` | the same value as DukaanSathi's `SYNQORA_SHARED_SECRET` |
+| Synqora | `SYNQORA_DUKAANSATHI_CALLBACK_URL` | `https://dukaansathi.co.in/api/synqora/callback` |
 
 ## Signing (both directions)
 
@@ -113,3 +114,26 @@ These limits are enforced in the database (`synqora_study_begin()`, migration `2
 DukaanSathi itself runs no AI for the study and uses no credits. Synqora's own cost (Claude, web research) is
 capped on Synqora's side (`SYNQORA_MAX_SPEND_INR`). The price for owners is the owner's decision before switching
 on (`docs/SYNQORA_INTEGRATION_PLAN.md`, section 6).
+
+## Synqora's side (built 2026-12-15)
+
+In the Synqora repository, `src/api/` (served by `synqora serve`, on the same port as `/health`):
+
+- `signature.ts`: the same `v1=` HMAC-SHA256 of `"<timestamp>.<raw body>"`, 300 s window, constant-time check.
+- `study-api.ts`: checks, in order: POST only (405), body at most 32 000 bytes (413), signature (401), JSON (400);
+  `/api/forget` → 204 (also for an unknown id); `/api/study` → strict request and intake schemas (an extra field,
+  such as a phone number or the owner's name, is 400), `callbackUrl` must equal `SYNQORA_DUKAANSATHI_CALLBACK_URL`
+  (400), no Claude → 503 (unless `SYNQORA_STUDY_OFFLINE=on`, for tests), 20 or more waiting → 429, a request id seen
+  before → 409, else 202.
+- `study-requests.ts`: the waiting list in Synqora's SQLite database. The intake is deleted once the study is
+  written, the study once the callback succeeded; a request open for 2 hours is given up with its data deleted;
+  finished rows (id and status only) are removed after 30 days.
+- `study-worker.ts`: one study at a time (Discovery, India Post pincode lookup, Market Research written in the
+  intake's language); the study is cut to the limits above (competitors 15, sources 20, lists 12, text 2000) and
+  Synqora's own source names are written in the shop's language; the callback is signed, `redirect: "error"`,
+  15 s timeout; 2xx ends it, 4xx ends it (refused), 5xx or a network failure is tried again after 1, 5, 15 and
+  30 minutes, never past 2 hours from the request. Logs hold only the first 8 characters of the request id.
+
+Checked end to end on 2026-12-15 with both apps on one machine (Synqora in playbook mode, DukaanSathi with
+`SYNQORA_PROVIDER=http`): study shown, removed and forgotten on both sides; with no Claude the request was refused
+and DukaanSathi counted nothing.

@@ -20,7 +20,13 @@ Never mark a future phase complete. Never repeat a completed phase.
 
 ---
 
-## FULL CHECK OF THE WHOLE APP — V3 (2026-12-15)
+## SYNQORA'S SIDE OF THE STUDY API — PLAN STEP 2 (requested 2026-12-15)
+
+**Status: BUILT AND CHECKED in the Synqora repository, on branch `claude/dukaansathi-study-api` (not merged, not deployed). No DukaanSathi code changed.** Owner's choice "synqora phase gheuya" after the V3 check: step 2 of `docs/SYNQORA_INTEGRATION_PLAN.md`, the other half of stage 19, following the contract `docs/SYNQORA_STUDY_API.md`.
+- **What Synqora now has** (`src/api/`, served by `synqora serve`): signed `POST /api/study` (only the business details, strict list: any other field such as a phone number is refused; answers `202`, at most 20 waiting, one studied at a time) and `POST /api/forget` (deletes everything for the request at once). The study (Discovery + pincode + Market Research, written in the shop's language with Claude) goes back signed only to `SYNQORA_DUKAANSATHI_CALLBACK_URL`; a 5xx or network failure is tried again within the 2 hours DukaanSathi waits, a 4xx is final. The shop's details are deleted as soon as the study is written and the study as soon as DukaanSathi has it; only the request number stays 30 days. Nothing about the shop or the study is logged. Off (404) unless `SYNQORA_SHARED_SECRET` (32+ characters) and the callback address are set; without Claude every request is refused (`503`), so DukaanSathi gives the month back and no fake study is made (`SYNQORA_STUDY_OFFLINE=on` allows the playbook estimate for tests only). Synqora's privacy policy, README, `render.yaml` and the Marathi deploy guide say so.
+- **Checks:** Synqora `tsc` clean, tests 124/124 (15 new). End to end on this machine, the real Synqora (playbook mode) with the real DukaanSathi app (`SYNQORA_PROVIDER=http`, test secret) and the e2e test shop: tap → study shown in about 4.5 s → removed → Synqora deleted the request; Synqora without Claude refused and DukaanSathi showed "Synqora is not answering right now" with nothing counted. Test data cleaned (0 test shops, 0 studies).
+- **Left for the owner:** merge the Synqora branch and deploy Synqora (Railway/Render, `docs/deploy-railway-mr.md` in Synqora) with `SYNQORA_API_KEY`, `SYNQORA_MAX_SPEND_INR`, `SYNQORA_SHARED_SECRET` and `SYNQORA_DUKAANSATHI_CALLBACK_URL=https://dukaansathi.co.in/api/synqora/callback`; then set the same secret and `SYNQORA_URL` in Vercel; decide the price (plan section 6). Until then the DukaanSathi page keeps showing "लवकरच".
+
 
 **Status: DONE — every built feature checked again after stages 20–22; no app bug found, no code changed.** Owner's choice "पूर्ण app ची पुन्हा तपासणी" after stage 22.
 - **Code checks:** `npm audit` 0 (production and development), lint, typecheck, unit 880/880 (53 files), build pass.
