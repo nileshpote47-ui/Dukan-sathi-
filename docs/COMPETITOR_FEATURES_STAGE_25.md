@@ -1,6 +1,6 @@
 # Competitor features stage 25 — festival posters for the whole year
 
-**Status: built and checked 2026-12-15; deploying.** From the owner's report "DukaanSathi + Synqora: अंतिम अहवाल" (P1
+**Status: deployed to production 2026-12-15 (release `856d735`).** From the owner's report "DukaanSathi + Synqora: अंतिम अहवाल" (P1
 plan, feature 37 "सणाचे पोस्टर एकदाच बनवून सगळ्या दुकानांना, फक्त logo/नाव बदलून"), the owner's choice "A and B"
 after stage 23 (B = this library; A = the QR stand, stage 24). Built on the owner's standing "dont ask me do on your
 own"; the decisions below can be changed on the owner's word.
