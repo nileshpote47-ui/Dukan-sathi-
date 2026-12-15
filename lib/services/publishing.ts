@@ -11,7 +11,15 @@ import { validateDraft, type MediaInfo, type ValidationIssue } from '@/lib/publi
 import { preparePublishingMedia, preparePublishingVideo, removePublishingMedia, resignPublishingMedia } from '@/lib/publishing/prepare-media'
 import { createClient } from '@/lib/supabase/server'
 import { istInputToIso } from '@/lib/utils/datetime'
-import { normalizePhone, parseBirthday, type ContactBatchInput, type ContactInput, type ContactUpdateInput, type PublishInput } from '@/lib/validation/publishing'
+import {
+  normalizePhone,
+  parseBirthday,
+  type ContactBatchInput,
+  type ContactImportInput,
+  type ContactInput,
+  type ContactUpdateInput,
+  type PublishInput,
+} from '@/lib/validation/publishing'
 import type { Json } from '@/types/database'
 import { saveConnectedAccounts } from '@/services/publishing/connect'
 import { decryptCredentials } from '@/services/publishing/crypto'
@@ -23,7 +31,9 @@ import { log } from '@/lib/observability/log'
 import { allowRequest } from '@/lib/security/rate-limit'
 import { DIRECT_POSTER_KIND } from '@/lib/config/media'
 import { savedCarouselSchema } from '@/lib/validation/carousel'
-import { groupWriteError, resolveCustomerGroup } from '@/lib/services/customer-groups'
+import { CUSTOMER_LIST_MAX } from '@/lib/config/customers'
+import { cleanGroupName } from '@/lib/customers/groups'
+import { groupWriteError, resolveCustomerGroup, resolveCustomerGroups } from '@/lib/services/customer-groups'
 
 /*
  * Publishing writes for the signed-in owner. Inputs are validated (Zod) by the Server Actions;
@@ -501,6 +511,72 @@ export async function addWhatsAppContacts(
   }
   const added = data?.length ?? 0
   return { ok: true, added, existing: rows.size - added }
+}
+
+/**
+ * Customers added from a file (competitor features stage 22), CUSTOMER_BATCH_MAX at a time: new numbers only (a
+ * customer already in the list keeps everything, and one who said "नको" is never marked as agreeing again), each with
+ * the group and birthday from the file, all with the one "how they agreed" the owner chose and confirmed. The list
+ * never grows past CUSTOMER_LIST_MAX (the screens read that many).
+ */
+export async function importWhatsAppContacts(
+  input: ContactImportInput,
+): Promise<{ ok: true; added: number; existing: number } | { ok: false; error: MessageKey }> {
+  const ctx = await ownerContext()
+  if (!ctx) return { ok: false, error: 'errors.saveFailed' }
+  const supabase = await createClient()
+  const customers = new Map<string, ContactImportInput['customers'][number]>()
+  for (const customer of input.customers) {
+    const phone = normalizePhone(customer.phone)
+    if (!phone) return { ok: false, error: 'publishing.contacts.invalidPhone' }
+    if (!customers.has(phone)) customers.set(phone, customer)
+  }
+  const phones = [...customers.keys()]
+  const [count, already] = await Promise.all([
+    supabase.from('whatsapp_contacts').select('id', { count: 'exact', head: true }).eq('owner_id', ctx.user.id),
+    supabase.from('whatsapp_contacts').select('phone_e164').eq('owner_id', ctx.user.id).in('phone_e164', phones),
+  ])
+  if (count.error || already.error) {
+    log.error('[publishing] import contacts check', (count.error ?? already.error)?.code)
+    return { ok: false, error: 'errors.saveFailed' }
+  }
+  const known = new Set((already.data ?? []).map((row) => row.phone_e164))
+  const fresh = phones.filter((phone) => !known.has(phone))
+  if (fresh.length === 0) return { ok: true, added: 0, existing: phones.length }
+  if ((count.count ?? 0) + fresh.length > CUSTOMER_LIST_MAX) return { ok: false, error: 'customers.file.full' }
+  const groups = await resolveCustomerGroups(
+    supabase,
+    ctx.user.id,
+    fresh.map((phone) => customers.get(phone)!.group),
+  )
+  if (!groups.ok) return groups
+  const now = new Date().toISOString()
+  const rows = fresh.map((phone) => {
+    const customer = customers.get(phone)!
+    const birthday = parseBirthday(customer)
+    const group = cleanGroupName(customer.group)
+    return {
+      business_id: ctx.business.id,
+      owner_id: ctx.user.id,
+      phone_e164: phone,
+      name: customer.name.trim(),
+      opt_in_source: input.optInSource,
+      opt_in_at: now,
+      customer_group: group ? (groups.groups.get(group) ?? null) : null,
+      birthday_month: birthday?.month ?? null,
+      birthday_day: birthday?.day ?? null,
+    }
+  })
+  const { data, error } = await supabase
+    .from('whatsapp_contacts')
+    .upsert(rows, { onConflict: 'business_id,phone_e164', ignoreDuplicates: true })
+    .select('id')
+  if (error) {
+    log.error('[publishing] import contacts', error.code)
+    return { ok: false, error: groupWriteError(error.code, error.message) ?? 'errors.saveFailed' }
+  }
+  const added = data?.length ?? 0
+  return { ok: true, added, existing: phones.length - added }
 }
 
 /**

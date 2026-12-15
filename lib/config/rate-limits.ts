@@ -35,6 +35,10 @@ export const RATE_LIMITS = {
   customer_edit: { limit: 120, windowSeconds: 10 * 60 },
   // Competitor features stage 21: renaming or removing a customer group (a few taps while tidying the groups).
   customer_group: { limit: 30, windowSeconds: 10 * 60 },
+  // Competitor features stage 22: a customer file is added 50 customers at a time (500 = 10 saves, with room to try
+  // again), and the list is downloaded on request.
+  customers_import: { limit: 40, windowSeconds: 10 * 60 },
+  customers_export: { limit: 20, windowSeconds: 10 * 60 },
   // Competitor features stage 7: turning phone notifications on (a few phones, a few tries) and "send a test".
   push_save: { limit: 20, windowSeconds: 10 * 60 },
   push_test: { limit: 5, windowSeconds: 10 * 60 },

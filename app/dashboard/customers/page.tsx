@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Cake, QrCode, Send, ShieldCheck, Tag, Users } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Cake, FileSpreadsheet, QrCode, Send, ShieldCheck, Tag, Users } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ContactEdit } from '@/components/customers/contact-edit'
@@ -11,7 +11,7 @@ import { buttonVariants } from '@/components/ui/button'
 import { chipVariants } from '@/components/ui/chip'
 import { EmptyState } from '@/components/ui/states'
 import { requireOnboardedBusiness } from '@/lib/auth/dal'
-import { BIRTHDAYS_PATH, CUSTOMERS_PATH, CUSTOMERS_SEND_PATH } from '@/lib/config/customers'
+import { BIRTHDAYS_PATH, CUSTOMERS_FILE_PATH, CUSTOMERS_PATH, CUSTOMERS_SEND_PATH } from '@/lib/config/customers'
 import { readyToolPath } from '@/lib/config/ready'
 import { birthdayOf, birthdaysToday, formatBirthday } from '@/lib/customers/birthdays'
 import { groupCounts, groupFilterFrom, type GroupFilter, groupQuery, inGroup, sameFilter, UNGROUPED_PARAM } from '@/lib/customers/groups'
@@ -124,6 +124,20 @@ export default async function CustomersPage({ searchParams }: PageProps<'/dashbo
             <ContactForm businessName={business.business_name} />
           </div>
         </details>
+
+        <Link
+          href={CUSTOMERS_FILE_PATH}
+          className="flex min-h-14 items-center gap-3 rounded-3xl border border-border bg-card p-4 shadow-card transition hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
+            <FileSpreadsheet className="size-5" />
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="font-display text-lg leading-snug font-bold">{t('customers.file.cardTitle')}</span>
+            <span className="text-sm text-muted-foreground">{t('customers.file.cardHelp')}</span>
+          </span>
+          <ArrowRight aria-hidden className="size-5 shrink-0" />
+        </Link>
 
         <section aria-labelledby="list-title" className="flex flex-col gap-2">
           <div className="flex flex-wrap items-baseline justify-between gap-2">

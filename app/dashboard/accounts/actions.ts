@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { requireOnboardedBusiness } from '@/lib/auth/dal'
-import { BIRTHDAYS_PATH, CUSTOMERS_PATH, CUSTOMERS_SEND_PATH, FESTIVAL_OFFER_PATH } from '@/lib/config/customers'
+import { BIRTHDAYS_PATH, CUSTOMERS_FILE_PATH, CUSTOMERS_PATH, CUSTOMERS_SEND_PATH, FESTIVAL_OFFER_PATH } from '@/lib/config/customers'
 import { allowRequest } from '@/lib/security/rate-limit'
 import { removeCustomerGroup, renameCustomerGroup } from '@/lib/services/customer-groups'
 import {
@@ -11,12 +11,14 @@ import {
   completeWhatsAppSignup,
   deleteWhatsAppContact,
   disconnectAccount,
+  importWhatsAppContacts,
   optOutWhatsAppContact,
   updateWhatsAppContact,
 } from '@/lib/services/publishing'
 import { validationFailure, type ActionResult } from '@/lib/validation/result'
 import {
   contactBatchSchema,
+  contactImportSchema,
   contactInputSchema,
   contactUpdateSchema,
   groupRemoveSchema,
@@ -28,7 +30,7 @@ import {
 /*
  * Accounts and WhatsApp customers. Every action re-checks the session; ownership comes from it. The customer list is
  * used by the Pro WhatsApp page and by "माझे ग्राहक" (competitor features stage 3, Lite and Pro; birthdays: stage 4;
- * groups: stage 21, which also filter the offer, festival offer and item list senders).
+ * groups: stage 21, which also filter the offer, festival offer and item list senders; the customer file: stage 22).
  */
 
 function revalidateCustomers() {
@@ -38,6 +40,7 @@ function revalidateCustomers() {
   revalidatePath(BIRTHDAYS_PATH)
   revalidatePath(FESTIVAL_OFFER_PATH)
   revalidatePath('/dashboard/ready/list')
+  revalidatePath(CUSTOMERS_FILE_PATH)
 }
 
 export async function disconnectAccountAction(accountId: unknown): Promise<ActionResult> {
@@ -76,6 +79,20 @@ export async function addContactsAction(input: unknown): Promise<ActionResult<{ 
   if (!parsed.success) return validationFailure(parsed.error)
   if (!(await allowRequest('customers_save'))) return { ok: false, error: 'errors.rateLimited' }
   const result = await addWhatsAppContacts(parsed.data)
+  revalidateCustomers()
+  return result.ok ? { ok: true, data: { added: result.added, existing: result.existing } } : result
+}
+
+/**
+ * Customers from a file the owner picked (competitor features stage 22), CUSTOMER_BATCH_MAX at a time, after one
+ * consent tick: new numbers only, each with the group and birthday from the file.
+ */
+export async function importContactsAction(input: unknown): Promise<ActionResult<{ added: number; existing: number }>> {
+  await requireOnboardedBusiness()
+  const parsed = contactImportSchema.safeParse(input)
+  if (!parsed.success) return validationFailure(parsed.error)
+  if (!(await allowRequest('customers_import'))) return { ok: false, error: 'errors.rateLimited' }
+  const result = await importWhatsAppContacts(parsed.data)
   revalidateCustomers()
   return result.ok ? { ok: true, data: { added: result.added, existing: result.existing } } : result
 }

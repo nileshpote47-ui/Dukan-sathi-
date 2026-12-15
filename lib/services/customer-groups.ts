@@ -11,7 +11,7 @@ import type { GroupRenameInput } from '@/lib/validation/publishing'
  * Customer groups (competitor features stage 21, owner's choice 2026-12-15): one group of the owner's own words per
  * customer, kept only in whatsapp_contacts.customer_group (owners read and change only their own customers: RLS).
  * A typed name that the shop already has (letter case aside) joins that group; a shop has at most
- * CUSTOMER_GROUPS_MAX groups (the database trigger whatsapp_contacts_group_limit checks it again).
+ * CUSTOMER_GROUPS_MAX groups (the database checks it again: whatsapp_contacts_group_limit(), once per statement).
  */
 
 type Supabase = Awaited<ReturnType<typeof createClient>>
@@ -40,6 +40,31 @@ export async function resolveCustomerGroup(supabase: Supabase, ownerId: string, 
   const group = matchGroup(clean, groups)
   if (!groups.includes(group) && groups.length >= CUSTOMER_GROUPS_MAX) return { ok: false, error: 'customers.group.tooMany' }
   return { ok: true, group }
+}
+
+/**
+ * Several customers' groups at once (a file, competitor features stage 22): each name → the shop's spelling of an
+ * existing group or a new one (names in the same batch that differ only in letter case become one group), or the
+ * 20-group rule when the new ones would not fit. Keys are the tidied names; '' = no group.
+ */
+export async function resolveCustomerGroups(
+  supabase: Supabase,
+  ownerId: string,
+  raws: readonly (string | undefined)[],
+): Promise<{ ok: true; groups: Map<string, string> } | { ok: false; error: MessageKey }> {
+  const names = [...new Set(raws.map((raw) => cleanGroupName(raw)).filter(Boolean))]
+  const result = new Map<string, string>()
+  if (names.length === 0) return { ok: true, groups: result }
+  const existing = await shopGroups(supabase, ownerId)
+  if (!existing) return { ok: false, error: 'errors.saveFailed' }
+  const known = [...existing]
+  for (const name of names) {
+    const group = matchGroup(name, known)
+    if (!known.includes(group)) known.push(group)
+    result.set(name, group)
+  }
+  if (known.length > CUSTOMER_GROUPS_MAX && known.length > existing.length) return { ok: false, error: 'customers.group.tooMany' }
+  return { ok: true, groups: result }
 }
 
 /** A refused write because of the 20-group rule reads as that rule, not as a failure. */
