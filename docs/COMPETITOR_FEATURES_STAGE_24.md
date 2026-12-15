@@ -1,6 +1,6 @@
 # Competitor features stage 24 — one QR stand for the counter
 
-**Status: built and checked 2026-12-15.** From the owner's report "DukaanSathi + Synqora: अंतिम अहवाल" (P1 plan,
+**Status: deployed to production 2026-12-15 (release `131904c`).** From the owner's report "DukaanSathi + Synqora: अंतिम अहवाल" (P1 plan,
 feature 3 "एकत्र QR stand"), the owner's choice "A and B" after stage 23 (A = this stand). Built on the owner's
 standing "dont ask me do on your own"; the decisions below can be changed on the owner's word.
 
