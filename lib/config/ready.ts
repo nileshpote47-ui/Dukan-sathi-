@@ -6,8 +6,9 @@
  */
 
 // Competitor features stage 3 adds the counter UPI QR ('upi'); stage 4 the "ऑफरसाठी जोडा" QR ('join'); stage 20 the
-// numbered WhatsApp list of the shop's products and services ('list', next to the rate card).
-export const READY_TOOLS = ['rate-card', 'list', 'visiting-card', 'greeting', 'review', 'upi', 'join'] as const
+// numbered WhatsApp list of the shop's products and services ('list', next to the rate card); stage 24 the "QR स्टँड"
+// ('stand': the UPI, review and join QR codes together on one A4 sheet).
+export const READY_TOOLS = ['rate-card', 'list', 'visiting-card', 'greeting', 'review', 'upi', 'join', 'stand'] as const
 export type ReadyTool = (typeof READY_TOOLS)[number]
 
 export const readyToolPath = (tool: ReadyTool) => `/dashboard/ready/${tool}`
@@ -44,6 +45,6 @@ export const GREETING_LOOKAHEAD_DAYS = 10
 /** At most this many upcoming days are listed. */
 export const GREETING_UPCOMING_MAX = 3
 
-/** A counter QR (UPI, "ऑफरसाठी जोडा") printed on one A4 page (about 150 dots per inch: sharp from a phone's print menu). */
+/** A counter QR (UPI, "ऑफरसाठी जोडा", the QR stand) printed on one A4 page (about 150 dots per inch: sharp from a phone's print menu). */
 export const QR_PRINT_SIZE = { width: 1240, height: 1754 } as const
 

@@ -66,7 +66,7 @@ const shop = {
 }
 
 describe('ready tools config', () => {
-  it('has seven tools (the UPI QR since stage 3, the join QR since stage 4, the WhatsApp list since stage 20), each with its own page under /dashboard/ready', () => {
+  it('has eight tools (the UPI QR since stage 3, the join QR since stage 4, the WhatsApp list since stage 20, the QR stand since stage 24), each with its own page under /dashboard/ready', () => {
     expect(READY_TOOLS.map(readyToolPath)).toEqual([
       '/dashboard/ready/rate-card',
       '/dashboard/ready/list',
@@ -75,6 +75,7 @@ describe('ready tools config', () => {
       '/dashboard/ready/review',
       '/dashboard/ready/upi',
       '/dashboard/ready/join',
+      '/dashboard/ready/stand',
     ])
   })
 

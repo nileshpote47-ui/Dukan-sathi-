@@ -409,3 +409,143 @@ export function layoutQrCard(input: {
   ops.push({ kind: 'text', lines: apps.lines, x: W / 2, y: ty, size: apps.size, lineHeight: 1.3, weight: 600, color: MUTED, align: 'center' })
   return { width: W, height: H, ops }
 }
+
+/** A QR's share of the stand never goes below this many squares' worth, so a simple QR still prints at a good size. */
+const STAND_MIN_WEIGHT = 57
+
+/** The fewest lines first: one line at any of `sizes`, then two, and so on; cut only when nothing fits. */
+function fitFew(text: string, maxWidth: number, sizes: number[], weight: number, maxLines: number, measure: MeasureText): { lines: string[]; size: number } {
+  for (let count = 1; count <= maxLines; count++) {
+    for (const size of sizes) {
+      const lines = wrapText(text, maxWidth, size, weight, measure)
+      if (lines.length <= count) return { lines, size }
+    }
+  }
+  return fitBlock(text, maxWidth, sizes, weight, maxLines, measure)
+}
+
+/** A stand card's three lines of words at the largest scale whose height fits `room`. */
+function fitStandText(block: StandLayoutBlock, width: number, room: number, u: number, measure: MeasureText) {
+  let result = standText(block, width, 1, u, measure)
+  for (const scale of [0.9, 0.8, 0.72, 0.65]) {
+    if (result.titleH + result.space * 2 + result.codeH + result.helpH <= room) break
+    result = standText(block, width, scale, u, measure)
+  }
+  return result
+}
+
+function standText(block: StandLayoutBlock, width: number, scale: number, u: number, measure: MeasureText) {
+  const k = scale * u
+  const title = fitFew(block.title, width, [5 * k, 4.4 * k, 3.8 * k], 800, 2, measure)
+  // The UPI ID or number stays on one line where it can (smaller first, then two lines).
+  const code = fitFew(block.codeLine, width, [4 * k, 3.5 * k, 3 * k, 2.6 * k], 700, 2, measure)
+  const help = fitBlock(block.helpLine, width, [3.4 * k, 3 * k], 500, 3, measure)
+  return {
+    title,
+    code,
+    help,
+    titleH: title.lines.length * title.size * 1.2,
+    codeH: code.lines.length * code.size * 1.25,
+    helpH: help.lines.length * help.size * 1.3,
+    space: 1.5 * k,
+  }
+}
+
+export interface StandLayoutBlock {
+  title: string
+  codeLine: string
+  helpLine: string
+  qr: QrMatrix
+}
+
+/**
+ * "QR स्टँड" (competitor features stage 24): the shop's QR codes together on one A4 sheet for the counter. Logo and
+ * shop name at the top with a "scan here" pill; one white card per QR (the QR on the left, what it is for, the UPI
+ * ID / number / review line and how to use it on the right); the shop's phone or place at the bottom. One QR alone
+ * is drawn as the usual big counter QR (`layoutQrCard()`). Every word comes from the shop's saved details or approved
+ * words.
+ */
+export function layoutQrStand(input: {
+  width: number
+  height: number
+  shopName: string
+  heading: string
+  blocks: StandLayoutBlock[]
+  footerLine: string
+  colors: ReadyColors
+  hasLogo: boolean
+  measure: MeasureText
+}): PosterLayoutResult {
+  const { width: W, height: H, colors, measure, blocks } = input
+  if (blocks.length === 1) {
+    const [only] = blocks
+    return layoutQrCard({ ...input, title: only.title, codeLine: only.codeLine, helpLine: only.helpLine, qr: only.qr })
+  }
+  const u = W / 100
+  const pad = 6 * u
+  const ops: PosterOp[] = []
+  const bottom = mixColors(colors.primary, '#000000', 0.4)
+  ops.push({ kind: 'rect', x: 0, y: 0, w: W, h: H, fill: { from: colors.primary, to: bottom } })
+  ops.push({ kind: 'circle', cx: W * 0.95, cy: H * 0.03, r: W * 0.3, fill: colors.accent, alpha: 0.14 })
+  const ink = textOn(colors.primary)
+  const maxWidth = W - pad * 2
+
+  // Top: logo, shop name, the "scan here" pill.
+  let y = pad * 0.8
+  if (input.hasLogo) {
+    const logoSize = 12 * u
+    ops.push({ kind: 'logo', x: (W - logoSize) / 2, y, w: logoSize, h: logoSize, radius: logoSize * 0.2, bg: WHITE })
+    y += logoSize + 2.5 * u
+  }
+  const name = fitBlock(input.shopName, maxWidth, [7.5 * u, 6.5 * u, 5.6 * u], 800, 2, measure)
+  ops.push({ kind: 'text', lines: name.lines, x: W / 2, y, size: name.size, lineHeight: 1.15, weight: 800, color: ink, align: 'center' })
+  y += name.lines.length * name.size * 1.15 + 2.5 * u
+  const headSize = fitSize(input.heading, maxWidth - 8 * u, 4.6 * u, 3.4 * u, 700, measure)
+  const pillH = headSize * 1.9
+  const pillW = Math.min(maxWidth, measure(input.heading, headSize, 700) + 8 * u)
+  ops.push({ kind: 'rect', x: (W - pillW) / 2, y, w: pillW, h: pillH, radius: pillH / 2, fill: colors.accent })
+  ops.push({ kind: 'text', lines: [input.heading], x: W / 2, y: y + (pillH - headSize * 1.2) / 2, size: headSize, lineHeight: 1.2, weight: 700, color: textOn(colors.accent), align: 'center' })
+  y += pillH + 3.5 * u
+
+  // Bottom: the shop's phone or place.
+  const footSize = 3.4 * u
+  const hasFoot = Boolean(input.footerLine.trim())
+  const footTop = H - pad * 0.8 - (hasFoot ? footSize * 1.3 : 0)
+  if (hasFoot) ops.push({ kind: 'text', lines: [oneLine(input.footerLine, maxWidth, footSize, 600, measure)], x: W / 2, y: footTop, size: footSize, lineHeight: 1.3, weight: 600, color: ink, align: 'center' })
+
+  // One white card per QR, sharing the space between the top and the bottom. A denser QR (the WhatsApp join link with
+  // its message has about three times the squares of a UPI ID) gets a taller card, so every square prints large
+  // enough to scan; the QR codes sit centred in one column so the words line up.
+  const gap = 3 * u
+  const area = footTop - 3 * u - y - gap * (blocks.length - 1)
+  const weights = blocks.map((block) => Math.max(block.qr.size, STAND_MIN_WEIGHT))
+  const total = weights.reduce((sum, w) => sum + w, 0)
+  const cards = blocks.map((block, index) => {
+    const cardH = (area * weights[index]) / total
+    const inner = Math.min(4.5 * u, cardH * 0.1)
+    return { block, cardH, inner, qrSize: Math.min(cardH - inner * 2, maxWidth * 0.4) }
+  })
+  const column = Math.max(...cards.map((card) => card.qrSize))
+  const side = Math.min(...cards.map((card) => card.inner))
+  const textX = pad + side + column + side * 1.4
+  const textW = W - pad - side - textX
+  const strong = strongOnPaper(colors.primary)
+  let top = y
+  for (const { block, cardH, inner, qrSize } of cards) {
+    ops.push({ kind: 'rect', x: pad, y: top, w: maxWidth, h: cardH, radius: 4 * u, fill: WHITE })
+    ops.push({ kind: 'rect', x: pad, y: top + cardH * 0.2, w: 1.2 * u, h: cardH * 0.6, radius: 0.6 * u, fill: colors.accent })
+    ops.push(...qrOps(block.qr, pad + side + (column - qrSize) / 2, top + (cardH - qrSize) / 2, qrSize))
+
+    // The words shrink together until they fit inside the card (a short card on a three-QR sheet).
+    const { title, code, help, titleH, codeH, helpH, space } = fitStandText(block, textW, cardH - inner * 2, u, measure)
+    const textH = titleH + space + codeH + space + helpH
+    let ty = top + Math.max(inner, (cardH - textH) / 2)
+    ops.push({ kind: 'text', lines: title.lines, x: textX, y: ty, size: title.size, lineHeight: 1.2, weight: 800, color: strong, align: 'left' })
+    ty += titleH + space
+    ops.push({ kind: 'text', lines: code.lines, x: textX, y: ty, size: code.size, lineHeight: 1.25, weight: 700, color: INK, align: 'left' })
+    ty += codeH + space
+    ops.push({ kind: 'text', lines: help.lines, x: textX, y: ty, size: help.size, lineHeight: 1.3, weight: 500, color: MUTED, align: 'left' })
+    top += cardH + gap
+  }
+  return { width: W, height: H, ops }
+}

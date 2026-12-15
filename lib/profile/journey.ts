@@ -7,7 +7,7 @@ import { STUDY_PATH } from '@/lib/config/synqora'
  * Next then go straight back there, and there is no "नंतर करतो".
  */
 
-export const PROFILE_RETURN_TARGETS = ['preview', 'shop', 'rates', 'card', 'join', 'study', 'list'] as const
+export const PROFILE_RETURN_TARGETS = ['preview', 'shop', 'rates', 'card', 'join', 'study', 'list', 'stand'] as const
 export type ProfileReturnTo = (typeof PROFILE_RETURN_TARGETS)[number]
 
 export const parseReturnTo = (value: unknown): ProfileReturnTo | null =>
@@ -24,6 +24,8 @@ const RETURN_HREFS: Record<ProfileReturnTo, string> = {
   study: STUDY_PATH,
   // Competitor features stage 20: the WhatsApp list of products and services.
   list: '/dashboard/ready/list',
+  // Competitor features stage 24: the QR stand needs the shop's WhatsApp number for the join QR.
+  stand: '/dashboard/ready/stand',
 }
 
 export const returnHref = (to: ProfileReturnTo) => RETURN_HREFS[to]
