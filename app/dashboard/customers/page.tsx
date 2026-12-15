@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Cake, FileSpreadsheet, QrCode, Send, ShieldCheck, Tag, Users } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Cake, FileSpreadsheet, MessageSquareHeart, QrCode, Send, ShieldCheck, Tag, Users } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ContactEdit } from '@/components/customers/contact-edit'
@@ -135,6 +135,22 @@ export default async function CustomersPage({ searchParams }: PageProps<'/dashbo
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className="font-display text-lg leading-snug font-bold">{t('customers.file.cardTitle')}</span>
             <span className="text-sm text-muted-foreground">{t('customers.file.cardHelp')}</span>
+          </span>
+          <ArrowRight aria-hidden className="size-5 shrink-0" />
+        </Link>
+
+        {/* Competitor features stage 23: ask for a Google review, one customer at a time, every customer the same way. */}
+        <Link
+          href={readyToolPath('review')}
+          data-testid="customers-review-link"
+          className="flex min-h-14 items-center gap-3 rounded-3xl border border-border bg-card p-4 shadow-card transition hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
+            <MessageSquareHeart className="size-5" />
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="font-display text-lg leading-snug font-bold">{t('customers.review.cardTitle')}</span>
+            <span className="text-sm text-muted-foreground">{t('customers.review.cardHelp')}</span>
           </span>
           <ArrowRight aria-hidden className="size-5 shrink-0" />
         </Link>

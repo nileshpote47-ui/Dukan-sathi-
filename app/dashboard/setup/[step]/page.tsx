@@ -307,7 +307,7 @@ function ReviewQrStep({ state, current, t, reviewText }: { state: SetupState; cu
         </Block>
       )}
       {link && (
-        /* Competitor features stage 2: the same link as a ready WhatsApp message for happy customers. */
+        /* Competitor features stage 2: the same link as a ready WhatsApp message for customers (stage 23: every customer the same way, Google's rule). */
         <Block title={t('ready.review.stepTitle')}>
           <p className="text-sm text-muted-foreground">{t('ready.review.stepHelp')}</p>
           <ReviewMessage initial={reviewText(link)} />

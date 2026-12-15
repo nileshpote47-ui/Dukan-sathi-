@@ -120,7 +120,7 @@ test.describe('with the test provider', () => {
     await expect(list.getByText('Google Maps', { exact: true })).toHaveAttribute('translate', 'no')
     await expect(list.getByText("Stars and reviews are Google's, as they are today. We do not keep them.")).toBeVisible()
     await expect(page.getByRole('link', { name: 'Put the Review QR at your counter' })).toHaveAttribute('href', '/dashboard/setup/review-qr')
-    await expect(page.getByRole('link', { name: 'Send the review message to happy customers' })).toHaveAttribute('href', '/dashboard/ready/review')
+    await expect(page.getByRole('link', { name: 'Send the review message to your customers' })).toHaveAttribute('href', '/dashboard/ready/review')
 
     // One comparison counted this month; nothing else from Google stored.
     const { data: checks } = await a.client.from('nearby_checks').select('kind')

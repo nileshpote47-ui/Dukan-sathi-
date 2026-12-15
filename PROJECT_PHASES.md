@@ -20,6 +20,12 @@ Never mark a future phase complete. Never repeat a completed phase.
 
 ---
 
+## COMPETITOR FEATURES — STAGE 23: "GOOGLE REVIEW मागा, एका टॅपने" (requested 2026-12-15)
+
+**Status: BUILT AND CHECKED (not deployed yet).** From the owner's report "DukaanSathi + Synqora: अंतिम अहवाल" (P1, features 12 and 38; ₹0 running cost), on the owner's standing "dont ask me do on your own". "ग्राहकांना review मागा" (`/dashboard/ready/review`, Lite and Pro, every plan) now sends the saved Google review link one tap at a time from the owner's own WhatsApp (`wa.me`): **"आत्ता आलेल्या ग्राहकाला पाठवा"** — type the customer's mobile number at the counter, tap "या नंबरवर पाठवा" (Indian mobiles only, `reviewSendLink()`; the number is cleared after the tap and never stored or sent to the server); **"माझ्या ग्राहकांना पाठवा"** — the customers in "माझे ग्राहक" who still want messages, one at a time with group chips and "झाले" ticks kept on the phone (`ds-review-sent`, removed on Log out). "माझे ग्राहक" has a new "Google review मागा" card. **Google's rule** (contribution policy: no selectively asking happy customers, no incentives): the old words "समाधानी ग्राहकांना पाठवा" / "आमची सेवा आवडली असेल तर" (and en/hi, and the nearby-shops tip) are replaced by neutral words, and the page says "सगळ्या ग्राहकांना सारखंच विचारा…". No migration, no server write, no AI, no credits, no Google API. CLAUDE.md rule added. Checks (2026-12-15): lint, typecheck, unit 891/891 (new 11), build pass; e2e on a local server stage 23 Pro 4/4 and Lite 4/4, regression Pro stages 2 + 8 + 10 + 20 17/17 (1 skipped: needs Google off), Lite stages 2 + 20 + 3 + 21 + 22 30/30; phone check (Pixel 5, mr): no sideways scrolling. Words: [docs/COMPETITOR_FEATURES_STAGE_23_MARATHI.md](docs/COMPETITOR_FEATURES_STAGE_23_MARATHI.md) (11 new, 4 changed). Details: [docs/COMPETITOR_FEATURES_STAGE_23.md](docs/COMPETITOR_FEATURES_STAGE_23.md).
+
+---
+
 ## SYNQORA'S SIDE OF THE STUDY API — PLAN STEP 2 (requested 2026-12-15)
 
 **Status: BUILT, CHECKED AND MERGED into Synqora's `main` (`a444168`, on the owner's choice "Synqora शाखा main मध्ये merge"; Synqora's CI test and docker build passed). Not deployed yet. No DukaanSathi code changed.** Owner's choice "synqora phase gheuya" after the V3 check: step 2 of `docs/SYNQORA_INTEGRATION_PLAN.md`, the other half of stage 19, following the contract `docs/SYNQORA_STUDY_API.md`.
@@ -27,6 +33,9 @@ Never mark a future phase complete. Never repeat a completed phase.
 - **Checks:** Synqora `tsc` clean, tests 124/124 (15 new). End to end on this machine, the real Synqora (playbook mode) with the real DukaanSathi app (`SYNQORA_PROVIDER=http`, test secret) and the e2e test shop: tap → study shown in about 4.5 s → removed → Synqora deleted the request; Synqora without Claude refused and DukaanSathi showed "Synqora is not answering right now" with nothing counted. Test data cleaned (0 test shops, 0 studies).
 - **Left for the owner:** deploy Synqora (Railway/Render, `docs/deploy-railway-mr.md` in Synqora) with `SYNQORA_API_KEY`, `SYNQORA_MAX_SPEND_INR`, `SYNQORA_SHARED_SECRET` and `SYNQORA_DUKAANSATHI_CALLBACK_URL=https://dukaansathi.co.in/api/synqora/callback`; then set the same secret and `SYNQORA_URL` in Vercel; decide the price (plan section 6). Until then the DukaanSathi page keeps showing "लवकरच".
 
+---
+
+## FULL CHECK OF THE WHOLE APP — V3 (2026-12-15)
 
 **Status: DONE — every built feature checked again after stages 20–22; no app bug found, no code changed.** Owner's choice "पूर्ण app ची पुन्हा तपासणी" after stage 22.
 - **Code checks:** `npm audit` 0 (production and development), lint, typecheck, unit 880/880 (53 files), build pass.
