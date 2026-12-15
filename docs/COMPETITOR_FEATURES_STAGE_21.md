@@ -1,6 +1,6 @@
 # Competitor features stage 21 — customer groups
 
-**Status: built and checked 2026-12-15** (owner's choice "ग्राहकांचे गट (शिफारस)" after stage 20). Decisions were made
+**Status: deployed to production 2026-12-15 (release `0615a4a`)** (owner's choice "ग्राहकांचे गट (शिफारस)" after stage 20). Decisions were made
 on the owner's standing "dont ask me do on your own" and are listed below; the owner can ask for any of them to change.
 
 ## What changed
@@ -104,3 +104,11 @@ wants to send a seed offer only to farmers. Now:
   skipped). The stage 4 test now uses the changed words "Change name, group or birthday".
 - Phone check 360 px in Marathi, Hindi and English: the chips, the badges, the group choice, the rename/remove fold and
   the send list's chips fit, no sideways scrolling.
+
+## On production (2026-12-15, release `0615a4a`)
+
+- Health shows the release; `/dashboard/customers` sends visitors to sign in (307 to the login page).
+- e2e on dukaansathi.co.in with Lite on: stage 21 6/6 (including the rename at 20 groups), stage 20 4/4, stages 3 + 4
+  12/12 (the stage 3 website test was slow once and passed on its own rerun and in a full rerun of stage 3, 7/7).
+- Vercel runtime errors in the last hour: none. Test data: none left (businesses, customers, offerings and
+  subscriptions of the test owners all 0; no customer has a group); no real shop touched.
