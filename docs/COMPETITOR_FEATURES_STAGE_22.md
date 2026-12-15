@@ -1,6 +1,6 @@
 # Competitor features stage 22 — customer list as a CSV file
 
-**Status: built and tested locally 2026-12-15; deployment recorded below** (owner's choice "ग्राहक यादी CSV (शिफारस)" after
+**Status: deployed to production 2026-12-15 (release `2f30452`)** (owner's choice "ग्राहक यादी CSV (शिफारस)" after
 stage 21). Decisions were made on the owner's standing "dont ask me do on your own" and are listed below; the owner can
 ask for any of them to change.
 
@@ -107,3 +107,11 @@ semicolon files from Excel set to other countries), Google Sheets, Google Contac
 lint, typecheck, unit 880/880 (53 files; new 37), build pass. e2e on a local server with mocks: stage 22 Pro 6/6,
 Lite 6/6 (again after the last change); regression stage 21 + 3 + 4 Pro 18/18, stage 21 Lite 6/6. Phone check 360 px
 in Marathi, Hindi and English: no sideways scrolling; the preview list, notes and buttons fit.
+
+## On production (2026-12-15, release `2f30452`, Lite on)
+
+Health shows the release; `/dashboard/customers/file` and its download send signed-out visitors to sign in (307).
+e2e on production with the two test owners only: stage 22 6/6 (download, adding from a file, the 20-group and
+500-customer limits, another owner) and stage 21 6/6. No runtime errors in the hour after the release. No test data
+left (checked with SQL: no test shops, customers, offerings or subscriptions; no customer of any shop in a group);
+no real shop touched; no migration, so no database tests or advisors to run again.
