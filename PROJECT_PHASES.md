@@ -20,6 +20,12 @@ Never mark a future phase complete. Never repeat a completed phase.
 
 ---
 
+## COMPETITOR FEATURES — STAGE 20: "WHATSAPP वस्तूंची यादी" (requested 2026-12-15)
+
+**Status: BUILT AND CHECKED 2026-12-15 (deploy pending).** Owner's choice "WhatsApp वस्तूंची यादी (शिफारस)" after the full check; decisions made on the owner's standing "dont ask me do on your own" and written in the stage doc. New ready tool "WhatsApp वस्तूंची यादी" (`/dashboard/ready/list`, Lite and Pro, every plan; right after "दरपत्रक"): one numbered WhatsApp message of the shop's own products and services with the owner's own price words (products first, then services, numbered across both; an item without a price shows only its name), the shop name, the heading ("आजचे भाव" with today's date, "दरपत्रक" or "सेवा आणि दर"), an optional order line ("ऑर्डरसाठी वस्तूचा नंबर आणि किती हवं ते लिहून पाठवा (उदा. 2 - 3)."), the open website and the phone/town; in the shop's post language; within 3,500 characters (the page says how many items did not fit). Shared or copied from the owner's phone, or sent to customers who agreed one at a time from the owner's own WhatsApp with the stop line. No database change, no server write, no AI, no credits; CLAUDE.md rule added. Checks (2026-12-15): lint, typecheck, unit 825/825 (new 16), build pass; e2e on a local server Pro 11/11 and Lite 11/11 (stage 20 + stage 2), stages 3, 4, 15 on Lite 15 passed (+1 skipped); phone check 360 px mr/hi/en: no sideways scrolling. Words: [docs/COMPETITOR_FEATURES_STAGE_20_MARATHI.md](docs/COMPETITOR_FEATURES_STAGE_20_MARATHI.md) (22 new). Details: [docs/COMPETITOR_FEATURES_STAGE_20.md](docs/COMPETITOR_FEATURES_STAGE_20.md).
+
+---
+
 ## FULL CHECK OF THE WHOLE APP (2026-12-15)
 
 **Status: DONE — every built feature checked again after stages 9–19; no app bug found; three old database tests brought up to date.** Owner's choice "पूर्ण app ची पुन्हा तपासणी" after stage 19.
