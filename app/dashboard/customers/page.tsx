@@ -12,6 +12,7 @@ import { chipVariants } from '@/components/ui/chip'
 import { EmptyState } from '@/components/ui/states'
 import { requireOnboardedBusiness } from '@/lib/auth/dal'
 import { BIRTHDAYS_PATH, CUSTOMERS_FILE_PATH, CUSTOMERS_PATH, CUSTOMERS_SEND_PATH } from '@/lib/config/customers'
+import { PROMISE_PATH } from '@/lib/config/promise'
 import { readyToolPath } from '@/lib/config/ready'
 import { birthdayOf, birthdaysToday, formatBirthday } from '@/lib/customers/birthdays'
 import { groupCounts, groupFilterFrom, type GroupFilter, groupQuery, inGroup, sameFilter, UNGROUPED_PARAM } from '@/lib/customers/groups'
@@ -78,10 +79,16 @@ export default async function CustomersPage({ searchParams }: PageProps<'/dashbo
           </Link>
         )}
 
-        <p className="flex items-start gap-2 rounded-xl bg-primary-soft p-3 text-sm">
+        <div className="flex items-start gap-2 rounded-xl bg-primary-soft p-3 text-sm">
           <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />
-          {t('customers.policy')}
-        </p>
+          <div className="flex min-w-0 flex-col">
+            <p>{t('customers.policy')}</p>
+            {/* Competitor features stage 27: the public promise that the customers stay the shop's. */}
+            <Link href={PROMISE_PATH} className="inline-flex min-h-11 items-center self-start font-semibold text-primary underline-offset-4 hover:underline">
+              {t('promise.customersLink')}
+            </Link>
+          </div>
+        </div>
 
         {today.length > 0 && (
           <Link

@@ -1,4 +1,4 @@
-import { CheckCircle2 } from 'lucide-react'
+import { CheckCircle2, ShieldCheck } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { LegalFooter } from '@/components/layout/legal-footer'
@@ -6,6 +6,7 @@ import { LanguageSwitch } from '@/components/layout/language-switch'
 import { Logo } from '@/components/layout/logo'
 import { SkipLink } from '@/components/layout/skip-link'
 import { buttonVariants } from '@/components/ui/button'
+import { PROMISE_PATH } from '@/lib/config/promise'
 import { getTranslator, type MessageKey } from '@/lib/i18n'
 import { getVisitorLanguage } from '@/lib/i18n/visitor'
 
@@ -46,7 +47,15 @@ export default async function HomePage() {
           ))}
         </ul>
 
-        <div className="mt-10 flex flex-col gap-3 sm:flex-row">
+        <Link
+          href={PROMISE_PATH}
+          className="mt-6 inline-flex min-h-11 items-center gap-2 self-start font-semibold text-primary underline-offset-4 hover:underline"
+        >
+          <ShieldCheck aria-hidden className="size-5 shrink-0" />
+          {t('promise.landing')}
+        </Link>
+
+        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
           <Link href="/signup" className={buttonVariants({ size: 'lg', variant: 'accent' })}>
             {t('landing.cta')}
           </Link>

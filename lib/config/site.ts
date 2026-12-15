@@ -22,6 +22,8 @@ export const siteConfig = {
   legalUpdated: '2026-12-14',
   /** Date the Terms, Refund, Delivery, Contact and About pages were last changed. */
   policiesUpdated: '2026-12-13',
+  /** Date the "Our promise" page (competitor features stage 27) was last changed. */
+  promiseUpdated: '2026-12-15',
 } as const
 
 /**
@@ -42,6 +44,8 @@ export const LEGAL_LINKS = [
   { key: 'privacy', href: '/privacy', label: 'Privacy Policy' },
   { key: 'refund', href: '/refund-policy', label: 'Cancellation & Refund Policy' },
   { key: 'shipping', href: '/shipping-policy', label: 'Shipping & Delivery Policy' },
+  // Competitor features stage 27 (owner's report 2026-12-15, feature 33): customers stay the shop's, no commission.
+  { key: 'promise', href: '/promise', label: 'Our promise' },
 ] as const
 
 /** Routes that do not require a signed-in user. Everything else does. */
@@ -59,6 +63,7 @@ export const PUBLIC_ROUTES = [
   '/contact',
   '/refund-policy',
   '/shipping-policy',
+  '/promise',
   // Shop websites (Phase 10, Stage D): only the owner-approved snapshot of a published site.
   '/site',
   // Website visits (competitor features stage 16): "someone opened this page" from the shop's own address (no session).
@@ -104,4 +109,4 @@ export function publicSiteUrl(): string {
 }
 
 /** Public pages listed in the sitemap. Dashboard, onboarding, admin and API routes are not indexed. */
-export const SITEMAP_ROUTES = ['/', '/pricing', '/signup', '/login', '/privacy', '/terms', '/about', '/contact', '/refund-policy', '/shipping-policy'] as const
+export const SITEMAP_ROUTES = ['/', '/pricing', '/signup', '/login', '/privacy', '/terms', '/about', '/contact', '/refund-policy', '/shipping-policy', '/promise'] as const
