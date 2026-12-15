@@ -7,7 +7,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(51);
+select plan(52);
 
 insert into auth.users (id, email, aud, role, raw_user_meta_data) values
   ('d1111111-1111-1111-1111-111111111111', 'sj-a@test.local', 'authenticated', 'authenticated', '{}'),
@@ -75,6 +75,11 @@ select throws_ok(
 select lives_ok(
   $$ update public.business_setup set later_steps = '{}' $$,
   'the owner can still change the rest on Automatic'
+);
+-- Competitor features stage 26: the optional WhatsApp Business step can be put off too.
+select lives_ok(
+  $$ update public.business_setup set later_steps = array['WHATSAPP']; update public.business_setup set later_steps = '{}' $$,
+  'the WhatsApp Business step can be put off'
 );
 reset role;
 
@@ -181,8 +186,8 @@ set local role authenticated;
 select set_config('request.jwt.claims', '{"sub": "d1111111-1111-1111-1111-111111111111", "role": "authenticated"}', true);
 select is(public.setup_question_begin('GENERAL', 10, 3) ->> 'remaining', '9', 'the first question of the day leaves 9');
 select is(
-  (select count(*)::int from (select public.setup_question_begin('FACEBOOK', 10, 3) union all select public.setup_question_begin('FACEBOOK', 10, 3)) q),
-  2, 'two more questions'
+  (select count(*)::int from (select public.setup_question_begin('FACEBOOK', 10, 3) union all select public.setup_question_begin('WHATSAPP', 10, 3)) q),
+  2, 'two more questions (WhatsApp Business is a known step)'
 );
 select is(public.setup_question_begin('GENERAL', 10, 3) ->> 'reason', 'minute', 'a fourth question in one minute waits');
 select is(public.setup_question_begin('GENERAL', 3, 20) ->> 'reason', 'day', 'the day limit stops further questions');

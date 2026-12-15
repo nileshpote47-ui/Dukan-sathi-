@@ -27,8 +27,11 @@ export function isSetupStatus(value: unknown): value is SetupStatus {
  * checks (tests/unit/config-sync.test.ts). Statuses are computed in lib/setup/status.ts.
  */
 
-/** The steps, in the order the owner sees them. */
-export const SETUP_STEPS = ['WEBSITE', 'GOOGLE_PROFILE', 'FACEBOOK', 'INSTAGRAM', 'REVIEW_QR'] as const
+/**
+ * The steps, in the order the owner sees them. WHATSAPP (competitor features stage 26, owner's report feature 1) is
+ * optional on both paths: it never holds back "setup complete".
+ */
+export const SETUP_STEPS = ['WEBSITE', 'GOOGLE_PROFILE', 'FACEBOOK', 'INSTAGRAM', 'REVIEW_QR', 'WHATSAPP'] as const
 export type SetupStep = (typeof SETUP_STEPS)[number]
 export const isSetupStep = (value: unknown): value is SetupStep => (SETUP_STEPS as readonly unknown[]).includes(value)
 
@@ -37,9 +40,9 @@ export const SETUP_PATHS = ['MANUAL', 'AUTOMATIC'] as const
 export type SetupPath = (typeof SETUP_PATHS)[number]
 export const isSetupPath = (value: unknown): value is SetupPath => (SETUP_PATHS as readonly unknown[]).includes(value)
 
-/** Required steps per path (owner's decision 15): the website is optional on the Manual path. */
+/** Required steps per path (owner's decision 15): the website is optional on the Manual path; WhatsApp on both. */
 export const REQUIRED_STEPS: Record<SetupPath, readonly SetupStep[]> = {
-  AUTOMATIC: SETUP_STEPS,
+  AUTOMATIC: ['WEBSITE', 'GOOGLE_PROFILE', 'FACEBOOK', 'INSTAGRAM', 'REVIEW_QR'],
   MANUAL: ['GOOGLE_PROFILE', 'FACEBOOK', 'INSTAGRAM', 'REVIEW_QR'],
 }
 
@@ -50,6 +53,7 @@ export const SETUP_STEP_SLUGS: Record<SetupStep, string> = {
   FACEBOOK: 'facebook',
   INSTAGRAM: 'instagram',
   REVIEW_QR: 'review-qr',
+  WHATSAPP: 'whatsapp',
 }
 
 export function stepFromSlug(slug: string): SetupStep | null {
@@ -75,6 +79,9 @@ export const SETUP_QUESTION_MAX_CHARS = 300
 
 /** The written guides were checked against the official help pages on this date (re-check before each release). */
 export const SETUP_GUIDES_CHECKED_ON = '2026-12-11'
+/** Guides checked on another day (the WhatsApp Business step, competitor features stage 26). */
+export const SETUP_GUIDE_CHECKED_ON: Partial<Record<SetupStep, string>> = { WHATSAPP: '2026-12-15' }
+export const guideCheckedOn = (step: SetupStep) => SETUP_GUIDE_CHECKED_ON[step] ?? SETUP_GUIDES_CHECKED_ON
 
 /**
  * Links the owner gives us. Google Maps link of the shop (Google profile = Done) and the review link (Review QR =

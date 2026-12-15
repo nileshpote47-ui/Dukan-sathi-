@@ -1,6 +1,6 @@
 import { CalendarCheck, Clock, LifeBuoy, Sparkles } from 'lucide-react'
 import Link from 'next/link'
-import { SETUP_GUIDES_CHECKED_ON, type SetupStep } from '@/lib/config/setup'
+import { guideCheckedOn, type SetupStep } from '@/lib/config/setup'
 import type { MessageKey, Translate } from '@/lib/i18n'
 import { SETUP_GUIDES, guideKey } from '@/lib/setup/guides'
 import { formatDate } from '@/lib/utils/datetime'
@@ -58,7 +58,7 @@ export function StepGuide({ step, t, locale }: { step: SetupStep; t: Translate; 
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
         <span className="inline-flex items-center gap-1.5">
           <CalendarCheck aria-hidden className="size-4" />
-          {t('setup.guide.checkedOn', { date: formatDate(`${SETUP_GUIDES_CHECKED_ON}T06:30:00Z`, locale) })}
+          {t('setup.guide.checkedOn', { date: formatDate(`${guideCheckedOn(step)}T06:30:00Z`, locale) })}
         </span>
         <Link href="/dashboard/help" className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-primary hover:underline">
           <LifeBuoy aria-hidden className="size-4" />

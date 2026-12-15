@@ -199,11 +199,14 @@ describe('config matches the database', () => {
   it('setup journey and website lists (Phase 10, Stage D)', () => {
     const migration = read(migrationFiles.filter((f) => f.endsWith('_setup_journey.sql')))
     expect(checkValues('setup_path', 'setup_journey')).toEqual([...SETUP_PATHS])
-    expect(checkValues('step', 'setup_journey')).toEqual([...SETUP_QUESTION_TOPICS])
     expect(checkValues('template', 'setup_journey')).toEqual([...WEBSITE_TEMPLATES])
     expect(checkValues('status', 'setup_journey')).toEqual([...WEBSITE_STATUSES])
-    const later = /later_steps <@ array\[([^\]]*)\]/.exec(migration)
-    expect([...later![1].matchAll(/'([^']+)'/g)].map((m) => m[1])).toEqual([...SETUP_STEPS])
+    // The step lists were widened later (competitor features stage 26: WhatsApp Business), so the latest
+    // definition counts: the later-steps check, the question step check and setup_question_begin()'s own list.
+    const quoted = (found: RegExpMatchArray | undefined) => [...found![1].matchAll(/'([^']+)'/g)].map((m) => m[1])
+    expect(quoted([...allMigrations.matchAll(/later_steps <@ array\[([^\]]*)\]/g)].at(-1))).toEqual([...SETUP_STEPS])
+    expect(quoted([...allMigrations.matchAll(/check \(step in \(([^)]*)\)\)/g)].at(-1))).toEqual([...SETUP_QUESTION_TOPICS])
+    expect(quoted([...allMigrations.matchAll(/p_step not in \(([^)]*)\)/g)].at(-1))).toEqual([...SETUP_QUESTION_TOPICS])
     const reserved = /select p_slug = any \(array\[([^\]]*)\]/.exec(migration)
     expect([...reserved![1].matchAll(/'([^']+)'/g)].map((m) => m[1])).toEqual([...RESERVED_SITE_SLUGS])
     expect(migration).toContain(`'${WEBSITE_BUCKET}'`)

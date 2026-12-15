@@ -1,4 +1,4 @@
-import { ArrowLeft, CalendarCheck, CheckCircle2, Download, ExternalLink, Eye, Globe, Info, Link2, Printer } from 'lucide-react'
+import { ArrowLeft, CalendarCheck, CheckCircle2, Download, ExternalLink, Eye, Globe, Info, Link2, PencilLine, Printer, Save } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
@@ -29,6 +29,7 @@ import { getSetupState, type SetupState } from '@/lib/data/setup'
 import { getWebsiteVisits } from '@/lib/data/website-visits'
 import { pictureLanguage } from '@/lib/data/ready'
 import { getModeState } from '@/lib/modes/mode'
+import { stepHref } from '@/lib/profile/journey'
 import { reviewMessage } from '@/lib/ready/facts'
 import { googleProfileHealth } from '@/lib/setup/google-health'
 import { getSetupOffer } from '@/lib/data/setup-offer'
@@ -36,7 +37,7 @@ import { getTranslator, type MessageKey, type Translate } from '@/lib/i18n'
 import { SETUP_STEP_ICONS } from '@/lib/setup/guides'
 import { preparedFields, type PreparedFields } from '@/lib/setup/prepared'
 import { qrSvg } from '@/lib/setup/qr'
-import type { StepState } from '@/lib/setup/status'
+import { hasWhatsAppNumber, type StepState } from '@/lib/setup/status'
 import { cn } from '@/lib/utils/cn'
 import { formatDate, intlLocale } from '@/lib/utils/datetime'
 import { suggestSlugs } from '@/lib/website/slug'
@@ -318,6 +319,40 @@ function ReviewQrStep({ state, current, t, reviewText }: { state: SetupState; cu
 }
 
 /**
+ * WhatsApp Business (competitor features stage 26, optional): the details to paste into the app, two ready messages
+ * in the shop's post language (customers read them), and the shop's WhatsApp number, saved on the profile's contact
+ * question, which comes straight back here. Done = the number is saved; nothing else is claimed.
+ */
+function WhatsAppStep({ state, current, fields, t, pt }: { state: SetupState; current: StepState; fields: PreparedFields; t: Translate; pt: Translate }) {
+  const number = state.business.whatsapp_number?.trim() ?? ''
+  const saved = hasWhatsAppNumber(number)
+  const shop = state.business.business_name.replace(/\s+/g, ' ').trim()
+  return (
+    <>
+      {current.status === 'DONE' && <DoneNote text={t('setup.whatsapp.done', { number })} />}
+      <CopyList fields={fields} keys={['name', 'category', 'address', 'hours', 'description']} t={t} />
+      <Block title={t('setup.whatsapp.messagesTitle')}>
+        <p className="text-sm text-muted-foreground">{t('setup.whatsapp.messagesHelp')}</p>
+        <ul className="flex flex-col gap-2">
+          <CopyField label={t('setup.whatsapp.greetingLabel')} value={pt('setup.whatsapp.greeting', { shop })} />
+          <CopyField label={t('setup.whatsapp.awayLabel')} value={pt('setup.whatsapp.away')} />
+        </ul>
+      </Block>
+      <Block title={t('setup.whatsapp.numberTitle')} id="whatsapp-number">
+        <p className="text-base text-muted-foreground">{t('setup.whatsapp.numberHelp')}</p>
+        <Link
+          href={stepHref('contact', 'whatsapp')}
+          className={cn(buttonVariants({ size: 'lg', variant: saved ? 'secondary' : 'primary' }), 'w-full rounded-2xl')}
+        >
+          {saved ? <PencilLine aria-hidden className="size-5" /> : <Save aria-hidden className="size-5" />}
+          {t(saved ? 'setup.whatsapp.numberChange' : 'setup.whatsapp.numberSave')}
+        </Link>
+      </Block>
+    </>
+  )
+}
+
+/**
  * One setup step (Phase 10, Stage D; master prompt 7D, 9–11): its meaning and true status, what DukaanSathi prepared
  * or does, the written guide, "मला समजलं नाही, विचारा" and "नंतर करतो". Open in Lite and Pro.
  */
@@ -364,6 +399,7 @@ export default async function SetupStepPage({ params, searchParams }: PageProps<
       {step === 'WEBSITE' && <WebsiteStep state={state} current={current} t={t} locale={locale} paid={query.paid === 'website-yearly'} />}
       {step === 'GOOGLE_PROFILE' && <GoogleStep state={state} current={current} fields={fields} t={t} lite={mode.mode === 'LITE'} />}
       {(step === 'FACEBOOK' || step === 'INSTAGRAM') && <MetaStep channel={step} current={current} fields={fields} t={t} notice={notice} />}
+      {step === 'WHATSAPP' && <WhatsAppStep state={state} current={current} fields={fields} t={t} pt={getTranslator(pictureLanguage(business, profile))} />}
       {step === 'REVIEW_QR' && (
         <ReviewQrStep
           state={state}

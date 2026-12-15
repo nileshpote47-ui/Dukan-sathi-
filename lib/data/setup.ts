@@ -57,6 +57,7 @@ export const getSetupState = cache(async (): Promise<SetupState | null> => {
     setup,
     website,
     googleMapsUrl: business.google_business_url,
+    whatsappNumber: business.whatsapp_number,
     accounts: accounts.map((a) => ({ channel: a.channel, status: a.status })),
     metaLive: isMetaAppLive(),
   }
