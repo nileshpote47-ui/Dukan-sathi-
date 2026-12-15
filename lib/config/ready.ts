@@ -5,8 +5,9 @@
  * shared from the owner's phone (WhatsApp, Status) or downloaded (owner's decision 2026-12-12: phone share only).
  */
 
-// Competitor features stage 3 adds the counter UPI QR ('upi'); stage 4 the "ऑफरसाठी जोडा" QR ('join').
-export const READY_TOOLS = ['rate-card', 'visiting-card', 'greeting', 'review', 'upi', 'join'] as const
+// Competitor features stage 3 adds the counter UPI QR ('upi'); stage 4 the "ऑफरसाठी जोडा" QR ('join'); stage 20 the
+// numbered WhatsApp list of the shop's products and services ('list', next to the rate card).
+export const READY_TOOLS = ['rate-card', 'list', 'visiting-card', 'greeting', 'review', 'upi', 'join'] as const
 export type ReadyTool = (typeof READY_TOOLS)[number]
 
 export const readyToolPath = (tool: ReadyTool) => `/dashboard/ready/${tool}`
@@ -21,6 +22,11 @@ export const READY_PICTURE_SIZE_KEYS = Object.keys(READY_PICTURE_SIZES) as Ready
 
 /** Rate card ("दरपत्रक"): at most this many products or services on one picture, so every line stays readable. */
 export const RATE_CARD_MAX_ITEMS = 12
+/**
+ * "WhatsApp वस्तूंची यादी" (stage 20): the whole message stays within this many characters, so WhatsApp still opens
+ * it from a wa.me link on a cheap phone (with the stop line added for customers); items past it are left out.
+ */
+export const ITEM_LIST_MESSAGE_MAX = 3500
 /** The heading the owner picks: today's rates (with today's date), a price list, or services and rates. */
 export const RATE_CARD_TITLES = ['today', 'list', 'services'] as const
 export type RateCardTitle = (typeof RATE_CARD_TITLES)[number]
