@@ -4,7 +4,7 @@
 first). Each step below needs the owner's go-ahead. **Update 2026-12-14: step 3 (DukaanSathi's side of option A) is
 built in competitor features stage 19** ([COMPETITOR_FEATURES_STAGE_19.md](COMPETITOR_FEATURES_STAGE_19.md)); the
 contract for step 2 is [SYNQORA_STUDY_API.md](SYNQORA_STUDY_API.md). **Update 2026-12-15: step 2 is built** in the
-Synqora repository (branch `claude/dukaansathi-study-api`, not merged or deployed yet) and checked end to end with
+Synqora repository (merged into Synqora's `main` at `a444168`; not deployed yet) and checked end to end with
 both apps on one machine. Synqora itself is not connected yet.
 Synqora was read from `nileshpote47-ui/Synqora-AI` at `3013330` (read-only).
 
@@ -113,9 +113,9 @@ resolved on the server) ─► services/synqora/ (interface; mock in tests) ─�
 
 1. **Owner:** confirm whether Synqora is deployed (section 1). If not, deploy it with `docs/deploy-railway-mr.md`;
    WhatsApp can wait, because option A does not need it.
-2. **Synqora repo (done 2026-12-15, branch `claude/dukaansathi-study-api`):** `POST /api/study`, `POST /api/forget`
+2. **Synqora repo (done 2026-12-15, merged into `main` at `a444168`):** `POST /api/study`, `POST /api/forget`
    and the signed callback (intake-only, strict schemas, details deleted after use), plus 15 tests; privacy policy,
-   README and the Marathi deploy guide updated. The owner merges the branch and deploys.
+   README and the Marathi deploy guide updated. The owner deploys it (step 4).
 3. **DukaanSathi stage (done, stage 19):** `services/synqora/` (http + mock), migration `synqora_studies` + pgTAP, consent screen,
    Server Action, callback route, study page, words mr/hi/en, privacy paragraph, unit + e2e (mock), phone check. Then
    deploy with the button showing "लवकरच" until the secret is set.
@@ -128,4 +128,4 @@ resolved on the server) ─► services/synqora/ (interface; mock in tests) ─�
 1. Is Synqora deployed (Railway or Render)? What is its address?
 2. Which comes first: A (market study, recommended), B (ideas as drafts) or C (WhatsApp)?
 3. Who pays for the study: included in Growth/Premium, a one-time price, or free in offline (playbook) mode only?
-4. ~~Should I be given write access to the Synqora repository for step 2?~~ Given on 2026-12-15; step 2 is built on a branch.
+4. ~~Should I be given write access to the Synqora repository for step 2?~~ Given on 2026-12-15; step 2 is built and merged.

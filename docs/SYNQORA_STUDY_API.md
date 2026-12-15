@@ -2,7 +2,7 @@
 
 This is the contract for "Synqora अभ्यास" (competitor features stage 19). The plan behind it is option A in
 `docs/SYNQORA_INTEGRATION_PLAN.md`. DukaanSathi's side is built and deployed. Synqora's side (the two endpoints
-below and the callback) is built in the Synqora repository (`src/api/`, branch `claude/dukaansathi-study-api`,
+below and the callback) is built in the Synqora repository (`src/api/`, merged into `main` at `a444168` on
 2026-12-15; see "Synqora's side" at the end) and is not deployed yet. Until Synqora is live and both secrets are set,
 DukaanSathi's page shows "लवकरच" and never calls Synqora.
 
