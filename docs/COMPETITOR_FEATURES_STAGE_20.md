@@ -1,6 +1,6 @@
 # Competitor features stage 20 — WhatsApp list of the shop's items
 
-**Status: built and checked 2026-12-15** (owner's choice "WhatsApp वस्तूंची यादी (शिफारस)" after the full check of the
+**Status: deployed to production 2026-12-15 (release `46633bf`)** (owner's choice "WhatsApp वस्तूंची यादी (शिफारस)" after the full check of the
 whole app). Decisions were made on the owner's standing "dont ask me do on your own" and are listed below; the owner
 can ask for any of them to change.
 
@@ -97,3 +97,5 @@ writing on WhatsApp, and a picture cannot be answered line by line. Now:
   stages 3, 4 and 15 on Lite 15 passed (+1 skipped, needs the Contact Picker).
 - Phone check 360 px in Marathi, Hindi and English: the tile, the list and the customer card fit, no sideways
   scrolling.
+- Production after the deploy: health `46633bf`; `/dashboard/ready/list` asks for sign-in; stage 20 + stage 2 e2e on
+  production (Lite on) 11/11 passed; no new runtime errors; no test data left (checked with SQL).
