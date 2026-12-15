@@ -50,6 +50,8 @@ Triggers: `set_updated_at` on both tables; `handle_new_user` on `auth.users` ins
 | Database RLS (pgTAP) | `npm run test:db` (needs Docker), or remotely: `node scripts/remote-db-test.mjs supabase/tests/database/rls.test.sql` and run the output through the Supabase SQL tool | 24 / 24 |
 | End-to-end (Playwright, Pixel 5 viewport, real Supabase) | `npm run test:e2e` (see tests/e2e/README.md) | 8 / 8 |
 
+Running every database test locally (checked 2026-12-15, 774/774): start Docker, run `npx supabase db start` (applies every migration to a local database), add a local-only server secret once — `select vault.create_secret(encode(gen_random_bytes(32), 'hex'), 'publishing_server_secret');` in the local database (never copy the production secret) — then `npx supabase test db`.
+
 The database tests cover the 8 required cases: anonymous users can't read profiles or create businesses; a user can read and update their own business; a user can't read, update or delete another user's business, or move ownership to another user. They also cover profile isolation, planting a business in someone else's name, one-business-per-owner, DB validation, and deleting your own business.
 
 Manual-equivalent journey (automated): sign up form validation → login → session (reload + new tab) → onboarding (all 7 steps, validation errors, edit from review) → business creation → dashboard → business edit (invalid then valid values) → logout → protected page redirects. User A can't access user B's business, checked through the real Supabase API. Visual checks at 360px and 1280px: no horizontal scrolling, no console errors.
