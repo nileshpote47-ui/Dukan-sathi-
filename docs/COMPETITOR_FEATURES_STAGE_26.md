@@ -1,6 +1,6 @@
 # Competitor features stage 26 — "WhatsApp Business" step in the setup journey
 
-**Status: built and checked 2026-12-15; deploy pending.** From the owner's report "DukaanSathi + Synqora: अंतिम अहवाल"
+**Status: deployed to production 2026-12-15 (release `61b188f`).** From the owner's report "DukaanSathi + Synqora: अंतिम अहवाल"
 (P1 plan, feature 1 "FB, Instagram, WhatsApp Business, Google profile setup wizard": the wizard had no WhatsApp
 Business step), the owner's choice "अहवालातलं पुढचं P1 काम (शिफारस)" after stage 25. Built on the owner's standing
 "dont ask me do on your own"; the decisions below can be changed on the owner's word.
@@ -71,3 +71,6 @@ unit test now reads the latest definition of all three lists.
 - e2e on a local server: Pro (Lite off) stage 26 3/3, setup-journey 2/2, stage 24 5/5; Lite (Lite on, Meta pending)
   stage 26 3/3 — including the tap through the contact question and back — and setup-meta-pending 1/1.
 - Phone 360 px, Marathi: setup list, step page and Done state; no sideways scrolling.
+- Production after deploy (Lite on): health `61b188f`; `/dashboard/setup/whatsapp` sends visitors to sign in; e2e
+  stage 26 3/3; no runtime errors in the last hour; SQL: no test shop, setup row, customer or offering left, test
+  profiles back to English.
