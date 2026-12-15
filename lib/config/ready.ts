@@ -7,8 +7,9 @@
 
 // Competitor features stage 3 adds the counter UPI QR ('upi'); stage 4 the "ऑफरसाठी जोडा" QR ('join'); stage 20 the
 // numbered WhatsApp list of the shop's products and services ('list', next to the rate card); stage 24 the "QR स्टँड"
-// ('stand': the UPI, review and join QR codes together on one A4 sheet).
-export const READY_TOOLS = ['rate-card', 'list', 'visiting-card', 'greeting', 'review', 'upi', 'join', 'stand'] as const
+// ('stand': the UPI, review and join QR codes together on one A4 sheet); stage 25 the festival poster library
+// ('festivals', next to the greetings: one ready design per festival and special day, lib/config/festival-posters.ts).
+export const READY_TOOLS = ['rate-card', 'list', 'visiting-card', 'greeting', 'festivals', 'review', 'upi', 'join', 'stand'] as const
 export type ReadyTool = (typeof READY_TOOLS)[number]
 
 export const readyToolPath = (tool: ReadyTool) => `/dashboard/ready/${tool}`

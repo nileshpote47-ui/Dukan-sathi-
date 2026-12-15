@@ -1,8 +1,11 @@
+import { ArrowRight, Sparkles } from 'lucide-react'
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { GreetingMaker, type GreetingOption } from '@/components/ready/greeting-maker'
 import { ReadyHeader } from '@/components/ready/ready-tiles'
 import { requireOnboardedBusiness } from '@/lib/auth/dal'
 import { isMaharashtra, MORNING_LINE_COUNT } from '@/lib/config/greetings'
+import { readyToolPath } from '@/lib/config/ready'
 import { getReadyBrand, pictureLanguage } from '@/lib/data/ready'
 import { getTranslator, type MessageKey } from '@/lib/i18n'
 import { footerLine } from '@/lib/ready/facts'
@@ -52,6 +55,15 @@ export default async function GreetingPage() {
         footerLine={footerLine(business, pt, language)}
         brand={brand}
       />
+      <Link
+        href={readyToolPath('festivals')}
+        data-testid="greeting-library-link"
+        className="flex min-h-14 items-center gap-3 rounded-2xl border border-border bg-card p-3 font-semibold text-primary shadow-card hover:border-primary"
+      >
+        <Sparkles aria-hidden className="size-5 shrink-0" />
+        <span className="flex-1">{t('ready.greet.library')}</span>
+        <ArrowRight aria-hidden className="size-5 shrink-0" />
+      </Link>
     </div>
   )
 }

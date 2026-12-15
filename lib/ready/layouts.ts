@@ -1,6 +1,8 @@
 import { textOn } from '@/lib/config/brand-kit'
 import { contrastRatio, mixColors } from '@/lib/media/poster-brand'
 import { clampLines, wrapText, type MeasureText, type PosterLayoutResult, type PosterOp } from '@/lib/media/poster-layout'
+import type { PosterArt, PosterDesign } from '@/lib/config/festival-posters'
+import { decorOps, motifOps } from '@/lib/ready/festival-art'
 import type { QrMatrix } from '@/lib/setup/qr'
 
 /*
@@ -547,5 +549,99 @@ export function layoutQrStand(input: {
     ops.push({ kind: 'text', lines: help.lines, x: textX, y: ty, size: help.size, lineHeight: 1.3, weight: 500, color: MUTED, align: 'left' })
     top += cardH + gap
   }
+  return { width: W, height: H, ops }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Festival posters (competitor features stage 25)
+
+/** The light design's paper, top then bottom. */
+export const LIGHT_PAPER = ['#fffaf0', '#ffefd5'] as const
+
+export interface FestivalPosterColors {
+  bg: readonly [string, string]
+  title: string
+  ink: string
+  band: string
+  /** Light design only: the outer and inner frame lines. */
+  frame: readonly [string, string] | null
+}
+
+/** The colours of one design: the festival's own, the light paper with the festival's strongest colour, or the shop's. */
+export function festivalPosterColors(design: PosterDesign, art: PosterArt, brand: ReadyColors): FestivalPosterColors {
+  const { palette } = art
+  if (design === 'festive') return { bg: palette.bg, title: palette.title, ink: palette.ink, band: palette.band, frame: null }
+  if (design === 'light') {
+    const contrast = (c: string) => Math.min(contrastRatio(c, LIGHT_PAPER[0]), contrastRatio(c, LIGHT_PAPER[1]))
+    const strong = [palette.bg[0], palette.bg[1], palette.band].reduce((best, c) => (contrast(c) > contrast(best) ? c : best))
+    const title = contrast(strong) >= 3 ? strong : INK
+    return { bg: LIGHT_PAPER, title, ink: INK, band: contrast(strong) >= 3 ? strong : INK, frame: [title, palette.band] }
+  }
+  const bottom = mixColors(brand.primary, '#000000', 0.4)
+  const ink = textOn(brand.primary)
+  const title = contrastRatio(brand.accent, brand.primary) >= 3 && contrastRatio(brand.accent, bottom) >= 3 ? brand.accent : ink
+  return { bg: [brand.primary, bottom], title, ink, band: brand.accent, frame: null }
+}
+
+/**
+ * A festival poster: the festival's top decoration and drawing, the approved greeting and line, and the footer with
+ * the shop's name, phone/place and logo. Three designs share the same drawing (`festivalPosterColors`).
+ */
+export function layoutFestivalPoster(input: {
+  width: number
+  height: number
+  design: PosterDesign
+  art: PosterArt
+  title: string
+  line: string
+  brand: ReadyColors
+  shopName: string
+  footerLine: string
+  hasLogo: boolean
+  measure: MeasureText
+}): PosterLayoutResult {
+  const { width: W, height: H, design, art, measure } = input
+  const u = W / 100
+  const colors = festivalPosterColors(design, art, input.brand)
+  const ops: PosterOp[] = [{ kind: 'rect', x: 0, y: 0, w: W, h: H, fill: { from: colors.bg[0], to: colors.bg[1] } }]
+  if (!colors.frame) {
+    ops.push({ kind: 'circle', cx: W * 0.92, cy: H * 0.12, r: W * 0.4, fill: colors.band, alpha: 0.12 })
+    ops.push({ kind: 'circle', cx: W * 0.06, cy: H * 0.8, r: W * 0.28, fill: colors.band, alpha: 0.1 })
+  }
+  const footerTop = footerBand(ops, { W, H, u, fill: colors.band, shopName: input.shopName, footerLine: input.footerLine, hasLogo: input.hasLogo, measure })
+  if (colors.frame) {
+    ops.push({ kind: 'rect', x: 3 * u, y: 3 * u, w: W - 6 * u, h: footerTop - 6 * u, radius: 3 * u, stroke: colors.frame[0], lineWidth: 1.2 * u })
+    ops.push({ kind: 'rect', x: 5 * u, y: 5 * u, w: W - 10 * u, h: footerTop - 10 * u, radius: 2 * u, stroke: colors.frame[1], lineWidth: 0.5 * u })
+  }
+  const artInk = colors.frame ? INK : colors.ink
+  const decor = design === 'brand' ? { ops: [], height: 0 } : decorOps(art.decor, W, u, { ink: artInk, bg: colors.bg[0] })
+  ops.push(...decor.ops)
+
+  const side = colors.frame ? 9 * u : 7 * u
+  const maxWidth = W - side * 2
+  const top = Math.max(decor.height + 3 * u, colors.frame ? 8 * u : 6 * u)
+  const bottom = footerTop - 5 * u
+  const area = bottom - top
+  const title = fitBlock(input.title, maxWidth, [9 * u, 7.8 * u, 6.6 * u], 800, 3, measure)
+  const line = fitBlock(input.line, maxWidth, [5 * u, 4.4 * u, 3.8 * u], 600, 4, measure)
+  const titleH = title.lines.length * title.size * 1.2
+  const lineH = line.lines.length * line.size * 1.4
+  const dividerH = 0.9 * u
+  const textH = titleH + 3 * u + dividerH + 3 * u + lineH
+  const gap = 4 * u
+  const artS = Math.min(W * 0.62, area - textH - gap)
+  const drawArt = artS >= W * 0.2
+  const blockH = (drawArt ? artS + gap : 0) + textH
+  let y = top + Math.max(0, (area - blockH) / 2)
+  if (drawArt) {
+    const cy = y + artS / 2
+    ops.push(...motifOps(art.motif, { cx: W / 2, cy, s: artS }, { ink: artInk, bg: mixColors(colors.bg[0], colors.bg[1], Math.min(1, Math.max(0, cy / H))) }))
+    y += artS + gap
+  }
+  ops.push({ kind: 'text', lines: title.lines, x: W / 2, y, size: title.size, lineHeight: 1.2, weight: 800, color: colors.title, align: 'center' })
+  y += titleH + 3 * u
+  ops.push({ kind: 'rect', x: W / 2 - 9 * u, y, w: 18 * u, h: dividerH, radius: dividerH / 2, fill: colors.frame ? colors.frame[1] : colors.band })
+  y += dividerH + 3 * u
+  ops.push({ kind: 'text', lines: line.lines, x: W / 2, y, size: line.size, lineHeight: 1.4, weight: 600, color: colors.ink, align: 'center' })
   return { width: W, height: H, ops }
 }
