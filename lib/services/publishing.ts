@@ -23,6 +23,7 @@ import { log } from '@/lib/observability/log'
 import { allowRequest } from '@/lib/security/rate-limit'
 import { DIRECT_POSTER_KIND } from '@/lib/config/media'
 import { savedCarouselSchema } from '@/lib/validation/carousel'
+import { groupWriteError, resolveCustomerGroup } from '@/lib/services/customer-groups'
 
 /*
  * Publishing writes for the signed-in owner. Inputs are validated (Zod) by the Server Actions;
@@ -437,6 +438,9 @@ export async function addWhatsAppContact(input: ContactInput): Promise<{ ok: tru
   const supabase = await createClient()
   // Competitor features stage 4: the birthday (day and month only) when the owner filled it in.
   const birthday = parseBirthday(input)
+  // Competitor features stage 21: the customer's group (the shop's own spelling when it already exists).
+  const group = await resolveCustomerGroup(supabase, ctx.user.id, input.group)
+  if (!group.ok) return group
   const { error } = await supabase.from('whatsapp_contacts').insert({
     business_id: ctx.business.id,
     owner_id: ctx.user.id,
@@ -444,12 +448,13 @@ export async function addWhatsAppContact(input: ContactInput): Promise<{ ok: tru
     name: input.name.trim(),
     opt_in_source: input.optInSource,
     opt_in_at: new Date().toISOString(),
+    customer_group: group.group,
     ...(birthday ? { birthday_month: birthday.month, birthday_day: birthday.day } : {}),
   })
   if (error) {
     if (error.code === '23505') return { ok: false, error: 'publishing.contacts.duplicate' }
     log.error('[publishing] add contact', error.code)
-    return { ok: false, error: 'errors.saveFailed' }
+    return { ok: false, error: groupWriteError(error.code, error.message) ?? 'errors.saveFailed' }
   }
   return { ok: true }
 }
@@ -464,44 +469,66 @@ export async function addWhatsAppContacts(
   const ctx = await ownerContext()
   if (!ctx) return { ok: false, error: 'errors.saveFailed' }
   const now = new Date().toISOString()
-  const rows = new Map<string, { business_id: string; owner_id: string; phone_e164: string; name: string; opt_in_source: string; opt_in_at: string }>()
+  const supabase = await createClient()
+  // Competitor features stage 21: one group for the new customers (customers already in the list keep theirs).
+  const group = await resolveCustomerGroup(supabase, ctx.user.id, input.group)
+  if (!group.ok) return group
+  const rows = new Map<
+    string,
+    { business_id: string; owner_id: string; phone_e164: string; name: string; opt_in_source: string; opt_in_at: string; customer_group: string | null }
+  >()
   for (const customer of input.customers) {
     const phone = normalizePhone(customer.phone)
     if (!phone) return { ok: false, error: 'publishing.contacts.invalidPhone' }
     if (!rows.has(phone))
-      rows.set(phone, { business_id: ctx.business.id, owner_id: ctx.user.id, phone_e164: phone, name: customer.name.trim(), opt_in_source: input.optInSource, opt_in_at: now })
+      rows.set(phone, {
+        business_id: ctx.business.id,
+        owner_id: ctx.user.id,
+        phone_e164: phone,
+        name: customer.name.trim(),
+        opt_in_source: input.optInSource,
+        opt_in_at: now,
+        customer_group: group.group,
+      })
   }
-  const supabase = await createClient()
   const { data, error } = await supabase
     .from('whatsapp_contacts')
     .upsert([...rows.values()], { onConflict: 'business_id,phone_e164', ignoreDuplicates: true })
     .select('id')
   if (error) {
     log.error('[publishing] add contacts', error.code)
-    return { ok: false, error: 'errors.saveFailed' }
+    return { ok: false, error: groupWriteError(error.code, error.message) ?? 'errors.saveFailed' }
   }
   const added = data?.length ?? 0
   return { ok: true, added, existing: rows.size - added }
 }
 
 /**
- * The owner changes a customer's name or birthday (competitor features stage 4). The number and the consent record
- * never change here; the update is limited to the owner's own customers (and RLS checks it again).
+ * The owner changes a customer's name or birthday (competitor features stage 4) or group (stage 21). The number and
+ * the consent record never change here; the update is limited to the owner's own customers (and RLS checks it again).
  */
 export async function updateWhatsAppContact(input: ContactUpdateInput): Promise<{ ok: true } | { ok: false; error: MessageKey }> {
   const ctx = await ownerContext()
   if (!ctx) return { ok: false, error: 'errors.saveFailed' }
   const birthday = parseBirthday(input)
   const supabase = await createClient()
+  // Competitor features stage 21: the group ('' = none). Left as it is when the form did not send one.
+  const group = input.group === undefined ? null : await resolveCustomerGroup(supabase, ctx.user.id, input.group)
+  if (group && !group.ok) return group
   const { data, error } = await supabase
     .from('whatsapp_contacts')
-    .update({ name: input.name.trim(), birthday_month: birthday?.month ?? null, birthday_day: birthday?.day ?? null })
+    .update({
+      name: input.name.trim(),
+      birthday_month: birthday?.month ?? null,
+      birthday_day: birthday?.day ?? null,
+      ...(group ? { customer_group: group.group } : {}),
+    })
     .eq('owner_id', ctx.user.id)
     .eq('id', input.id)
     .select('id')
   if (error) {
     log.error('[publishing] update contact', error.code)
-    return { ok: false, error: 'errors.saveFailed' }
+    return { ok: false, error: groupWriteError(error.code, error.message) ?? 'errors.saveFailed' }
   }
   return data && data.length > 0 ? { ok: true } : { ok: false, error: 'errors.saveFailed' }
 }

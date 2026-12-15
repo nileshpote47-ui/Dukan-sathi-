@@ -1467,6 +1467,7 @@ export type Database = {
           birthday_month: number | null
           business_id: string
           created_at: string
+          customer_group: string | null
           id: string
           name: string | null
           opt_in_at: string
@@ -1482,6 +1483,7 @@ export type Database = {
           birthday_month?: number | null
           business_id: string
           created_at?: string
+          customer_group?: string | null
           id?: string
           name?: string | null
           opt_in_at?: string
@@ -1497,6 +1499,7 @@ export type Database = {
           birthday_month?: number | null
           business_id?: string
           created_at?: string
+          customer_group?: string | null
           id?: string
           name?: string | null
           opt_in_at?: string

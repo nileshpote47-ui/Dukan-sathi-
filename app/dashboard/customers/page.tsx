@@ -1,16 +1,20 @@
-import { ArrowLeft, ArrowRight, Cake, QrCode, Send, ShieldCheck, Users } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Cake, QrCode, Send, ShieldCheck, Tag, Users } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ContactEdit } from '@/components/customers/contact-edit'
+import { CustomerGroupsProvider } from '@/components/customers/group-field'
+import { GroupManage } from '@/components/customers/group-manage'
 import { PickContacts } from '@/components/customers/pick-contacts'
 import { ContactActions } from '@/components/publishing/contact-actions'
 import { ContactForm } from '@/components/publishing/contact-form'
 import { buttonVariants } from '@/components/ui/button'
+import { chipVariants } from '@/components/ui/chip'
 import { EmptyState } from '@/components/ui/states'
 import { requireOnboardedBusiness } from '@/lib/auth/dal'
-import { BIRTHDAYS_PATH, CUSTOMERS_SEND_PATH } from '@/lib/config/customers'
+import { BIRTHDAYS_PATH, CUSTOMERS_PATH, CUSTOMERS_SEND_PATH } from '@/lib/config/customers'
 import { readyToolPath } from '@/lib/config/ready'
 import { birthdayOf, birthdaysToday, formatBirthday } from '@/lib/customers/birthdays'
+import { groupCounts, groupFilterFrom, type GroupFilter, groupQuery, inGroup, sameFilter, UNGROUPED_PARAM } from '@/lib/customers/groups'
 import { listWhatsAppContacts } from '@/lib/data/publishing'
 import { getTranslator, type MessageKey } from '@/lib/i18n'
 import { getModeState } from '@/lib/modes/mode'
@@ -24,8 +28,10 @@ export const metadata: Metadata = { title: 'My customers' }
  * the shop's offers on WhatsApp. Picked from the phone's contacts (with one consent tick) or added one by one; a
  * customer who says "नको" is marked so and never offered a send button again. Stage 4: each customer's name and
  * birthday can be changed, today's birthdays link to the wishes page, and the "ऑफरसाठी जोडा" QR brings new customers.
+ * Stage 21: each customer can be in one group of the owner's own words; chips show one group at a time
+ * (`?group=<name>`, `?ungrouped=1`), and a shown group can get an offer, a new name, or be removed.
  */
-export default async function CustomersPage() {
+export default async function CustomersPage({ searchParams }: PageProps<'/dashboard/customers'>) {
   const [{ business, profile }, mode, contacts] = await Promise.all([requireOnboardedBusiness(), getModeState(), listWhatsAppContacts()])
   const t = getTranslator(profile?.preferred_language)
   const locale = intlLocale(profile?.preferred_language)
@@ -36,111 +42,168 @@ export default async function CustomersPage() {
     return birthday ? [{ id: c.id, name: c.name ?? c.phone_e164, phone: c.phone_e164, birthday }] : []
   })
   const today = birthdaysToday(withBirthday, istDateKey(new Date()))
+  // Competitor features stage 21: the shop's groups, and which customers the list shows.
+  const groups = groupCounts(
+    contacts.map((c) => ({ group: c.customer_group })),
+    profile?.preferred_language ?? 'mr',
+  )
+  const groupNames = groups.map((g) => g.name)
+  const ungrouped = contacts.filter((c) => !c.customer_group).length
+  const params = await searchParams
+  const filter = groupFilterFrom(params.group, groupNames, params[UNGROUPED_PARAM])
+  const shown = contacts.filter((c) => inGroup({ group: c.customer_group }, filter))
+  const activeShown = shown.filter((c) => !c.opted_out_at).length
+  const filterChips: { filter: GroupFilter; label: string }[] = [
+    { filter: { kind: 'all' }, label: t('customers.group.all', { n: contacts.length }) },
+    ...groups.map((g) => ({ filter: { kind: 'group', name: g.name } as GroupFilter, label: t('customers.group.count', { name: g.name, n: g.count }) })),
+    ...(ungrouped > 0 ? [{ filter: { kind: 'none' } as GroupFilter, label: t('customers.group.noneCount', { n: ungrouped }) }] : []),
+  ]
 
   return (
-    <div className="flex flex-col gap-5">
-      <header className="flex flex-col gap-2">
-        <Link href="/dashboard/my-dukaan" className="inline-flex min-h-11 min-w-11 items-center gap-1.5 self-start text-sm font-semibold text-primary hover:underline">
-          <ArrowLeft aria-hidden className="size-4" />
-          {t(mode.mode === 'LITE' ? 'nav.lite.shop' : 'nav.myDukaan')}
-        </Link>
-        <h1 className="font-display text-2xl leading-tight font-bold">{t('customers.title')}</h1>
-        <p className="text-muted-foreground">{t('customers.help')}</p>
-      </header>
+    <CustomerGroupsProvider groups={groupNames}>
+      <div className="flex flex-col gap-5">
+        <header className="flex flex-col gap-2">
+          <Link href="/dashboard/my-dukaan" className="inline-flex min-h-11 min-w-11 items-center gap-1.5 self-start text-sm font-semibold text-primary hover:underline">
+            <ArrowLeft aria-hidden className="size-4" />
+            {t(mode.mode === 'LITE' ? 'nav.lite.shop' : 'nav.myDukaan')}
+          </Link>
+          <h1 className="font-display text-2xl leading-tight font-bold">{t('customers.title')}</h1>
+          <p className="text-muted-foreground">{t('customers.help')}</p>
+        </header>
 
-      {active > 0 && (
-        <Link href={CUSTOMERS_SEND_PATH} className={cn(buttonVariants({ variant: 'accent', size: 'xl' }), 'w-full rounded-2xl')}>
-          <Send aria-hidden className="size-5" />
-          {t('customers.sendOffer', { n: active })}
-        </Link>
-      )}
+        {active > 0 && (
+          <Link href={CUSTOMERS_SEND_PATH} className={cn(buttonVariants({ variant: 'accent', size: 'xl' }), 'w-full rounded-2xl')}>
+            <Send aria-hidden className="size-5" />
+            {t('customers.sendOffer', { n: active })}
+          </Link>
+        )}
 
-      <p className="flex items-start gap-2 rounded-xl bg-primary-soft p-3 text-sm">
-        <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />
-        {t('customers.policy')}
-      </p>
+        <p className="flex items-start gap-2 rounded-xl bg-primary-soft p-3 text-sm">
+          <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />
+          {t('customers.policy')}
+        </p>
 
-      {today.length > 0 && (
-        <Link
-          href={BIRTHDAYS_PATH}
-          className="flex min-h-14 items-center gap-3 rounded-2xl border border-accent/50 bg-accent-soft px-4 py-3 font-semibold transition hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          <Cake aria-hidden className="size-6 shrink-0" />
-          <span className="flex-1">{t('customers.bday.todayBanner', { names: today.map((c) => c.name).join(', ') })}</span>
-          <ArrowRight aria-hidden className="size-5" />
-        </Link>
-      )}
-
-      <section aria-labelledby="grow-title" className="flex items-start gap-3 rounded-3xl border border-border bg-card p-4 shadow-card">
-        <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
-          <QrCode className="size-5" />
-        </span>
-        <div className="flex min-w-0 flex-1 flex-col gap-2">
-          <h2 id="grow-title" className="font-display text-lg leading-snug font-bold">
-            {t('customers.grow.title')}
-          </h2>
-          <p className="text-sm text-muted-foreground">{t('customers.grow.help')}</p>
-          <Link href={readyToolPath('join')} className={cn(buttonVariants({ variant: 'secondary', size: 'lg' }), 'w-full rounded-2xl')}>
-            {t('customers.grow.open')}
+        {today.length > 0 && (
+          <Link
+            href={BIRTHDAYS_PATH}
+            className="flex min-h-14 items-center gap-3 rounded-2xl border border-accent/50 bg-accent-soft px-4 py-3 font-semibold transition hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            <Cake aria-hidden className="size-6 shrink-0" />
+            <span className="flex-1">{t('customers.bday.todayBanner', { names: today.map((c) => c.name).join(', ') })}</span>
             <ArrowRight aria-hidden className="size-5" />
           </Link>
-        </div>
-      </section>
-
-      <section aria-labelledby="pick-title" className="flex flex-col gap-3 rounded-3xl border border-border bg-card p-4 shadow-card">
-        <h2 id="pick-title" className="font-display text-lg font-bold">
-          {t('customers.pick.title')}
-        </h2>
-        <p className="text-sm text-muted-foreground">{t('customers.pick.help')}</p>
-        <PickContacts businessName={business.business_name} />
-      </section>
-
-      <details className="group rounded-3xl border border-border bg-card p-4 shadow-card">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center font-display text-lg font-bold">{t('customers.addOne')}</summary>
-        <div className="mt-3">
-          <ContactForm businessName={business.business_name} />
-        </div>
-      </details>
-
-      <section aria-labelledby="list-title" className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="list-title" className="font-display text-lg font-bold">
-            {t('customers.list', { n: active })}
-          </h2>
-          <Link href={BIRTHDAYS_PATH} className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary hover:underline">
-            <Cake aria-hidden className="size-4" />
-            {t('customers.bday.link')}
-          </Link>
-        </div>
-        {contacts.length === 0 ? (
-          <EmptyState icon={Users} title={t('publishing.contacts.empty')} body={t('customers.emptyHelp')} />
-        ) : (
-          <ul className="flex flex-col divide-y divide-border rounded-3xl border border-border bg-card px-4">
-            {contacts.map((contact) => (
-              <li key={contact.id} className="flex flex-col gap-2 py-3" aria-label={contact.name ?? contact.phone_e164}>
-                <div className="min-w-0">
-                  <p className={cn('truncate font-semibold', contact.opted_out_at && 'text-muted-foreground line-through')}>{contact.name}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {contact.phone_e164} ·{' '}
-                    {contact.opted_out_at
-                      ? t('customers.saidNo')
-                      : t('publishing.contacts.optedIn', { date: formatDate(contact.opt_in_at, locale) })}{' '}
-                    · {t(`publishing.contacts.source.${contact.opt_in_source}` as MessageKey)}
-                  </p>
-                  {birthdayOf(contact) && (
-                    <p className="mt-0.5 flex items-center gap-1.5 text-sm">
-                      <Cake aria-hidden className="size-4 shrink-0 text-primary" />
-                      {t('customers.bday.on', { date: formatBirthday(birthdayOf(contact)!, locale) })}
-                    </p>
-                  )}
-                </div>
-                <ContactEdit id={contact.id} name={contact.name ?? contact.phone_e164} birthdayMonth={contact.birthday_month ?? null} birthdayDay={contact.birthday_day ?? null} />
-                <ContactActions contactId={contact.id} optedOut={Boolean(contact.opted_out_at)} />
-              </li>
-            ))}
-          </ul>
         )}
-      </section>
-    </div>
+
+        <section aria-labelledby="grow-title" className="flex items-start gap-3 rounded-3xl border border-border bg-card p-4 shadow-card">
+          <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
+            <QrCode className="size-5" />
+          </span>
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <h2 id="grow-title" className="font-display text-lg leading-snug font-bold">
+              {t('customers.grow.title')}
+            </h2>
+            <p className="text-sm text-muted-foreground">{t('customers.grow.help')}</p>
+            <Link href={readyToolPath('join')} className={cn(buttonVariants({ variant: 'secondary', size: 'lg' }), 'w-full rounded-2xl')}>
+              {t('customers.grow.open')}
+              <ArrowRight aria-hidden className="size-5" />
+            </Link>
+          </div>
+        </section>
+
+        <section aria-labelledby="pick-title" className="flex flex-col gap-3 rounded-3xl border border-border bg-card p-4 shadow-card">
+          <h2 id="pick-title" className="font-display text-lg font-bold">
+            {t('customers.pick.title')}
+          </h2>
+          <p className="text-sm text-muted-foreground">{t('customers.pick.help')}</p>
+          <PickContacts businessName={business.business_name} />
+        </section>
+
+        <details className="group rounded-3xl border border-border bg-card p-4 shadow-card">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center font-display text-lg font-bold">{t('customers.addOne')}</summary>
+          <div className="mt-3">
+            <ContactForm businessName={business.business_name} />
+          </div>
+        </details>
+
+        <section aria-labelledby="list-title" className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="list-title" className="font-display text-lg font-bold">
+              {t('customers.list', { n: active })}
+            </h2>
+            <Link href={BIRTHDAYS_PATH} className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary hover:underline">
+              <Cake aria-hidden className="size-4" />
+              {t('customers.bday.link')}
+            </Link>
+          </div>
+          {groups.length > 0 && (
+            <nav aria-label={t('customers.group.filter')} className="flex flex-wrap gap-2">
+              {filterChips.map((chip) => {
+                const selected = sameFilter(chip.filter, filter)
+                return (
+                  <Link
+                    key={chip.filter.kind === 'group' ? `g:${chip.filter.name}` : chip.filter.kind}
+                    href={`${CUSTOMERS_PATH}${groupQuery(chip.filter)}`}
+                    scroll={false}
+                    aria-current={selected ? 'page' : undefined}
+                    className={chipVariants({ selected })}
+                  >
+                    {chip.label}
+                  </Link>
+                )
+              })}
+            </nav>
+          )}
+          {filter.kind === 'group' && (
+            <div className="flex flex-col gap-2">
+              {activeShown > 0 && (
+                <Link href={`${CUSTOMERS_SEND_PATH}${groupQuery(filter)}`} className={cn(buttonVariants({ variant: 'primary', size: 'lg' }), 'w-full rounded-2xl')}>
+                  <Send aria-hidden className="size-5" />
+                  {t('customers.group.sendTo', { name: filter.name, n: activeShown })}
+                </Link>
+              )}
+              <GroupManage key={filter.name} name={filter.name} />
+            </div>
+          )}
+          {contacts.length === 0 ? (
+            <EmptyState icon={Users} title={t('publishing.contacts.empty')} body={t('customers.emptyHelp')} />
+          ) : (
+            <ul className="flex flex-col divide-y divide-border rounded-3xl border border-border bg-card px-4">
+              {shown.map((contact) => (
+                <li key={contact.id} className="flex flex-col gap-2 py-3" aria-label={contact.name ?? contact.phone_e164}>
+                  <div className="min-w-0">
+                    <p className={cn('truncate font-semibold', contact.opted_out_at && 'text-muted-foreground line-through')}>{contact.name}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {contact.phone_e164} ·{' '}
+                      {contact.opted_out_at
+                        ? t('customers.saidNo')
+                        : t('publishing.contacts.optedIn', { date: formatDate(contact.opt_in_at, locale) })}{' '}
+                      · {t(`publishing.contacts.source.${contact.opt_in_source}` as MessageKey)}
+                    </p>
+                    {contact.customer_group && (
+                      <p className="mt-1 inline-flex max-w-full items-center gap-1 rounded-full bg-primary-soft px-2.5 py-0.5 text-sm font-medium text-primary">
+                        <Tag aria-hidden className="size-3.5 shrink-0" />
+                        <span className="truncate">{t('customers.group.badge', { name: contact.customer_group })}</span>
+                      </p>
+                    )}
+                    {birthdayOf(contact) && (
+                      <p className="mt-0.5 flex items-center gap-1.5 text-sm">
+                        <Cake aria-hidden className="size-4 shrink-0 text-primary" />
+                        {t('customers.bday.on', { date: formatBirthday(birthdayOf(contact)!, locale) })}
+                      </p>
+                    )}
+                  </div>
+                  <ContactEdit
+                    id={contact.id}
+                    name={contact.name ?? contact.phone_e164}
+                    group={contact.customer_group ?? null}
+                    birthdayMonth={contact.birthday_month ?? null} birthdayDay={contact.birthday_day ?? null} />
+                  <ContactActions contactId={contact.id} optedOut={Boolean(contact.opted_out_at)} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+    </CustomerGroupsProvider>
   )
 }

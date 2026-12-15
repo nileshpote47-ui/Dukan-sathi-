@@ -6,6 +6,7 @@ import { CustomerSendList, type OfferCustomer } from '@/components/customers/sen
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/input'
 import { OFFER_MESSAGE_MAX } from '@/lib/config/customers'
+import type { GroupFilter } from '@/lib/customers/groups'
 import { appendPiece, offerText } from '@/lib/customers/offer'
 import { parseStored, useStored, writeStored } from '@/lib/drafts/store'
 import { useI18n } from '@/lib/i18n/provider'
@@ -27,7 +28,18 @@ const SENT_KEY = 'ds-offer-sent'
  * "पाठवा" for one customer at a time: WhatsApp opens on the owner's phone with the message, and the owner presses
  * Send there. The app sends nothing itself.
  */
-export function OfferSender({ customers, pieces, optOutLine }: { customers: OfferCustomer[]; pieces: OfferPiece[]; optOutLine: string }) {
+export function OfferSender({
+  customers,
+  pieces,
+  optOutLine,
+  initialFilter,
+}: {
+  customers: OfferCustomer[]
+  pieces: OfferPiece[]
+  optOutLine: string
+  /** Competitor features stage 21: the group a "{group} गटाला ऑफर पाठवा" link opened. */
+  initialFilter?: GroupFilter
+}) {
   const { t } = useI18n()
   const id = useId()
   const draftRaw = useStored(DRAFT_KEY)
@@ -90,6 +102,7 @@ export function OfferSender({ customers, pieces, optOutLine }: { customers: Offe
           text={text}
           sentKey={SENT_KEY}
           emptyHint={t('customers.send.writeFirst')}
+          initialFilter={initialFilter}
         />
       </section>
     </div>

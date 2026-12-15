@@ -6,6 +6,7 @@ import { buttonVariants } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/states'
 import { requireOnboardedBusiness } from '@/lib/auth/dal'
 import { CUSTOMERS_PATH } from '@/lib/config/customers'
+import { groupFilterFrom, UNGROUPED_PARAM } from '@/lib/customers/groups'
 import { priceLines } from '@/lib/customers/offer'
 import { listOfferings } from '@/lib/data/offerings'
 import { listWhatsAppContacts } from '@/lib/data/publishing'
@@ -19,13 +20,22 @@ export const metadata: Metadata = { title: 'Send an offer' }
  * "ग्राहकांना ऑफर पाठवा" (competitor features stage 3; Lite and Pro): one message, sent one customer at a time from the
  * owner's own WhatsApp. Only customers who still want messages are listed. The ready pieces come from the shop's
  * saved prices and open website, written in the shop's post language (customers read them); no credit is used.
+ * Stage 21: `?group=<name>` (or `?ungrouped=1`) opens the list on one group of customers.
  */
-export default async function SendOfferPage() {
+export default async function SendOfferPage({ searchParams }: PageProps<'/dashboard/customers/send'>) {
   const { business, profile } = await requireOnboardedBusiness()
   const [contacts, offerings, websiteUrl] = await Promise.all([listWhatsAppContacts(), listOfferings(), getOpenWebsiteUrl()])
   const t = getTranslator(profile?.preferred_language)
   const pt = getTranslator(pictureLanguage(business, profile))
-  const customers = contacts.filter((c) => !c.opted_out_at).map((c) => ({ id: c.id, name: c.name?.trim() || c.phone_e164, phone: c.phone_e164 }))
+  const customers = contacts
+    .filter((c) => !c.opted_out_at)
+    .map((c) => ({ id: c.id, name: c.name?.trim() || c.phone_e164, phone: c.phone_e164, group: c.customer_group }))
+  const params = await searchParams
+  const initialFilter = groupFilterFrom(
+    params.group,
+    customers.flatMap((c) => (c.group ? [c.group] : [])),
+    params[UNGROUPED_PARAM],
+  )
   const prices = priceLines(
     offerings.map((o) => ({ name: o.name, price: o.priceText })),
     pt('customers.send.piece.pricesHeading'),
@@ -58,7 +68,7 @@ export default async function SendOfferPage() {
           }
         />
       ) : (
-        <OfferSender customers={customers} pieces={pieces} optOutLine={pt('customers.send.optOutLine')} />
+        <OfferSender customers={customers} pieces={pieces} optOutLine={pt('customers.send.optOutLine')} initialFilter={initialFilter} />
       )}
     </div>
   )

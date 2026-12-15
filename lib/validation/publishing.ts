@@ -1,7 +1,8 @@
 import { z } from 'zod'
-import { CUSTOMER_BATCH_MAX } from '@/lib/config/customers'
+import { CUSTOMER_BATCH_MAX, CUSTOMER_GROUP_MAX } from '@/lib/config/customers'
 import { CHANNELS, OPT_IN_SOURCES, PUBLISHING_LIMITS } from '@/lib/config/publishing'
 import { isValidBirthday } from '@/lib/customers/birthdays'
+import { cleanGroupName } from '@/lib/customers/groups'
 import { msg } from './fields'
 
 /*
@@ -76,6 +77,17 @@ function checkBirthday(value: { birthdayMonth?: string; birthdayDay?: string }, 
 
 const contactName = z.string().trim().min(1, msg('validation.required')).max(80, msg('validation.tooLong', { max: 80 }))
 
+/**
+ * A customer's group (competitor features stage 21): the owner's own words, '' = no group. Spaces are tidied on the
+ * server (cleanGroupName) exactly as the database checks them; the length is counted after tidying.
+ */
+const groupName = z
+  .string()
+  .max(200)
+  .refine((v) => [...cleanGroupName(v)].length <= CUSTOMER_GROUP_MAX, msg('validation.tooLong', { max: CUSTOMER_GROUP_MAX }))
+const customerGroup = groupName.optional()
+const requiredGroup = groupName.refine((v) => cleanGroupName(v).length > 0, msg('validation.required'))
+
 export const contactInputSchema = z
   .object({
     name: contactName,
@@ -88,17 +100,19 @@ export const contactInputSchema = z
     consent: z.literal(true, { error: msg('publishing.contacts.consentRequired') }),
     birthdayMonth: birthdayPart,
     birthdayDay: birthdayPart,
+    group: customerGroup,
   })
   .superRefine(checkBirthday)
 export type ContactInput = z.infer<typeof contactInputSchema>
 
-/** Changing a customer's name or birthday on "माझे ग्राहक" (competitor features stage 4). The number never changes. */
+/** Changing a customer's name or birthday (stage 4) or group (stage 21) on "माझे ग्राहक". The number never changes. */
 export const contactUpdateSchema = z
   .object({
     id: uuid,
     name: contactName,
     birthdayMonth: birthdayPart,
     birthdayDay: birthdayPart,
+    group: customerGroup,
   })
   .superRefine(checkBirthday)
 export type ContactUpdateInput = z.infer<typeof contactUpdateSchema>
@@ -123,8 +137,17 @@ export const contactBatchSchema = z.object({
     .max(CUSTOMER_BATCH_MAX),
   optInSource: z.enum(OPT_IN_SOURCES),
   consent: z.literal(true, { error: msg('publishing.contacts.consentRequired') }),
+  /** Stage 21: one group for the newly added customers ('' = none). */
+  group: customerGroup,
 })
 export type ContactBatchInput = z.infer<typeof contactBatchSchema>
+
+/** Renaming one of the shop's customer groups (stage 21); a name the shop already has joins the two groups. */
+export const groupRenameSchema = z.object({ from: requiredGroup, to: requiredGroup })
+export type GroupRenameInput = z.infer<typeof groupRenameSchema>
+
+/** Removing a group (stage 21): its customers stay in the list, without a group. */
+export const groupRemoveSchema = z.object({ name: requiredGroup })
 
 export const whatsappSignupSchema = z.object({
   code: z.string().min(4).max(2000),

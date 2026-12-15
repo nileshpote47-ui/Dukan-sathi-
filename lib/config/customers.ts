@@ -38,3 +38,15 @@ export const FESTIVAL_OFFER_PATH = '/dashboard/customers/festival'
 export const FESTIVAL_OFFER_DAYS_BEFORE = 7
 /** The owner's offer line: short enough to read on the picture. */
 export const FESTIVAL_OFFER_LINE_MAX = 120
+
+/*
+ * Customer groups (competitor features stage 21, owner's choice "ग्राहकांचे गट", 2026-12-15): each customer can be in
+ * one group of the owner's own words (whatsapp_contacts.customer_group), and every "send to my customers" list can
+ * show one group at a time. Mirrors the database: the column's check (1–30 characters, tidy spaces) and the
+ * whatsapp_contacts_group_limit trigger (20 groups per shop).
+ */
+export const CUSTOMER_GROUP_MAX = 30
+export const CUSTOMER_GROUPS_MAX = 20
+/** Ready group names offered as chips until the shop uses them (words `customers.group.suggest.*`). */
+export const CUSTOMER_GROUP_SUGGESTIONS = ['regular', 'wholesale', 'farmers'] as const
+export type CustomerGroupSuggestion = (typeof CUSTOMER_GROUP_SUGGESTIONS)[number]

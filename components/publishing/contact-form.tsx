@@ -3,10 +3,11 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { addContactAction } from '@/app/dashboard/accounts/actions'
 import { ActionError } from '@/components/billing/action-error'
 import { BirthdayFields } from '@/components/customers/birthday-fields'
+import { GroupField } from '@/components/customers/group-field'
 import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
 import { Checkbox, Input, Select } from '@/components/ui/input'
@@ -17,7 +18,10 @@ import { useI18n } from '@/lib/i18n/provider'
 import { decodeMessage } from '@/lib/validation/messages'
 import { contactInputSchema, type ContactInput } from '@/lib/validation/publishing'
 
-/** Add a customer who agreed to receive WhatsApp messages (consent must be confirmed); the birthday is optional. */
+/**
+ * Add a customer who agreed to receive WhatsApp messages (consent must be confirmed); the group (competitor features
+ * stage 21) and the birthday are optional.
+ */
 export function ContactForm({ businessName }: { businessName: string }) {
   const { t } = useI18n()
   const toast = useToast()
@@ -26,9 +30,10 @@ export function ContactForm({ businessName }: { businessName: string }) {
   const [pending, startTransition] = useTransition()
   const form = useForm<ContactInput>({
     resolver: zodResolver(contactInputSchema),
-    defaultValues: { name: '', phone: '', optInSource: 'in_person', consent: false as unknown as true, birthdayMonth: '', birthdayDay: '' },
+    defaultValues: { name: '', phone: '', optInSource: 'in_person', consent: false as unknown as true, group: '', birthdayMonth: '', birthdayDay: '' },
   })
   const errors = form.formState.errors
+  const groupValue = useWatch({ control: form.control, name: 'group' }) ?? ''
 
   const submit = form.handleSubmit((values) =>
     startTransition(async () => {
@@ -54,6 +59,7 @@ export function ContactForm({ businessName }: { businessName: string }) {
       <FormField label={t('publishing.contacts.phone')} hint={t('publishing.contacts.phoneHint')} error={errors.phone?.message}>
         <Input inputMode="tel" autoComplete="off" {...form.register('phone')} />
       </FormField>
+      <GroupField value={groupValue} onChange={(value) => form.setValue('group', value, { shouldDirty: true })} error={errors.group?.message} />
       {/* Competitor features stage 4: the birthday, optional (day and month only). */}
       <BirthdayFields day={form.register('birthdayDay')} month={form.register('birthdayMonth')} error={errors.birthdayDay?.message ?? errors.birthdayMonth?.message} />
       <FormField label={t('publishing.contacts.source')} error={errors.optInSource?.message}>

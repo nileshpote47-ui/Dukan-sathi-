@@ -34,7 +34,10 @@ export default async function ItemListPage() {
   const pt = getTranslator(language)
   const offeringsHref = stepHref('offerings', 'list')
   const items: ListItem[] = offerings.map((o) => ({ id: o.id, name: o.name, kind: o.kind, price: o.priceText ?? '' }))
-  const customers = contacts.filter((c) => !c.opted_out_at).map((c) => ({ id: c.id, name: c.name?.trim() || c.phone_e164, phone: c.phone_e164 }))
+  const customers = contacts
+    .filter((c) => !c.opted_out_at)
+    // Competitor features stage 21: the group, so the send list can show one group at a time.
+    .map((c) => ({ id: c.id, name: c.name?.trim() || c.phone_e164, phone: c.phone_e164, group: c.customer_group }))
   // Digits as 1, 2, 3 like the prices and the phone number.
   const date = formatLongDate(new Date().toISOString(), `${intlLocale(language)}-u-nu-latn`)
   const headings = Object.fromEntries(

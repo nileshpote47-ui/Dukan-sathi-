@@ -2,8 +2,9 @@
 
 import { revalidatePath } from 'next/cache'
 import { requireOnboardedBusiness } from '@/lib/auth/dal'
-import { BIRTHDAYS_PATH, CUSTOMERS_PATH, CUSTOMERS_SEND_PATH } from '@/lib/config/customers'
+import { BIRTHDAYS_PATH, CUSTOMERS_PATH, CUSTOMERS_SEND_PATH, FESTIVAL_OFFER_PATH } from '@/lib/config/customers'
 import { allowRequest } from '@/lib/security/rate-limit'
+import { removeCustomerGroup, renameCustomerGroup } from '@/lib/services/customer-groups'
 import {
   addWhatsAppContact,
   addWhatsAppContacts,
@@ -14,11 +15,20 @@ import {
   updateWhatsAppContact,
 } from '@/lib/services/publishing'
 import { validationFailure, type ActionResult } from '@/lib/validation/result'
-import { contactBatchSchema, contactInputSchema, contactUpdateSchema, idSchema, whatsappSignupSchema } from '@/lib/validation/publishing'
+import {
+  contactBatchSchema,
+  contactInputSchema,
+  contactUpdateSchema,
+  groupRemoveSchema,
+  groupRenameSchema,
+  idSchema,
+  whatsappSignupSchema,
+} from '@/lib/validation/publishing'
 
 /*
  * Accounts and WhatsApp customers. Every action re-checks the session; ownership comes from it. The customer list is
- * used by the Pro WhatsApp page and by "माझे ग्राहक" (competitor features stage 3, Lite and Pro; birthdays: stage 4).
+ * used by the Pro WhatsApp page and by "माझे ग्राहक" (competitor features stage 3, Lite and Pro; birthdays: stage 4;
+ * groups: stage 21, which also filter the offer, festival offer and item list senders).
  */
 
 function revalidateCustomers() {
@@ -26,6 +36,8 @@ function revalidateCustomers() {
   revalidatePath(CUSTOMERS_PATH)
   revalidatePath(CUSTOMERS_SEND_PATH)
   revalidatePath(BIRTHDAYS_PATH)
+  revalidatePath(FESTIVAL_OFFER_PATH)
+  revalidatePath('/dashboard/ready/list')
 }
 
 export async function disconnectAccountAction(accountId: unknown): Promise<ActionResult> {
@@ -68,7 +80,7 @@ export async function addContactsAction(input: unknown): Promise<ActionResult<{ 
   return result.ok ? { ok: true, data: { added: result.added, existing: result.existing } } : result
 }
 
-/** A customer's name or birthday changed on "माझे ग्राहक" (competitor features stage 4). */
+/** A customer's name, group or birthday changed on "माझे ग्राहक" (competitor features stage 4; group: stage 21). */
 export async function updateContactAction(input: unknown): Promise<ActionResult> {
   await requireOnboardedBusiness()
   const parsed = contactUpdateSchema.safeParse(input)
@@ -77,6 +89,28 @@ export async function updateContactAction(input: unknown): Promise<ActionResult>
   const result = await updateWhatsAppContact(parsed.data)
   revalidateCustomers()
   return result.ok ? { ok: true, message: 'customers.edit.saved' } : result
+}
+
+/** A customer group gets a new name (competitor features stage 21); its customers move with it. */
+export async function renameGroupAction(input: unknown): Promise<ActionResult> {
+  await requireOnboardedBusiness()
+  const parsed = groupRenameSchema.safeParse(input)
+  if (!parsed.success) return validationFailure(parsed.error)
+  if (!(await allowRequest('customer_group'))) return { ok: false, error: 'errors.rateLimited' }
+  const result = await renameCustomerGroup(parsed.data)
+  revalidateCustomers()
+  return result.ok ? { ok: true, message: 'customers.group.renamed' } : result
+}
+
+/** A customer group is removed (competitor features stage 21); its customers stay in the list without a group. */
+export async function removeGroupAction(input: unknown): Promise<ActionResult> {
+  await requireOnboardedBusiness()
+  const parsed = groupRemoveSchema.safeParse(input)
+  if (!parsed.success) return validationFailure(parsed.error)
+  if (!(await allowRequest('customer_group'))) return { ok: false, error: 'errors.rateLimited' }
+  const result = await removeCustomerGroup(parsed.data.name)
+  revalidateCustomers()
+  return result.ok ? { ok: true, message: 'customers.group.removed' } : result
 }
 
 export async function optOutContactAction(contactId: unknown): Promise<ActionResult> {

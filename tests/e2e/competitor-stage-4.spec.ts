@@ -148,7 +148,7 @@ test('birthdays: day and month only, checked, saved when adding and changing a c
   const ravi = page.getByRole('listitem', { name: 'Ravi' })
   await expect(ravi).toBeVisible(saved)
   await expect(ravi.getByText(/^Birthday:/)).toHaveCount(0)
-  await ravi.getByText('Change name or birthday').click()
+  await ravi.getByText('Change name, group or birthday').click()
   await ravi.getByLabel('Name').fill('Ravi Jadhav')
   await pickBirthday(ravi, tomorrow)
   await ravi.getByRole('button', { name: 'Save' }).click()
@@ -236,7 +236,7 @@ test('birthdays: removed by clearing both pickers; another owner sees and change
 
   await login(page, users.a, '/dashboard/customers')
   const asha = page.getByRole('listitem', { name: 'Asha' })
-  await asha.getByText('Change name or birthday').click()
+  await asha.getByText('Change name, group or birthday').click()
   await pickBirthday(asha, null)
   await asha.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByText('Saved.')).toBeVisible(saved)

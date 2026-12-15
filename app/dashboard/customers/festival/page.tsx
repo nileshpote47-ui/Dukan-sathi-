@@ -69,7 +69,10 @@ export default async function FestivalOfferPage({ searchParams }: PageProps<'/da
     wish: pt(`greet.festival.${n.slug}` as MessageKey),
   }))
   const picked = typeof f === 'string' && isFestivalSlug(f) && near.some((n) => n.slug === f) ? f : near[0].slug
-  const customers = contacts.filter((c) => !c.opted_out_at).map((c) => ({ id: c.id, name: c.name?.trim() || c.phone_e164, phone: c.phone_e164 }))
+  const customers = contacts
+    .filter((c) => !c.opted_out_at)
+    // Competitor features stage 21: the group, so the send list can show one group at a time.
+    .map((c) => ({ id: c.id, name: c.name?.trim() || c.phone_e164, phone: c.phone_e164, group: c.customer_group }))
 
   return (
     <div className="flex flex-col gap-5">

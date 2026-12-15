@@ -33,6 +33,8 @@ export const RATE_LIMITS = {
   referral_claim: { limit: 10, windowSeconds: 10 * 60 },
   // Competitor features stage 4: changing a customer's name or birthday (an owner may fill in many birthdays in one go).
   customer_edit: { limit: 120, windowSeconds: 10 * 60 },
+  // Competitor features stage 21: renaming or removing a customer group (a few taps while tidying the groups).
+  customer_group: { limit: 30, windowSeconds: 10 * 60 },
   // Competitor features stage 7: turning phone notifications on (a few phones, a few tries) and "send a test".
   push_save: { limit: 20, windowSeconds: 10 * 60 },
   push_test: { limit: 5, windowSeconds: 10 * 60 },

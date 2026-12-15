@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useId, useState, useSyncExternalStore, useTransition } from 'react'
 import { addContactsAction } from '@/app/dashboard/accounts/actions'
 import { ActionError } from '@/components/billing/action-error'
+import { GroupField } from '@/components/customers/group-field'
 import { Button } from '@/components/ui/button'
 import { Checkbox, Select } from '@/components/ui/input'
 import { useToast } from '@/components/ui/toast'
@@ -38,6 +39,9 @@ export function PickContacts({ businessName }: { businessName: string }) {
   const [notes, setNotes] = useState<{ skipped: number; cut: number }>({ skipped: 0, cut: 0 })
   const [source, setSource] = useState<(typeof OPT_IN_SOURCES)[number]>('in_person')
   const [consent, setConsent] = useState(false)
+  // Competitor features stage 21: one group for the new customers picked this time ('' = none).
+  const [group, setGroup] = useState('')
+  const [groupError, setGroupError] = useState<string | undefined>()
   const [error, setError] = useState<MessageKey | null>(null)
   const [pending, startTransition] = useTransition()
 
@@ -58,13 +62,15 @@ export function PickContacts({ businessName }: { businessName: string }) {
     if (!consent) return setError('publishing.contacts.consentRequired')
     startTransition(async () => {
       setError(null)
-      const result = await addContactsAction({ customers: picked, optInSource: source, consent: true })
+      const result = await addContactsAction({ customers: picked, optInSource: source, consent: true, group })
+      setGroupError(result.ok ? undefined : result.fieldErrors?.group)
       if (!result.ok) return setError(result.error)
       const added = result.data?.added ?? 0
       const existing = result.data?.existing ?? 0
       toast.success(existing ? t('customers.pick.savedSome', { n: added, m: existing }) : t('customers.pick.saved', { n: added }))
       setPicked([])
       setConsent(false)
+      setGroup('')
       setNotes({ skipped: 0, cut: 0 })
       router.refresh()
     })
@@ -113,6 +119,7 @@ export function PickContacts({ businessName }: { businessName: string }) {
               </option>
             ))}
           </Select>
+          <GroupField value={group} onChange={setGroup} error={groupError} help={t('customers.group.pickHelp')} />
           <label className="flex min-h-11 items-start gap-3 text-sm">
             <Checkbox className="mt-0.5" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
             <span>{t('customers.pick.consent', { business: businessName })}</span>
