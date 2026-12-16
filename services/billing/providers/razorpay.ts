@@ -1,4 +1,4 @@
-import { BILLING_API_TIMEOUT_MS, CHECKOUT_EXPIRY_SECONDS, SUBSCRIPTION_TOTAL_COUNT, type PaidPlanSlug } from '@/lib/config/billing'
+import { BILLING_API_TIMEOUT_MS, CHECKOUT_EXPIRY_SECONDS, RAZORPAY_PERIODS, SUBSCRIPTION_TOTAL_COUNTS, type BillingInterval, type PaidPlanSlug } from '@/lib/config/billing'
 import { hmacHex, signatureMatches } from '../signature'
 import {
   BillingError,
@@ -29,7 +29,10 @@ export interface RazorpayConfig {
   keyId: string
   keySecret: string
   webhookSecret?: string
+  /** Monthly Razorpay plan ids. */
   planIds: Record<PaidPlanSlug, string | undefined>
+  /** Yearly Razorpay plan ids (competitor features stage 35); a plan without one has no yearly checkout. */
+  yearlyPlanIds?: Partial<Record<PaidPlanSlug, string | undefined>>
 }
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>
@@ -76,30 +79,39 @@ export class RazorpayProvider implements BillingProvider {
     return JSON.parse(text) as T
   }
 
-  async createSubscription(input: CreateSubscriptionInput): Promise<CheckoutSession> {
-    const planId = this.config.planIds[input.planSlug]
-    if (!planId) throw new BillingError('not_configured', `No Razorpay plan id for ${input.planSlug}`)
+  private planId(planSlug: PaidPlanSlug, interval: BillingInterval): string | undefined {
+    return interval === 'yearly' ? this.config.yearlyPlanIds?.[planSlug] : this.config.planIds[planSlug]
+  }
 
-    // The provider plan must charge exactly our price, monthly — otherwise refuse.
+  offersInterval(planSlug: PaidPlanSlug, interval: BillingInterval): boolean {
+    return Boolean(this.planId(planSlug, interval))
+  }
+
+  async createSubscription(input: CreateSubscriptionInput): Promise<CheckoutSession> {
+    const interval = input.interval ?? 'monthly'
+    const planId = this.planId(input.planSlug, interval)
+    if (!planId) throw new BillingError('not_configured', `No Razorpay ${interval} plan id for ${input.planSlug}`)
+
+    // The provider plan must charge exactly our price, once per month (or per year) — otherwise refuse.
     const plan = await this.call<RazorpayPlan>('GET', `/plans/${encodeURIComponent(planId)}`)
     if (
-      plan.period !== 'monthly' ||
+      plan.period !== RAZORPAY_PERIODS[interval] ||
       plan.interval !== 1 ||
       plan.item?.amount !== input.pricePaise ||
       (plan.item?.currency ?? 'INR').toUpperCase() !== input.currency
     ) {
-      throw new BillingError('plan_mismatch', `Razorpay plan ${planId} does not match ${input.planSlug} (${input.pricePaise} ${input.currency} monthly)`)
+      throw new BillingError('plan_mismatch', `Razorpay plan ${planId} does not match ${input.planSlug} (${input.pricePaise} ${input.currency} ${interval})`)
     }
 
     const subscription = await this.call<{ id: string }>('POST', '/subscriptions', {
       plan_id: planId,
-      total_count: SUBSCRIPTION_TOTAL_COUNT,
+      total_count: SUBSCRIPTION_TOTAL_COUNTS[interval],
       quantity: 1,
       customer_notify: true,
       expire_by: Math.floor(Date.now() / 1000) + CHECKOUT_EXPIRY_SECONDS,
       ...(input.startAt && { start_at: Math.floor(input.startAt.getTime() / 1000) }),
-      // Signed back to us in every webhook: the business and plan this subscription is for.
-      notes: { business_id: input.businessId, owner_id: input.ownerId, plan_slug: input.planSlug },
+      // Signed back to us in every webhook: the business, plan and interval this subscription is for.
+      notes: { business_id: input.businessId, owner_id: input.ownerId, plan_slug: input.planSlug, billing_interval: interval },
     })
     return { provider: 'razorpay', subscriptionId: subscription.id, keyId: this.config.keyId }
   }

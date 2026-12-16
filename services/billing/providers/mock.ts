@@ -1,4 +1,4 @@
-import { isPaidPlanSlug, isProductSlug, type PaidPlanSlug, type ProductSlug } from '@/lib/config/billing'
+import { isPaidPlanSlug, isProductSlug, type BillingInterval, type PaidPlanSlug, type ProductSlug } from '@/lib/config/billing'
 import { hmacHex, signatureMatches } from '../signature'
 import {
   BillingError,
@@ -18,12 +18,20 @@ import {
  * 'mock_webhook_secret', which exists only while automated tests run.
  */
 
-export const mockSubscriptionId = (planSlug: PaidPlanSlug) => `mock_sub_${planSlug}_${globalThis.crypto.randomUUID().replaceAll('-', '')}`
+/** mock_sub_<plan>_<random> (monthly) or mock_sub_<plan>-yearly_<random> (competitor features stage 35). */
+export const mockSubscriptionId = (planSlug: PaidPlanSlug, interval: BillingInterval = 'monthly') =>
+  `mock_sub_${planSlug}${interval === 'yearly' ? '-yearly' : ''}_${globalThis.crypto.randomUUID().replaceAll('-', '')}`
 
-/** Plan encoded in a mock subscription id (mock_sub_<plan>_<random>). */
+/** Plan encoded in a mock subscription id. */
 export function planFromMockSubscription(subscriptionId: string): PaidPlanSlug | null {
-  const slug = /^mock_sub_([a-z]+)_[0-9a-f]{32}$/.exec(subscriptionId)?.[1]
+  const slug = /^mock_sub_([a-z]+)(?:-yearly)?_[0-9a-f]{32}$/.exec(subscriptionId)?.[1]
   return slug && isPaidPlanSlug(slug) ? slug : null
+}
+
+/** Interval encoded in a mock subscription id (null when the id is not a mock subscription). */
+export function intervalFromMockSubscription(subscriptionId: string): BillingInterval | null {
+  if (!planFromMockSubscription(subscriptionId)) return null
+  return /^mock_sub_[a-z]+-yearly_/.test(subscriptionId) ? 'yearly' : 'monthly'
 }
 
 export const mockOrderId = (productSlug: ProductSlug) => `mock_order_${productSlug}_${globalThis.crypto.randomUUID().replaceAll('-', '')}`
@@ -42,8 +50,13 @@ export class MockBillingProvider implements BillingProvider {
     if (!secret) throw new BillingError('not_configured', 'BILLING_MOCK_WEBHOOK_SECRET is not set')
   }
 
+  /** The test provider sells every plan monthly and yearly (the yearly price still comes from the database). */
+  offersInterval(): boolean {
+    return true
+  }
+
   async createSubscription(input: CreateSubscriptionInput): Promise<CheckoutSession> {
-    return { provider: 'mock', subscriptionId: mockSubscriptionId(input.planSlug) }
+    return { provider: 'mock', subscriptionId: mockSubscriptionId(input.planSlug, input.interval) }
   }
 
   /** The mock "checkout" signs like Razorpay does, with the mock secret. */
@@ -89,6 +102,8 @@ export function mockSubscriptionEvent(input: {
   businessId: string
   ownerId: string
   planSlug: PaidPlanSlug
+  /** Written into the notes like our Razorpay subscriptions (stage 35); omitted = an older subscription without it. */
+  interval?: BillingInterval
   /** Null for an authenticated subscription that starts later (start_at): no period yet. */
   periodStart: Date | null
   periodEnd: Date | null
@@ -109,7 +124,12 @@ export function mockSubscriptionEvent(input: {
           status: input.status,
           current_start: input.periodStart ? epoch(input.periodStart) : null,
           current_end: input.periodEnd ? epoch(input.periodEnd) : null,
-          notes: { business_id: input.businessId, owner_id: input.ownerId, plan_slug: input.planSlug },
+          notes: {
+            business_id: input.businessId,
+            owner_id: input.ownerId,
+            plan_slug: input.planSlug,
+            ...(input.interval && { billing_interval: input.interval }),
+          },
         },
       },
       ...(input.payment && {

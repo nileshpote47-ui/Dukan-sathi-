@@ -22,6 +22,7 @@ import { POSTER_LAYOUTS } from '@/lib/config/poster-templates'
 import { SETUP_PATHS, SETUP_QUESTION_TOPICS, SETUP_STEPS } from '@/lib/config/setup'
 import { RESERVED_SITE_SLUGS, WEBSITE_BUCKET, WEBSITE_STATUSES, WEBSITE_TEMPLATES } from '@/lib/config/website'
 import {
+  BILLING_INTERVALS,
   BILLING_PROVIDERS,
   PAYMENT_TYPES,
   PRODUCT_SLUGS,
@@ -146,6 +147,9 @@ describe('config matches the database', () => {
     const providers = [...allMigrations.matchAll(/business_subscriptions_provider_check\s+check \(provider in \(([^)]*)\)\)/g)].at(-1)
     expect([...providers![1].matchAll(/'([^']+)'/g)].map((m) => m[1])).toEqual([...SUBSCRIPTION_PROVIDERS])
     expect(tableCheck('billing_payments', 'status')).toEqual([...PAYMENT_STATUSES])
+    // Competitor features stage 35: how often a subscription is charged (named check, added later).
+    const intervals = [...allMigrations.matchAll(/business_subscriptions_billing_interval_check\s+check \(billing_interval in \(([^)]*)\)\)/g)].at(-1)
+    expect([...intervals![1].matchAll(/'([^']+)'/g)].map((m) => m[1])).toEqual([...BILLING_INTERVALS])
     expect(tableCheck('usage_ledger', 'transaction_type')).toEqual([...LEDGER_TRANSACTION_TYPES])
     expect(tableCheck('usage_ledger', 'state')).toEqual([...LEDGER_STATES])
     // The latest usage function lists the same features.

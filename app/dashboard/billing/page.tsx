@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { ActivationWatcher } from '@/components/billing/activation-watcher'
 import { CancelSubscriptionButton } from '@/components/billing/cancel-subscription-button'
 import { CheckoutButton } from '@/components/billing/checkout-button'
+import { IntervalSwitch } from '@/components/billing/interval-switch'
 import { PlanCard } from '@/components/billing/plan-card'
 import { StartTrialButton } from '@/components/billing/start-trial-button'
 import { UsageList } from '@/components/billing/usage-list'
@@ -16,7 +17,7 @@ import { getBillingOverview } from '@/lib/data/billing'
 import { getTranslator, type MessageKey } from '@/lib/i18n'
 import { cn } from '@/lib/utils/cn'
 import { formatDate, intlLocale } from '@/lib/utils/datetime'
-import { isBillingConfigured } from '@/services/billing/provider'
+import { isBillingConfigured, yearlyPlanSlugs } from '@/services/billing/provider'
 import { proOnly } from '@/components/modes/pro-gate'
 
 export const metadata: Metadata = { title: 'Billing' }
@@ -33,7 +34,7 @@ export default async function BillingPage({ searchParams }: PageProps<'/dashboar
   // Lite owners see a short "this is in Pro" screen with their next step (Phase 10, Stage C).
   const gate = await proOnly()
   if (gate) return gate
-  const [{ profile }, { activating }] = await Promise.all([requireOnboardedBusiness(), searchParams])
+  const [{ profile }, { activating, yearly: yearlyParam }] = await Promise.all([requireOnboardedBusiness(), searchParams])
   const overview = await getBillingOverview()
   const t = getTranslator(profile?.preferred_language)
   const locale = intlLocale(profile?.preferred_language)
@@ -46,6 +47,13 @@ export default async function BillingPage({ searchParams }: PageProps<'/dashboar
   const trial = isTrial(current)
   const paymentsOnline = isBillingConfigured()
   const expected = typeof activating === 'string' && isPaidPlanSlug(activating) ? plans.find((p) => p.slug === activating) : undefined
+  // Yearly plans (competitor features stage 35): prices are plan data; the checkout needs a provider plan too.
+  const hasYearly = plans.some((p) => p.yearly_price_paise != null)
+  const yearly = hasYearly && yearlyParam === '1'
+  const yearlyReady = yearlyPlanSlugs(plans)
+  const paid = Boolean(current && !unpaid)
+  const onYearly = paid && current!.billing_interval === 'yearly'
+  const intervalKey = (slug: string, isYearly: boolean) => (isYearly ? `${slug}:yearly` : slug)
   const resetDate = usage[0]?.period_start ? formatDate(nextPeriodStartIso(usage[0].period_start), locale) : ''
 
   const paymentRow = (payment: (typeof payments)[number]) => {
@@ -78,7 +86,15 @@ export default async function BillingPage({ searchParams }: PageProps<'/dashboar
     <>
       <PageHeader title={t('billing.title')} description={t('billing.subtitle')} />
 
-      {expected && <div className="mb-4"><ActivationWatcher expectedPlan={expected.slug} expectedName={expected.name} currentPlan={trial ? '' : currentPlan.slug} /></div>}
+      {expected && (
+        <div className="mb-4">
+          <ActivationWatcher
+            expectedPlan={intervalKey(expected.slug, yearlyParam === '1')}
+            expectedName={expected.name}
+            currentPlan={trial ? '' : intervalKey(currentPlan.slug, onYearly)}
+          />
+        </div>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
@@ -103,8 +119,10 @@ export default async function BillingPage({ searchParams }: PageProps<'/dashboar
                 {current.current_period_start ? formatDate(current.current_period_start, locale) : '—'} – {periodEnd}
               </dd>
               <dt className="text-muted-foreground">{t('billing.price')}</dt>
-              <dd>
-                {formatPrice(currentPlan.price_paise, currentPlan.currency)} / {t('billing.month')}
+              <dd data-testid="current-price">
+                {onYearly && currentPlan.yearly_price_paise != null
+                  ? `${formatPrice(currentPlan.yearly_price_paise, currentPlan.currency)} / ${t('billing.year')}`
+                  : `${formatPrice(currentPlan.price_paise, currentPlan.currency)} / ${t('billing.month')}`}
               </dd>
             </dl>
           )}
@@ -132,6 +150,18 @@ export default async function BillingPage({ searchParams }: PageProps<'/dashboar
                 label={t('billing.freeMonthContinue', { price: formatPrice(currentPlan.price_paise, currentPlan.currency) })}
               />
               <p className="text-sm text-muted-foreground">{t('billing.freeMonthContinueHint', { date: periodEnd })}</p>
+              {currentPlan.yearly_price_paise != null && yearlyReady.includes(currentPlan.slug as (typeof yearlyReady)[number]) && (
+                <>
+                  <CheckoutButton
+                    planSlug={currentPlan.slug}
+                    interval="yearly"
+                    variant="secondary"
+                    priceLabel={formatPrice(currentPlan.yearly_price_paise, currentPlan.currency)}
+                    label={t('billing.freeMonthContinueYearly', { plan: currentPlan.name, price: formatPrice(currentPlan.yearly_price_paise, currentPlan.currency) })}
+                  />
+                  <p className="text-sm text-muted-foreground">{t('billing.freeMonthContinueYearlyHint', { date: periodEnd })}</p>
+                </>
+              )}
             </div>
           )}
           {current && !unpaid && !current.cancel_at_period_end && current.status === 'ACTIVE' && (
@@ -151,29 +181,51 @@ export default async function BillingPage({ searchParams }: PageProps<'/dashboar
       <section className="mt-8" id="plans" aria-labelledby="plans-title">
         <h2 id="plans-title" className="mb-1 text-xl font-bold">{t('billing.plans')}</h2>
         <p className="mb-4 text-sm text-muted-foreground">{paymentsOnline ? t('billing.plansHint') : t('billing.paymentsUnavailable')}</p>
+        {hasYearly && <IntervalSwitch yearly={yearly} monthlyHref="/dashboard/billing#plans" yearlyHref="/dashboard/billing?yearly=1#plans" t={t} />}
         <div className="grid gap-4 md:grid-cols-2">
           {plans.map((plan) => {
             const isCurrent = plan.id === currentPlan.id
-            // During a free trial every paid plan can be bought (the trial is not a payment).
-            const canBuy = paymentsOnline && isPaidPlanSlug(plan.slug) && (trial || planRank(plan.slug) > planRank(currentPlan.slug))
+            const higher = planRank(plan.slug) > planRank(currentPlan.slug)
+            // During a free trial every paid plan can be bought (the trial is not a payment). A paid year is never cut short.
+            const canBuy = paymentsOnline && isPaidPlanSlug(plan.slug) && !onYearly && (trial || higher)
             const price = formatPrice(plan.price_paise, plan.currency)
             const trialOffer = trialPlans.find((p) => p.id === plan.id)
+            // Yearly: the same plan as a paid monthly one can move to a year too (it replaces the monthly plan).
+            const yearlyPrice = plan.yearly_price_paise
+            const canBuyYear = yearly && yearlyPrice != null && (canBuy || (paid && !onYearly && isCurrent && isPaidPlanSlug(plan.slug)))
+            const yearReady = yearlyReady.includes(plan.slug as (typeof yearlyReady)[number])
+            const yearlyAction = canBuyYear ? (
+              yearReady ? (
+                <div className="flex flex-col gap-2">
+                  <CheckoutButton planSlug={plan.slug} interval="yearly" priceLabel={formatPrice(yearlyPrice!, plan.currency)} label={t('billing.yearly.choose', { plan: plan.name })} />
+                  <p className="text-xs text-muted-foreground">
+                    {paid ? t('billing.yearly.switchHint') : t('billing.yearly.renewHint', { price: formatPrice(yearlyPrice!, plan.currency) })}
+                  </p>
+                </div>
+              ) : (
+                <p className="rounded-xl bg-muted p-3 text-sm font-medium" data-testid="yearly-soon">{t('billing.yearly.soon')}</p>
+              )
+            ) : undefined
             return (
               <PlanCard
                 key={plan.id}
                 plan={plan}
                 t={t}
                 fold
+                yearly={yearly}
                 current={isCurrent}
                 action={
-                  canBuy ? (
+                  yearlyAction ??
+                  (onYearly && higher ? (
+                    <p className="text-xs text-muted-foreground">{t('billing.yearly.activeHint', { date: periodEnd })}</p>
+                  ) : canBuy && !yearly ? (
                     <div className="flex flex-col gap-2">
                       {trialOffer && <StartTrialButton planSlug={plan.slug} planName={plan.name} days={trialOffer.trial_days} priceLabel={price} />}
                       <CheckoutButton planSlug={plan.slug} priceLabel={price} label={t(current && !trial ? 'billing.upgradeTo' : 'billing.choosePlan', { plan: plan.name })} />
                     </div>
                   ) : !isCurrent && planRank(plan.slug) < planRank(currentPlan.slug) ? (
                     <p className="text-xs text-muted-foreground">{t('billing.downgradeHint')}</p>
-                  ) : undefined
+                  ) : undefined)
                 }
               />
             )

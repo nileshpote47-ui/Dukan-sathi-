@@ -44,9 +44,9 @@ export default async function TermsPage() {
 
       <h2>Plans and payments</h2>
       <ul>
-        <li>Paid plans are monthly subscriptions paid through Razorpay and renew until you cancel. Cancelling stops the next renewal; you keep the plan until the end of the paid month. Refunds follow the <a href="/refund-policy">Cancellation &amp; Refund Policy</a>.</li>
+        <li>Paid plans are subscriptions paid through Razorpay, every month or, for a yearly plan, once a year, and renew until you cancel. Cancelling stops the next renewal; you keep the plan until the end of the paid month or year. Refunds follow the <a href="/refund-policy">Cancellation &amp; Refund Policy</a>.</li>
         <li>The Automatic setup and each next website year are one-time payments through Razorpay; they do not renew by themselves. They are not refunded once that service has started, as the <a href="/refund-policy">Cancellation &amp; Refund Policy</a> explains.</li>
-        <li>Monthly limits reset each month and unused amounts do not carry over.</li>
+        <li>Monthly limits reset each month, on yearly plans too, and unused amounts do not carry over.</li>
         <li>We may change prices or plans with notice in the app; changes apply from your next renewal.</li>
       </ul>
 

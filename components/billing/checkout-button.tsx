@@ -7,6 +7,7 @@ import { ActionError } from '@/components/billing/action-error'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { useToast } from '@/components/ui/toast'
+import type { BillingInterval } from '@/lib/config/billing'
 import type { MessageKey } from '@/lib/i18n'
 import { useI18n } from '@/lib/i18n/provider'
 import { BRAND_COLORS } from '@/lib/config/site'
@@ -25,7 +26,20 @@ interface RazorpayResponse {
 }
 type Phase = 'idle' | 'starting' | 'checkout' | 'verifying'
 
-export function CheckoutButton({ planSlug, label, priceLabel }: { planSlug: string; label: string; priceLabel: string }) {
+export function CheckoutButton({
+  planSlug,
+  label,
+  priceLabel,
+  interval = 'monthly',
+  variant,
+}: {
+  planSlug: string
+  label: string
+  priceLabel: string
+  /** Monthly (default) or a year at once (competitor features stage 35). */
+  interval?: BillingInterval
+  variant?: 'primary' | 'secondary'
+}) {
   const { t } = useI18n()
   const toast = useToast()
   const router = useRouter()
@@ -53,7 +67,7 @@ export function CheckoutButton({ planSlug, label, priceLabel }: { planSlug: stri
       return
     }
     toast.success(t('billing.paymentVerified'))
-    router.push(`/dashboard/billing?activating=${planSlug}`)
+    router.push(`/dashboard/billing?activating=${planSlug}${interval === 'yearly' ? '&yearly=1' : ''}`)
     router.refresh()
   }
 
@@ -62,7 +76,7 @@ export function CheckoutButton({ planSlug, label, priceLabel }: { planSlug: stri
     busy.current = true
     setError(null)
     setPhase('starting')
-    const result = await startCheckout(planSlug)
+    const result = await startCheckout(planSlug, interval)
     if (!result.ok || !result.data) {
       setError(result.ok ? 'billing.error.provider' : result.error)
       finish()
@@ -129,7 +143,7 @@ export function CheckoutButton({ planSlug, label, priceLabel }: { planSlug: stri
 
   return (
     <div className="flex flex-col gap-2">
-      <Button type="button" fullWidth onClick={start} loading={phase !== 'idle'}>
+      <Button type="button" fullWidth variant={variant} onClick={start} loading={phase !== 'idle'}>
         {busyKey ? t(busyKey) : label}
       </Button>
       <ActionError messageKey={error} />

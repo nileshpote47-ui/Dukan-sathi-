@@ -395,6 +395,7 @@ export type Database = {
           sort_order: number
           trial_days: number
           updated_at: string
+          yearly_price_paise: number | null
         }
         Insert: {
           billing_interval?: string
@@ -415,6 +416,7 @@ export type Database = {
           sort_order?: number
           trial_days?: number
           updated_at?: string
+          yearly_price_paise?: number | null
         }
         Update: {
           billing_interval?: string
@@ -435,6 +437,7 @@ export type Database = {
           sort_order?: number
           trial_days?: number
           updated_at?: string
+          yearly_price_paise?: number | null
         }
         Relationships: [
         ]
@@ -652,6 +655,7 @@ export type Database = {
       business_subscriptions: {
         Row: {
           business_id: string
+          billing_interval: string
           cancel_at_period_end: boolean
           cancel_requested_at: string | null
           cancelled_at: string | null
@@ -670,6 +674,7 @@ export type Database = {
         }
         Insert: {
           business_id: string
+          billing_interval?: string
           cancel_at_period_end?: boolean
           cancel_requested_at?: string | null
           cancelled_at?: string | null
@@ -688,6 +693,7 @@ export type Database = {
         }
         Update: {
           business_id?: string
+          billing_interval?: string
           cancel_at_period_end?: boolean
           cancel_requested_at?: string | null
           cancelled_at?: string | null

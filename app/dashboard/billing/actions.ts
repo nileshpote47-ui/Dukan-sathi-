@@ -3,12 +3,12 @@
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { requireOnboardedBusiness, requireUser } from '@/lib/auth/dal'
-import { isFreeMonth, isPaidPlanSlug, isTrial, isUnpaidSubscription, planRank, type PaidPlanSlug } from '@/lib/config/billing'
+import { isBillingInterval, isFreeMonth, isPaidPlanSlug, isTrial, isUnpaidSubscription, planRank, type PaidPlanSlug } from '@/lib/config/billing'
 import { getBillingOverview } from '@/lib/data/billing'
 import { createClient } from '@/lib/supabase/server'
 import type { ActionResult } from '@/lib/validation/result'
 import { getBillingProvider, getBillingProviderId } from '@/services/billing/provider'
-import { MockBillingProvider, mockSubscriptionEvent, planFromMockSubscription } from '@/services/billing/providers/mock'
+import { intervalFromMockSubscription, MockBillingProvider, mockSubscriptionEvent, planFromMockSubscription } from '@/services/billing/providers/mock'
 import type { CheckoutSession } from '@/services/billing/types'
 import { billingFailure } from '@/lib/billing/errors'
 import { processBillingWebhook } from '@/services/billing/webhook'
@@ -23,23 +23,36 @@ import { log } from '@/lib/observability/log'
 
 export type StartCheckoutResult = CheckoutSession & { planName: string; prefill: { email?: string; contact?: string } }
 
-/** Create a provider subscription for a paid plan and return what the checkout needs. */
-export async function startCheckout(planSlug: unknown): Promise<ActionResult<StartCheckoutResult>> {
+/**
+ * Create a provider subscription for a paid plan and return what the checkout needs. The client names only the plan
+ * and monthly or yearly (competitor features stage 35); the yearly price is plan data and needs a provider plan.
+ */
+export async function startCheckout(planSlug: unknown, interval: unknown = 'monthly'): Promise<ActionResult<StartCheckoutResult>> {
   const { business, profile } = await requireOnboardedBusiness()
   const user = await requireUser()
-  if (typeof planSlug !== 'string' || !isPaidPlanSlug(planSlug)) return { ok: false, error: 'errors.validation' }
+  if (typeof planSlug !== 'string' || !isPaidPlanSlug(planSlug) || !isBillingInterval(interval)) return { ok: false, error: 'errors.validation' }
   if (!getBillingProviderId()) return { ok: false, error: 'billing.error.notConfigured' }
 
   const overview = await getBillingOverview()
   const plan = overview.plans.find((p) => p.slug === planSlug)
   if (!plan) return { ok: false, error: 'errors.validation' }
+  const pricePaise = interval === 'yearly' ? plan.yearly_price_paise : plan.price_paise
+  if (pricePaise == null || (interval === 'yearly' && !getBillingProvider().offersInterval(planSlug, 'yearly'))) {
+    return { ok: false, error: 'billing.error.yearlyUnavailable' }
+  }
+  const current = overview.current
+  const paid = Boolean(current && !isUnpaidSubscription(current))
+  // A paid year is never cut short by a new checkout (the webhook would stop the old subscription at once).
+  if (paid && current!.billing_interval === 'yearly') return { ok: false, error: 'billing.error.yearlyActive' }
   // Only upgrades (or a first paid plan). Downgrades: cancel, then choose after the period ends.
   // During the free Starter month (Stage E) the owner may choose to keep Starter: it starts when the free month ends,
   // so no free day is lost and nothing is charged before then (master prompt 8: "Paying uses the existing checkout").
-  const freeMonth = isFreeMonth(overview.current) ? overview.current : null
+  const freeMonth = isFreeMonth(current) ? current : null
   const continueStarter = Boolean(freeMonth && plan.slug === overview.currentPlan.slug)
+  // A paid monthly plan may move to a year of the same plan (it replaces the monthly one, like an upgrade).
+  const toYearly = paid && interval === 'yearly' && plan.slug === overview.currentPlan.slug
   // During a free trial any paid plan can be bought (the trial is not a payment; nothing to cancel).
-  if (overview.current && !continueStarter && !isTrial(overview.current) && planRank(overview.currentPlan.slug) >= planRank(plan.slug)) {
+  if (current && !continueStarter && !toYearly && !isTrial(current) && planRank(overview.currentPlan.slug) >= planRank(plan.slug)) {
     return { ok: false, error: overview.currentPlan.slug === plan.slug ? 'billing.error.alreadyOnPlan' : 'billing.error.downgrade' }
   }
   if (continueStarter && overview.continuing) return { ok: false, error: 'billing.error.alreadyOnPlan' }
@@ -48,13 +61,14 @@ export async function startCheckout(planSlug: unknown): Promise<ActionResult<Sta
   try {
     const session = await getBillingProvider().createSubscription({
       planSlug: plan.slug as PaidPlanSlug,
-      pricePaise: plan.price_paise, // authoritative price, from the database
+      interval,
+      pricePaise, // authoritative price for this interval, from the database
       currency: plan.currency,
       businessId: business.id,
       ownerId: user.id,
       startAt: startAt && startAt.getTime() > Date.now() + 60_000 ? startAt : undefined,
     })
-    log.info('[billing] checkout started', { provider: session.provider, plan: plan.slug, later: Boolean(startAt) })
+    log.info('[billing] checkout started', { provider: session.provider, plan: plan.slug, interval, later: Boolean(startAt) })
     return {
       ok: true,
       data: {
@@ -150,7 +164,8 @@ export async function completeMockCheckout(
   if (getBillingProviderId() !== 'mock') return { ok: false, error: 'billing.error.notConfigured' }
   const parsed = mockSchema.safeParse(input)
   const planSlug = parsed.success ? planFromMockSubscription(parsed.data.subscriptionId) : null
-  if (!parsed.success || !planSlug) return { ok: false, error: 'errors.validation' }
+  const interval = parsed.success ? intervalFromMockSubscription(parsed.data.subscriptionId) : null
+  if (!parsed.success || !planSlug || !interval) return { ok: false, error: 'errors.validation' }
   if (parsed.data.outcome === 'failure') return { ok: false, error: 'billing.paymentFailed' }
 
   const provider = getBillingProvider('mock') as MockBillingProvider
@@ -159,7 +174,7 @@ export async function completeMockCheckout(
   const paymentId = `mock_pay_${globalThis.crypto.randomUUID().replaceAll('-', '')}`
   const now = new Date()
   const end = new Date(now)
-  end.setMonth(end.getMonth() + 1)
+  end.setMonth(end.getMonth() + (interval === 'yearly' ? 12 : 1))
   // Keeping Starter during the free month: like Razorpay with start_at, the subscription is only authorised now
   // and becomes active (and is charged) when the free month ends.
   const later = isFreeMonth(overview.current) && overview.currentPlan.slug === planSlug
@@ -171,6 +186,7 @@ export async function completeMockCheckout(
         businessId: business.id,
         ownerId: user.id,
         planSlug,
+        interval,
         periodStart: null,
         periodEnd: null,
       })
@@ -181,9 +197,10 @@ export async function completeMockCheckout(
         businessId: business.id,
         ownerId: user.id,
         planSlug,
+        interval,
         periodStart: now,
         periodEnd: end,
-        payment: { id: paymentId, amount: plan.price_paise, status: 'captured' },
+        payment: { id: paymentId, amount: (interval === 'yearly' ? plan.yearly_price_paise : null) ?? plan.price_paise, status: 'captured' },
       })
   const eventId = `mock_evt_${globalThis.crypto.randomUUID()}`
   const outcome = await processBillingWebhook({ provider: 'mock', eventId, rawBody: body, signature: provider.signWebhook(body) })
