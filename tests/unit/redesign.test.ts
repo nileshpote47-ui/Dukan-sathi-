@@ -13,12 +13,11 @@ import { reviseDraftSchema } from '@/lib/validation/content'
 /* Dashboard redesign (owner's request 2026-12-06): bottom tabs, Home numbers, weekly posting slots, publish sheet captions. */
 
 describe('bottom navigation', () => {
-  it('has five tabs once built: Home, Create, Calendar, Inbox, My Dukaan', () => {
+  it('has four tabs: Home, Create, Calendar, My Dukaan (Inbox removed, feature cleanup 2026-12-17)', () => {
     expect(DASHBOARD_NAV.filter((item) => item.mobile).map((item) => item.href)).toEqual([
       '/dashboard',
       '/dashboard/create',
       '/dashboard/calendar',
-      '/dashboard/inbox',
       '/dashboard/my-dukaan',
     ])
   })
@@ -28,15 +27,7 @@ describe('bottom navigation', () => {
     expect(BOTTOM_TABS.map((item) => item.href)).toEqual(
       DASHBOARD_NAV.filter((item) => item.mobile && !item.comingSoon).map((item) => item.href),
     )
-    // Inbox is "Coming soon" today: it is listed on My Dukaan, and its page highlights My Dukaan.
-    const inbox = DASHBOARD_NAV.find((item) => item.href === '/dashboard/inbox')
-    if (inbox?.comingSoon) {
-      expect(BOTTOM_TABS.map((item) => item.href)).not.toContain('/dashboard/inbox')
-      expect(MORE_SECTIONS.map((item) => item.href)).toContain('/dashboard/inbox')
-      expect(activeTabFor('/dashboard/inbox')).toBe('/dashboard/my-dukaan')
-    } else {
-      expect(activeTabFor('/dashboard/inbox')).toBe('/dashboard/inbox')
-    }
+    expect(DASHBOARD_NAV.map((item) => item.href)).not.toContain('/dashboard/inbox')
   })
 
   it('highlights the tab a section belongs to', () => {

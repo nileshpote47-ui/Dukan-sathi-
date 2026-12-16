@@ -20,6 +20,12 @@ Never mark a future phase complete. Never repeat a completed phase.
 
 ---
 
+## FEATURE CLEANUP — STAGE 1: hide and remove (owner's choices 2026-12-17)
+
+**Status: BUILT ON BRANCH `cleanup/stage-1-hide-remove`, waiting for the owner's yes on the preview. Not merged, not deployed, no database change.** The owner picked every feature's fate on the page "DukaanSathi features: काय ठेवायचं". Hidden (code and data kept): Google Business Profile and YouTube channels, birthdays, customer groups, customer CSV file, last visit, "परत या" message, nearby comparison, Synqora study. Removed from every screen: Inbox (page deleted), farmers and crops with crop reminders and the crops CSV column (code and tables deleted in the next step after the owner's yes, with the 9 Smart Crop Saathi tables, backup first). One place: `lib/config/hidden.ts`. Details: [docs/FEATURE_CLEANUP_STAGE_1.md](docs/FEATURE_CLEANUP_STAGE_1.md).
+
+---
+
 ## COMPETITOR FEATURES — STAGE 34: reel and carousel — every function checked, simpler screens (requested 2026-12-16)
 
 **Status: DEPLOYED to production 2026-12-16 (release `52830f0`; production e2e stages 1 + 13 5/5 with Lite on, no runtime errors, test data cleaned up (0 left)).** The owner's request: "carosoual ani reel cha ux ui check kar ani to user frendly kar ekdam sopa use karayla ani pratek function vyavsthith kam kartay ka te check kar". A temporary walkthrough as test owner A in Marathi at 360 px made one reel and one carousel from start to finish (scenes, more options, save, video, show people; slides, save, show people) with no page errors before or after. What changed:

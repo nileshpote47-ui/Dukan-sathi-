@@ -5,6 +5,7 @@ import { type ReactNode, useMemo, useState } from 'react'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Chip } from '@/components/ui/chip'
 import { CUSTOMER_AWAY_DAYS } from '@/lib/config/customers'
+import { SHOW_CUSTOMER_EXTRAS } from '@/lib/config/hidden'
 import { ALL_GROUPS, cleanGroupName, groupCounts, type GroupFilter, inGroup, sameFilter, sameGroup } from '@/lib/customers/groups'
 import { messageKey, whatsAppSendLink } from '@/lib/customers/offer'
 import { parseStored, useStored, writeStored } from '@/lib/drafts/store'
@@ -105,7 +106,8 @@ export function CustomerSendList({
       </div>
       {intro}
       <p className="text-sm text-muted-foreground">{text ? t('customers.send.howTo') : emptyHint}</p>
-      {(groups.length > 0 || (away > 0 && away < customers.length)) && (
+      {/* Feature cleanup (owner's choice 2026-12-17): group and "away" chips are hidden with groups and last visit. */}
+      {SHOW_CUSTOMER_EXTRAS && (groups.length > 0 || (away > 0 && away < customers.length)) && (
         <div role="group" aria-label={t('customers.group.sendFilter')} className="flex flex-col gap-2">
           <p className="text-sm font-semibold">{t('customers.group.sendFilter')}</p>
           <div className="flex flex-wrap gap-2">

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { BUSINESS_CATEGORIES } from '@/lib/config/categories'
+import { hiddenPageTarget } from '@/lib/config/hidden'
 import { DASHBOARD_NAV, liteTabFor, MORE_SECTIONS } from '@/lib/config/navigation'
 import { NEARBY_FIND_MAX, NEARBY_KINDS, NEARBY_LIMITS, NEARBY_MAX_RESULTS, NEARBY_PATH, NEARBY_RADIUS_METERS } from '@/lib/config/nearby'
 import { RATE_LIMITS } from '@/lib/config/rate-limits'
@@ -290,9 +291,10 @@ describe('nearby comparison: test provider', () => {
 })
 
 describe('nearby comparison: page, navigation and words', () => {
-  it('is listed on My Dukaan for Pro and keeps the Lite shop tab highlighted', () => {
-    expect(DASHBOARD_NAV.find((item) => item.href === NEARBY_PATH)).toMatchObject({ labelKey: 'nav.nearby', comingSoon: false, mobile: false })
-    expect(MORE_SECTIONS.map((item) => item.href)).toContain(NEARBY_PATH)
+  it('is hidden (feature cleanup 2026-12-17): off the menus, its page sends the owner to My Dukaan', () => {
+    expect(DASHBOARD_NAV.find((item) => item.href === NEARBY_PATH)).toBeUndefined()
+    expect(MORE_SECTIONS.map((item) => item.href)).not.toContain(NEARBY_PATH)
+    expect(hiddenPageTarget(NEARBY_PATH)).toBe('/dashboard/my-dukaan')
     expect(liteTabFor(NEARBY_PATH)).toBe('/dashboard/my-dukaan')
   })
 

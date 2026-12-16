@@ -9,6 +9,7 @@ import { GroupField } from '@/components/customers/group-field'
 import { Button } from '@/components/ui/button'
 import { Checkbox, Select } from '@/components/ui/input'
 import { useToast } from '@/components/ui/toast'
+import { SHOW_CUSTOMER_EXTRAS } from '@/lib/config/hidden'
 import { CUSTOMER_BATCH_MAX } from '@/lib/config/customers'
 import { OWNER_OPT_IN_SOURCES } from '@/lib/config/publishing'
 import { canPickContacts, pickedCustomers, type PickedContact, type PickedCustomer } from '@/lib/customers/contacts'
@@ -119,7 +120,7 @@ export function PickContacts({ businessName }: { businessName: string }) {
               </option>
             ))}
           </Select>
-          <GroupField value={group} onChange={setGroup} error={groupError} help={t('customers.group.pickHelp')} />
+          {SHOW_CUSTOMER_EXTRAS && <GroupField value={group} onChange={setGroup} error={groupError} help={t('customers.group.pickHelp')} />}
           <label className="flex min-h-11 items-start gap-3 text-sm">
             <Checkbox className="mt-0.5" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
             <span>{t('customers.pick.consent', { business: businessName })}</span>

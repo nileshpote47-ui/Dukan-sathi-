@@ -219,8 +219,9 @@ describe('words', () => {
     expect(hi['customers.group.help']).toContain('WhatsApp ग्रुप नहीं')
     expect(en['customers.group.help']).toContain('not a WhatsApp group')
     // Competitor features stage 28 added the last visit to the same link.
-    expect(mr['customers.edit.open']).toBe('नाव, गट, वाढदिवस किंवा शेवटची भेट बदला')
-    expect(en['customers.edit.open']).toContain('group')
-    expect(hi['customers.edit.open']).toContain('समूह')
+    // Feature cleanup (2026-12-17): groups are hidden, so the edit link names only the name.
+    expect(mr['customers.edit.open']).toBe('नाव बदला')
+    expect(en['customers.edit.open']).toBe('Change name')
+    expect(hi['customers.edit.open']).toBe('नाम बदलें')
   })
 })

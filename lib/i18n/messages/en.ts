@@ -2897,7 +2897,7 @@ export const en = {
   "customers.grow.title": "Get more customers",
   "customers.grow.help": "Put the \"join for offers\" QR on your counter. Customers scan it, give their number and are added to this list by themselves.",
   "customers.grow.open": "Open the QR",
-  "customers.edit.open": "Change name, group, birthday or last visit",
+  "customers.edit.open": "Change name",
   "customers.edit.save": "Save",
   "customers.edit.saved": "Saved.",
   "customers.bday.title": "Customer birthdays",

@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
 import { Checkbox, Input, Select } from '@/components/ui/input'
 import { useToast } from '@/components/ui/toast'
+import { SHOW_CUSTOMER_EXTRAS } from '@/lib/config/hidden'
 import { OWNER_OPT_IN_SOURCES } from '@/lib/config/publishing'
 import type { MessageKey } from '@/lib/i18n'
 import { useI18n } from '@/lib/i18n/provider'
@@ -59,9 +60,14 @@ export function ContactForm({ businessName }: { businessName: string }) {
       <FormField label={t('publishing.contacts.phone')} hint={t('publishing.contacts.phoneHint')} error={errors.phone?.message}>
         <Input inputMode="tel" autoComplete="off" {...form.register('phone')} />
       </FormField>
-      <GroupField value={groupValue} onChange={(value) => form.setValue('group', value, { shouldDirty: true })} error={errors.group?.message} />
-      {/* Competitor features stage 4: the birthday, optional (day and month only). */}
-      <BirthdayFields day={form.register('birthdayDay')} month={form.register('birthdayMonth')} error={errors.birthdayDay?.message ?? errors.birthdayMonth?.message} />
+      {/* Feature cleanup (owner's choice 2026-12-17): group and birthday are hidden. */}
+      {SHOW_CUSTOMER_EXTRAS && (
+        <>
+          <GroupField value={groupValue} onChange={(value) => form.setValue('group', value, { shouldDirty: true })} error={errors.group?.message} />
+          {/* Competitor features stage 4: the birthday, optional (day and month only). */}
+          <BirthdayFields day={form.register('birthdayDay')} month={form.register('birthdayMonth')} error={errors.birthdayDay?.message ?? errors.birthdayMonth?.message} />
+        </>
+      )}
       <FormField label={t('publishing.contacts.source')} error={errors.optInSource?.message}>
         <Select {...form.register('optInSource')}>
           {OWNER_OPT_IN_SOURCES.map((source) => (

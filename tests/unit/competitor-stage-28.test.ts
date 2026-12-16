@@ -217,6 +217,7 @@ describe('privacy and words', () => {
       }
     }
     expect(mr['customers.visit.mark']).toBe('आज आले')
-    expect(mr['customers.edit.open']).toContain('शेवटची भेट')
+    // Feature cleanup (2026-12-17): last visit is hidden, so the edit link names only the name.
+    expect(mr['customers.edit.open']).toBe('नाव बदला')
   })
 })

@@ -1,8 +1,7 @@
-import { AlertTriangle, CheckCircle2, ChevronRight, Circle, Info, MapPin, ThumbsUp } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, ChevronRight, Circle, Info, ThumbsUp } from 'lucide-react'
 import Link from 'next/link'
 import { Progress } from '@/components/ui/progress'
 import { GOOGLE_HAND_CHECKS, GOOGLE_HEALTH_FIX, type GoogleHealthBand, type GoogleHealthCheck } from '@/lib/config/google-health'
-import { NEARBY_PATH } from '@/lib/config/nearby'
 import { setupStepPath, type SetupStep } from '@/lib/config/setup'
 import type { MessageKey, Translate } from '@/lib/i18n'
 import type { GoogleHealth } from '@/lib/setup/google-health'
@@ -110,15 +109,6 @@ export function GoogleHealthCard({ health, t, lite, here }: { health: GoogleHeal
         </ul>
       </details>
 
-      {/* Competitor features stage 8: the shop's Google stars and reviews next to nearby shops, once a month. */}
-      <Link
-        href={NEARBY_PATH}
-        className="flex min-h-12 items-center gap-3 rounded-2xl border border-border px-3 py-2 font-medium transition hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-ring"
-      >
-        <MapPin aria-hidden className="size-5 shrink-0 text-primary" />
-        <span className="min-w-0 flex-1">{t('nearby.entry')}</span>
-        <ChevronRight aria-hidden className="size-4 shrink-0" />
-      </Link>
     </section>
   )
 }

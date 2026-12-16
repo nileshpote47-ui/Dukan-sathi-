@@ -5,8 +5,6 @@ import { IdeaActions } from '@/components/home/idea-actions'
 import { RenewalCards } from '@/components/billing/renewal-cards'
 import { LiteHome } from '@/components/lite/lite-home'
 import { PublishSheet } from '@/components/publishing/publish-sheet'
-import { BirthdaysHomeCard } from '@/components/customers/birthdays-home-card'
-import { CropRemindersHomeCard } from '@/components/customers/crop-reminders-home-card'
 import { FestivalOfferHomeCard } from '@/components/customers/festival-offer-home-card'
 import { LocalEventOfferHomeCard } from '@/components/customers/local-event-home-card'
 import { DailyPostLink } from '@/components/home/daily-post-link'
@@ -216,10 +214,6 @@ export default async function HomePage() {
       {/* Competitor features stage 32: the shop's own local fair or festival, from 7 days before until its last day. */}
       <LocalEventOfferHomeCard t={t} />
 
-      {/* Competitor features stage 4: customers' birthdays today (shown only on the day). */}
-      <BirthdaysHomeCard t={t} />
-      {/* Competitor features stage 29: crop reminders from the shop's own plan, due today (no credits). */}
-      <CropRemindersHomeCard t={t} />
 
       {/* Competitor features stage 2: rate card, visiting card, greetings, review message (no credits). */}
       <ReadyHomeCard t={t} />

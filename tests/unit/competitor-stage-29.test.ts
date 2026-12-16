@@ -1,3 +1,4 @@
+import { hiddenPageTarget } from '@/lib/config/hidden'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
@@ -6,6 +7,7 @@ import {
   CROP_SOWN_EARLIEST,
   CROP_STEP_TEXT_MAX,
   CROP_UPCOMING_DAYS,
+  CROPS_PATH,
   CROPS_PER_CUSTOMER_MAX,
   CROP_STEPS_PER_CROP_MAX,
   isCropKind,
@@ -202,13 +204,11 @@ describe('the database and the server', () => {
     expect(LOG_OUT_PREFIXES).toContain('ds-crop-sent')
   })
 
-  it('is shown to farm shops on My customers and on Home (Lite and Pro) when reminders are due', () => {
+  it('is removed from every screen (feature cleanup, owner's choice 2026-12-17)', () => {
     expect(isFarmShop('agriculture_agro_input')).toBe(true)
-    expect(isFarmShop('nursery')).toBe(true)
-    expect(isFarmShop('farm_equipment')).toBe(true)
-    expect(isFarmShop('grocery')).toBe(false)
-    expect(read('app/dashboard/customers/page.tsx')).toContain('isFarmShop(business.business_category)')
-    for (const home of ['app/dashboard/page.tsx', 'components/lite/lite-home.tsx']) expect(read(home), home).toContain('<CropRemindersHomeCard t={t} />')
+    expect(read('app/dashboard/customers/page.tsx')).not.toContain('isFarmShop')
+    for (const home of ['app/dashboard/page.tsx', 'components/lite/lite-home.tsx']) expect(read(home), home).not.toContain('CropRemindersHomeCard')
+    expect(hiddenPageTarget(CROPS_PATH)).toBe('/dashboard/customers')
   })
 
   it('is never sent to Synqora and is named in the privacy policy', () => {

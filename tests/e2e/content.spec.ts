@@ -273,7 +273,7 @@ test("user A cannot open or change user B's content (URL and API)", async ({ pag
 
 test('phone layout: no sideways scrolling on Phase 2 pages', async ({ page }) => {
   await login(page, users.a)
-  for (const path of ['/dashboard', '/dashboard/create', '/dashboard/content', '/dashboard/calendar', '/dashboard/settings', '/dashboard/business/marketing', '/dashboard/my-dukaan', '/dashboard/inbox', '/dashboard/publishing']) {
+  for (const path of ['/dashboard', '/dashboard/create', '/dashboard/content', '/dashboard/calendar', '/dashboard/settings', '/dashboard/business/marketing', '/dashboard/my-dukaan', '/dashboard/publishing']) {
     await page.goto(path)
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     expect(overflow, path).toBeLessThanOrEqual(0)

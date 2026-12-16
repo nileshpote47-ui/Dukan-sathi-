@@ -1,3 +1,4 @@
+import { hiddenPageTarget } from '@/lib/config/hidden'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { COMEBACK_LINE_MAX, COMEBACK_PATH, CUSTOMER_AWAY_DAYS } from '@/lib/config/customers'
@@ -132,8 +133,9 @@ describe('wiring', () => {
     expect(LOG_OUT_PREFIXES).toContain('ds-comeback-')
   })
 
-  it('"माझे ग्राहक" links to it from the customers away', () => {
+  it('is hidden (feature cleanup 2026-12-17): no link from "माझे ग्राहक", its page sends the owner back', () => {
     expect(COMEBACK_PATH).toBe('/dashboard/customers/comeback')
-    expect(read('app/dashboard/customers/page.tsx')).toContain('href={COMEBACK_PATH}')
+    expect(read('app/dashboard/customers/page.tsx')).not.toContain('COMEBACK_PATH')
+    expect(hiddenPageTarget(COMEBACK_PATH)).toBe('/dashboard/customers')
   })
 })

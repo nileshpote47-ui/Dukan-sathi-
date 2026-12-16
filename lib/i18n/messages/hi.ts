@@ -2860,7 +2860,7 @@ export const hi: Partial<Messages> = {
   "customers.grow.title": "और ग्राहक जोड़ें",
   "customers.grow.help": "काउंटर पर \"ऑफ़र के लिए जुड़ें\" QR लगाएँ। ग्राहक स्कैन करके अपना नंबर देते हैं और इस सूची में अपने-आप जुड़ जाते हैं।",
   "customers.grow.open": "QR खोलें",
-  "customers.edit.open": "नाम, समूह, जन्मदिन या पिछली बार आने का दिन बदलें",
+  "customers.edit.open": "नाम बदलें",
   "customers.edit.save": "सेव करें",
   "customers.edit.saved": "सेव हो गया।",
   "customers.bday.title": "ग्राहकों के जन्मदिन",

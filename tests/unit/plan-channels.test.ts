@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { isBusinessProfileApproved, isMetaAppLive } from '@/services/publishing/env'
 import { acceptNewAccounts, allowedChannels, freeSlots, limitsPerChannel, planAllowsChannel, usableAccountIds } from '@/lib/billing/channels'
+import { HIDDEN_CHANNELS } from '@/lib/config/hidden'
 import { CHANNELS, type Channel } from '@/lib/config/publishing'
 import { en } from '@/lib/i18n/messages/en'
 import { hi } from '@/lib/i18n/messages/hi'
@@ -24,15 +25,18 @@ const existing = (channel: Channel, id: string, status = 'CONNECTED', connected_
 })
 
 describe('plan channels', () => {
-  it('Free: Facebook or Instagram only; Starter adds Google Business Profile; Growth has everything', () => {
+  it('Free: Facebook or Instagram only; Growth has every shown channel; Google Business Profile and YouTube are hidden', () => {
+    const shown = CHANNELS.filter((c) => !HIDDEN_CHANNELS.includes(c))
+    expect(HIDDEN_CHANNELS).toEqual(['YOUTUBE', 'GOOGLE_BUSINESS_PROFILE'])
     expect(allowedChannels(free)).toEqual(['INSTAGRAM', 'FACEBOOK'])
     expect(planAllowsChannel(free, 'WHATSAPP')).toBe(false)
-    expect(planAllowsChannel(starter, 'GOOGLE_BUSINESS_PROFILE')).toBe(true)
+    // Feature cleanup (owner's choice 2026-12-17): hidden even where plan data lists them.
+    expect(planAllowsChannel(starter, 'GOOGLE_BUSINESS_PROFILE')).toBe(false)
     expect(planAllowsChannel(starter, 'YOUTUBE')).toBe(false)
     expect(planAllowsChannel(starter, 'WHATSAPP')).toBe(false)
-    expect(allowedChannels(growth)).toEqual([...CHANNELS])
+    expect(allowedChannels(growth)).toEqual(shown)
     // Missing data (older rows) means no restriction rather than a broken page.
-    expect(allowedChannels({ allowed_channels: null, max_connected_accounts: null })).toEqual([...CHANNELS])
+    expect(allowedChannels({ allowed_channels: null, max_connected_accounts: null })).toEqual(shown)
   })
 
   it('Free connects one Facebook Page AND one Instagram account (one per channel)', () => {

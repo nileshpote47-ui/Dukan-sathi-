@@ -1,3 +1,4 @@
+import { HIDDEN_CHANNELS } from '@/lib/config/hidden'
 import { CHANNELS, type Channel } from '@/lib/config/publishing'
 
 /*
@@ -16,7 +17,7 @@ export interface PlanChannelRules {
 
 export function allowedChannels(plan: PlanChannelRules): Channel[] {
   const list = plan.allowed_channels ?? [...CHANNELS]
-  return CHANNELS.filter((c) => list.includes(c))
+  return CHANNELS.filter((c) => list.includes(c) && !HIDDEN_CHANNELS.includes(c))
 }
 
 export const planAllowsChannel = (plan: PlanChannelRules, channel: Channel) => allowedChannels(plan).includes(channel)

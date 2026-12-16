@@ -8,19 +8,16 @@ import {
   Gift,
   Home,
   Images,
-  Inbox,
   LifeBuoy,
   Link2,
   ListChecks,
   type LucideIcon,
-  MapPin,
   MessageSquareReply,
   PlusCircle,
   Send,
   Settings,
   Sparkles,
   Store,
-  Telescope,
   UserRound,
   Users,
 } from 'lucide-react'
@@ -28,10 +25,10 @@ import type { MessageKey } from '@/lib/i18n'
 
 /**
  * Navigation (dashboard redesign, owner's request 2026-12-06). Phones show the bottom tabs
- * (Home, Create, Calendar, Inbox, My Dukaan); everything else opens from My Dukaan. The desktop sidebar
- * lists the same five first, then the other sections in groups (labels: nav.group.<id>; 'main' has no heading).
+ * (Home, Create, Calendar, My Dukaan); everything else opens from My Dukaan. The desktop sidebar
+ * lists the same four first, then the other sections in groups (labels: nav.group.<id>; 'main' has no heading).
  * A tab whose section is not built yet stays off the bottom bar and is listed on My Dukaan with "Coming soon"
- * (owner's decision 2026-12-11): today that is Inbox, so phones show four tabs until it is built.
+ * (owner's decision 2026-12-11). Inbox, Nearby and Study were taken off (feature cleanup, owner's choice 2026-12-17).
  */
 export const NAV_GROUPS = ['main', 'create', 'reach', 'shop'] as const
 export type NavGroup = (typeof NAV_GROUPS)[number]
@@ -53,7 +50,6 @@ export const DASHBOARD_NAV: NavItem[] = [
   { group: 'main', href: '/dashboard', labelKey: 'nav.home', icon: Home, comingSoon: false, mobile: true, tab: '/dashboard' },
   { group: 'main', href: '/dashboard/create', labelKey: 'nav.create', icon: PlusCircle, comingSoon: false, mobile: true, tab: '/dashboard/create' },
   { group: 'main', href: '/dashboard/calendar', labelKey: 'nav.calendar', icon: CalendarDays, comingSoon: false, mobile: true, tab: '/dashboard/calendar' },
-  { group: 'main', href: '/dashboard/inbox', labelKey: 'nav.inbox', icon: Inbox, comingSoon: true, mobile: true, tab: '/dashboard/inbox' },
   { group: 'main', href: '/dashboard/my-dukaan', labelKey: 'nav.myDukaan', icon: Store, comingSoon: false, mobile: true, tab: '/dashboard/my-dukaan' },
   { group: 'create', href: '/dashboard/content', labelKey: 'nav.content', icon: FileText, comingSoon: false, mobile: false, tab: '/dashboard/create' },
   { group: 'create', href: '/dashboard/media', labelKey: 'nav.media', icon: Images, comingSoon: false, mobile: false, tab: '/dashboard/create' },
@@ -68,11 +64,9 @@ export const DASHBOARD_NAV: NavItem[] = [
   { group: 'reach', href: '/dashboard/review-reply', labelKey: 'nav.reviewReply', icon: MessageSquareReply, comingSoon: false, mobile: false, tab: '/dashboard/my-dukaan' },
   { group: 'shop', href: '/dashboard/analytics', labelKey: 'nav.analytics', icon: BarChart3, comingSoon: false, mobile: false, tab: '/dashboard/my-dukaan' },
   // Competitor features stage 8 (Lite and Pro): the shop's Google stars and reviews next to nearby shops, once a month.
-  { group: 'shop', href: '/dashboard/nearby', labelKey: 'nav.nearby', icon: MapPin, comingSoon: false, mobile: false, tab: '/dashboard/my-dukaan' },
   // Competitor features stage 18 (Lite and Pro): last week's numbers, also sent every Monday as a phone notification.
   { group: 'shop', href: '/dashboard/week', labelKey: 'nav.week', icon: CalendarRange, comingSoon: false, mobile: false, tab: '/dashboard/my-dukaan' },
   // Competitor features stage 19 (Lite and Pro): Synqora's study of the shop's local market ("लवकरच" until Synqora is live).
-  { group: 'shop', href: '/dashboard/study', labelKey: 'nav.study', icon: Telescope, comingSoon: false, mobile: false, tab: '/dashboard/my-dukaan' },
   { group: 'shop', href: '/dashboard/business', labelKey: 'nav.business', icon: UserRound, comingSoon: false, mobile: false, tab: '/dashboard/my-dukaan' },
   { group: 'shop', href: '/dashboard/billing', labelKey: 'nav.billing', icon: CreditCard, comingSoon: false, mobile: false, tab: '/dashboard/my-dukaan' },
   { group: 'shop', href: '/dashboard/refer', labelKey: 'nav.refer', icon: Gift, comingSoon: false, mobile: false, tab: '/dashboard/my-dukaan' },
