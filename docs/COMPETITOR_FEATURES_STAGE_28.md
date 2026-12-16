@@ -1,6 +1,6 @@
 # Competitor features stage 28 — "शेवटची भेट" (a customer's last visit)
 
-**Status: built and checked 2026-12-16; deployment below.** From the owner's report "DukaanSathi + Synqora: अंतिम
+**Status: deployed to production 2026-12-16 (release `9c96134`).** From the owner's report "DukaanSathi + Synqora: अंतिम
 अहवाल" (P2, feature 16 "ग्राहक यादी (वाढदिवस, शेवटची भेट)": birthdays were built in stage 4, the last visit was
 missing), the owner's choice "ग्राहकाची शेवटची भेट" (2026-12-16). Built on the owner's standing "dont ask me do on
 your own"; the decisions below can be changed on the owner's word.
@@ -94,3 +94,11 @@ Marathi (customers page with the visit lines, "आज आले", banner and chi
 customers page and the offer page; the toast after "आज आले"): no sideways scrolling.
 
 Words: [COMPETITOR_FEATURES_STAGE_28_MARATHI.md](COMPETITOR_FEATURES_STAGE_28_MARATHI.md) (19 new, 3 changed).
+
+## Production (2026-12-16)
+
+Health shows release `9c96134`; `/dashboard/customers` sends visitors to sign in (307); e2e stage 28 against
+`https://dukaansathi.co.in` (Lite on) 5/5; no new runtime errors since the release (only the older `url.parse()`
+notice on the daily post reminder route, from before it); no test shops, customers, setup rows or offerings left, the
+test accounts' language is back to English and no visit day is stored for any shop (checked with SQL; no real shop
+touched).
