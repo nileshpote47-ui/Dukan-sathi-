@@ -1,6 +1,6 @@
 # Competitor features stage 34 — reel and carousel: every function checked, simpler screens
 
-**Status: built and checked locally 2026-12-16 (see Checks). Deploy status is recorded in `PROJECT_PHASES.md`.**
+**Status: deployed to production 2026-12-16 (release `52830f0`; production e2e stages 1 + 13 5/5 with Lite on, no runtime errors, test data cleaned up).**
 
 ## The request
 
