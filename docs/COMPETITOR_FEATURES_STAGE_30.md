@@ -1,6 +1,6 @@
 # Competitor features stage 30 — "परत या मेसेज" (come back message)
 
-**Status: built and checked 2026-12-16.** From the owner's report "DukaanSathi + Synqora: अंतिम अहवाल" (P3,
+**Status: deployed to production 2026-12-16 (release `7496dba`; production e2e stages 30 + 28 7/7).** From the owner's report "DukaanSathi + Synqora: अंतिम अहवाल" (P3,
 feature 19 "30 ते 60 दिवस न आलेल्यांना \"परत या\"": stage 28 already showed the customers who stayed away and let the
 owner send them the general offer, but there was no ready "come back" message), the owner's choice of all four
 next items ("a b c d", 2026-12-16). Built on the owner's standing "dont ask me do on your own"; the decisions below
