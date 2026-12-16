@@ -9,12 +9,14 @@ import { requireOnboardedBusiness } from '@/lib/auth/dal'
 import { CUSTOMERS_PATH } from '@/lib/config/customers'
 import { REVIEW_REPLY_PATH } from '@/lib/config/review-reply'
 import { GOOGLE_REVIEW_LINK_HOSTS, setupStepPath } from '@/lib/config/setup'
+import { isAway } from '@/lib/customers/visits'
 import { pictureLanguage } from '@/lib/data/ready'
 import { listWhatsAppContacts } from '@/lib/data/publishing'
 import { getSetupState } from '@/lib/data/setup'
 import { getTranslator } from '@/lib/i18n'
 import { reviewMessage } from '@/lib/ready/facts'
 import { cn } from '@/lib/utils/cn'
+import { istDateKey } from '@/lib/utils/datetime'
 import { googleLink } from '@/lib/validation/setup'
 
 export const metadata: Metadata = { title: 'Ask for reviews' }
@@ -31,9 +33,11 @@ export default async function ReviewMessagePage() {
   const [{ business, profile }, state, contacts] = await Promise.all([requireOnboardedBusiness(), getSetupState(), listWhatsAppContacts()])
   const t = getTranslator(profile?.preferred_language)
   const link = state?.setup?.google_review_url ? googleLink(state.setup.google_review_url, GOOGLE_REVIEW_LINK_HOSTS) : null
+  // Competitor features stage 28: customers who have not come for a long time get their own chip.
+  const todayKey = istDateKey(new Date())
   const customers = contacts
     .filter((c) => !c.opted_out_at)
-    .map((c) => ({ id: c.id, name: c.name?.trim() || c.phone_e164, phone: c.phone_e164, group: c.customer_group }))
+    .map((c) => ({ id: c.id, name: c.name?.trim() || c.phone_e164, phone: c.phone_e164, group: c.customer_group, away: isAway(c.last_visit_on, todayKey) }))
 
   return (
     <div className="flex flex-col gap-5">

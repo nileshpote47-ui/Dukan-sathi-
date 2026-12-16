@@ -33,6 +33,8 @@ export const RATE_LIMITS = {
   referral_claim: { limit: 10, windowSeconds: 10 * 60 },
   // Competitor features stage 4: changing a customer's name or birthday (an owner may fill in many birthdays in one go).
   customer_edit: { limit: 120, windowSeconds: 10 * 60 },
+  // Competitor features stage 28: "आज आले" — a busy shop may note many customers' visits in a day.
+  customer_visit: { limit: 200, windowSeconds: 10 * 60 },
   // Competitor features stage 21: renaming or removing a customer group (a few taps while tidying the groups).
   customer_group: { limit: 30, windowSeconds: 10 * 60 },
   // Competitor features stage 22: a customer file is added 50 customers at a time (500 = 10 saves, with room to try

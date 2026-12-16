@@ -25,7 +25,10 @@ export default async function PrivacyPage() {
         <li>Content you create: posts, offers, prices, reel scripts, voiceover lines, posters, pictures and voiceovers.</li>
         <li>Connected accounts: the name and id of the Facebook Page, Instagram, WhatsApp, YouTube or Google Business Profile you connect, and the access tokens the platform gives us (stored encrypted).</li>
         <li>Publishing: what was posted where and when, the result, and post statistics the platform shares (views, likes, comments) for your own posts.</li>
-        <li>WhatsApp customers you add yourself, with their consent record.</li>
+        <li>
+          WhatsApp customers you add yourself, with their consent record and, only if you note them, their group, birthday
+          (day and month, no year) and the day they last came to your shop (only the date, nothing else about the visit).
+        </li>
         <li>Billing: your plan, payments and invoices (card and UPI details are handled by Razorpay, never stored by us).</li>
         <li>Reminder settings: whether you want reminder emails, and, if you turn on phone notifications, that phone&apos;s push address and keys (given by your browser), and which reminders were sent.</li>
         <li>Usage and security logs: what features were used, errors and sign-in events, to keep the service working and safe.</li>

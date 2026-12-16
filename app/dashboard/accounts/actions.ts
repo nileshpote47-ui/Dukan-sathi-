@@ -12,6 +12,7 @@ import {
   deleteWhatsAppContact,
   disconnectAccount,
   importWhatsAppContacts,
+  markWhatsAppContactVisit,
   optOutWhatsAppContact,
   updateWhatsAppContact,
 } from '@/lib/services/publishing'
@@ -30,7 +31,8 @@ import {
 /*
  * Accounts and WhatsApp customers. Every action re-checks the session; ownership comes from it. The customer list is
  * used by the Pro WhatsApp page and by "माझे ग्राहक" (competitor features stage 3, Lite and Pro; birthdays: stage 4;
- * groups: stage 21, which also filter the offer, festival offer and item list senders; the customer file: stage 22).
+ * groups: stage 21, which also filter the offer, festival offer and item list senders; the customer file: stage 22;
+ * last visits: stage 28).
  */
 
 function revalidateCustomers() {
@@ -128,6 +130,17 @@ export async function removeGroupAction(input: unknown): Promise<ActionResult> {
   const result = await removeCustomerGroup(parsed.data.name)
   revalidateCustomers()
   return result.ok ? { ok: true, message: 'customers.group.removed' } : result
+}
+
+/** "आज आले" (competitor features stage 28): the customer came to the shop today, India time. */
+export async function markVisitAction(contactId: unknown): Promise<ActionResult> {
+  await requireOnboardedBusiness()
+  const id = idSchema.safeParse(contactId)
+  if (!id.success) return { ok: false, error: 'errors.validation' }
+  if (!(await allowRequest('customer_visit'))) return { ok: false, error: 'errors.rateLimited' }
+  const result = await markWhatsAppContactVisit(id.data)
+  revalidateCustomers()
+  return result.ok ? { ok: true, message: 'customers.visit.marked' } : result
 }
 
 export async function optOutContactAction(contactId: unknown): Promise<ActionResult> {

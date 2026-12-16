@@ -8,6 +8,7 @@ import { EmptyState } from '@/components/ui/states'
 import { requireOnboardedBusiness } from '@/lib/auth/dal'
 import { CUSTOMERS_PATH } from '@/lib/config/customers'
 import { RATE_CARD_TITLES } from '@/lib/config/ready'
+import { isAway } from '@/lib/customers/visits'
 import { listOfferings } from '@/lib/data/offerings'
 import { listWhatsAppContacts } from '@/lib/data/publishing'
 import { getOpenWebsiteUrl, pictureLanguage } from '@/lib/data/ready'
@@ -16,7 +17,7 @@ import { stepHref } from '@/lib/profile/journey'
 import { footerLine } from '@/lib/ready/facts'
 import type { ListItem } from '@/lib/ready/item-list'
 import { cn } from '@/lib/utils/cn'
-import { formatLongDate, intlLocale } from '@/lib/utils/datetime'
+import { formatLongDate, intlLocale, istDateKey } from '@/lib/utils/datetime'
 
 export const metadata: Metadata = { title: 'WhatsApp list' }
 
@@ -34,10 +35,12 @@ export default async function ItemListPage() {
   const pt = getTranslator(language)
   const offeringsHref = stepHref('offerings', 'list')
   const items: ListItem[] = offerings.map((o) => ({ id: o.id, name: o.name, kind: o.kind, price: o.priceText ?? '' }))
+  // Competitor features stage 28: customers who have not come for a long time get their own chip.
+  const todayKey = istDateKey(new Date())
   const customers = contacts
     .filter((c) => !c.opted_out_at)
     // Competitor features stage 21: the group, so the send list can show one group at a time.
-    .map((c) => ({ id: c.id, name: c.name?.trim() || c.phone_e164, phone: c.phone_e164, group: c.customer_group }))
+    .map((c) => ({ id: c.id, name: c.name?.trim() || c.phone_e164, phone: c.phone_e164, group: c.customer_group, away: isAway(c.last_visit_on, todayKey) }))
   // Digits as 1, 2, 3 like the prices and the phone number.
   const date = formatLongDate(new Date().toISOString(), `${intlLocale(language)}-u-nu-latn`)
   const headings = Object.fromEntries(

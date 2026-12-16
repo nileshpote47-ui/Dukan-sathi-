@@ -63,3 +63,14 @@ export const CUSTOMERS_FILE_PATH = '/dashboard/customers/file'
 export const CUSTOMERS_FILE_DOWNLOAD_PATH = '/dashboard/customers/file/download'
 /** A file larger than this is refused before it is read (500 customers fit in far less). */
 export const CUSTOMER_FILE_MAX_KB = 200
+
+/*
+ * A customer's last visit (competitor features stage 28, owner's choice "ग्राहकाची शेवटची भेट", 2026-12-16; report
+ * feature 16; Lite and Pro): the India-time day the customer last came to the shop, noted by the owner ("आज आले" or
+ * a date), only whatsapp_contacts.last_visit_on (a date, nothing else about the visit). Customers whose last noted
+ * visit is CUSTOMER_AWAY_DAYS or more days ago can be shown together and sent an offer one at a time, like a group;
+ * customers without a noted visit are never counted as away. LAST_VISIT_EARLIEST mirrors the database check
+ * (whatsapp_contacts_last_visit_on); the database also refuses a day after today, India time.
+ */
+export const CUSTOMER_AWAY_DAYS = 30
+export const LAST_VISIT_EARLIEST = '2020-01-01'

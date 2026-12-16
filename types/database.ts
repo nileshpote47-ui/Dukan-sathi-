@@ -1469,6 +1469,7 @@ export type Database = {
           created_at: string
           customer_group: string | null
           id: string
+          last_visit_on: string | null
           name: string | null
           opt_in_at: string
           opt_in_source: string
@@ -1485,6 +1486,7 @@ export type Database = {
           created_at?: string
           customer_group?: string | null
           id?: string
+          last_visit_on?: string | null
           name?: string | null
           opt_in_at?: string
           opt_in_source: string
@@ -1501,6 +1503,7 @@ export type Database = {
           created_at?: string
           customer_group?: string | null
           id?: string
+          last_visit_on?: string | null
           name?: string | null
           opt_in_at?: string
           opt_in_source?: string

@@ -47,35 +47,48 @@ export function groupCounts(customers: readonly { group?: string | null }[], loc
   return [...counts.entries()].map(([name, count]) => ({ name, count })).sort((a, b) => a.name.localeCompare(b.name, locale))
 }
 
-/** Which customers a list shows: everyone, those without a group, or one group. */
-export type GroupFilter = { kind: 'all' } | { kind: 'none' } | { kind: 'group'; name: string }
+/**
+ * Which customers a list shows: everyone, those without a group, one group, or (competitor features stage 28) those
+ * who have not come for CUSTOMER_AWAY_DAYS days (`away`, worked out on the server from the noted last visit).
+ */
+export type GroupFilter = { kind: 'all' } | { kind: 'none' } | { kind: 'group'; name: string } | { kind: 'away' }
 
 export const ALL_GROUPS: GroupFilter = { kind: 'all' }
 
-export function inGroup(customer: { group?: string | null }, filter: GroupFilter): boolean {
+export function inGroup(customer: { group?: string | null; away?: boolean }, filter: GroupFilter): boolean {
   if (filter.kind === 'all') return true
   if (filter.kind === 'none') return !cleanGroupName(customer.group)
+  if (filter.kind === 'away') return customer.away === true
   return sameGroup(customer.group, filter.name)
 }
 
-/** Links name a group with `?group=<name>` and customers without a group with `?ungrouped=1`. */
+/** Links name a group with `?group=<name>`, customers without a group with `?ungrouped=1`, away ones with `?away=1`. */
 export const UNGROUPED_PARAM = 'ungrouped'
+export const AWAY_PARAM = 'away'
 
-/** A group named in a link only counts when the shop has it; `?ungrouped=1` shows those without one; else everyone. */
+const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value)
+
+/**
+ * A group named in a link only counts when the shop has it; `?ungrouped=1` shows those without one; `?away=1` those
+ * who have not come for a long time; else everyone.
+ */
 export function groupFilterFrom(
   value: string | string[] | undefined,
   groups: readonly string[],
   ungrouped?: string | string[] | undefined,
+  away?: string | string[] | undefined,
 ): GroupFilter {
-  const raw = Array.isArray(value) ? value[0] : value
+  const raw = first(value)
   const name = groups.find((group) => sameGroup(group, raw))
   if (name) return { kind: 'group', name }
-  return (Array.isArray(ungrouped) ? ungrouped[0] : ungrouped) === '1' ? { kind: 'none' } : ALL_GROUPS
+  if (first(ungrouped) === '1') return { kind: 'none' }
+  return first(away) === '1' ? { kind: 'away' } : ALL_GROUPS
 }
 
 /** The query string for a filter ('' for everyone). */
 export function groupQuery(filter: GroupFilter): string {
   if (filter.kind === 'group') return `?group=${encodeURIComponent(filter.name)}`
+  if (filter.kind === 'away') return `?${AWAY_PARAM}=1`
   return filter.kind === 'none' ? `?${UNGROUPED_PARAM}=1` : ''
 }
 

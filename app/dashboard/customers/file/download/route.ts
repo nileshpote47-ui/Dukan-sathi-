@@ -36,7 +36,7 @@ export async function GET(request: Request) {
     const supabase = await createClient()
     const { data, error } = await supabase
       .from('whatsapp_contacts')
-      .select('name, phone_e164, customer_group, birthday_day, birthday_month, opted_out_at, opt_in_source, opt_in_at')
+      .select('name, phone_e164, customer_group, birthday_day, birthday_month, last_visit_on, opted_out_at, opt_in_source, opt_in_at')
       .eq('owner_id', user.id)
       .order('opted_out_at', { ascending: true, nullsFirst: true })
       .order('name')

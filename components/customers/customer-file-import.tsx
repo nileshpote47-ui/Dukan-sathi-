@@ -1,6 +1,6 @@
 'use client'
 
-import { Cake, FileUp, Tag, X } from 'lucide-react'
+import { Cake, CalendarCheck, FileUp, Tag, X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useId, useState, useTransition } from 'react'
 import { importContactsAction } from '@/app/dashboard/accounts/actions'
@@ -15,7 +15,7 @@ import { filePhone, looksLikeSpreadsheetFile, readCustomerFile, type FileCustome
 import type { MessageKey } from '@/lib/i18n'
 import { useI18n } from '@/lib/i18n/provider'
 import { cn } from '@/lib/utils/cn'
-import { intlLocale } from '@/lib/utils/datetime'
+import { formatDayKeyWithYear, intlLocale } from '@/lib/utils/datetime'
 
 type FileProblem = { key: MessageKey; values?: Record<string, string | number> }
 
@@ -96,7 +96,14 @@ export function CustomerFileImport({
         setProgress({ done: start, total: list.length })
         const batch = list.slice(start, start + CUSTOMER_BATCH_MAX)
         const result = await importContactsAction({
-          customers: batch.map(({ name, phone, group, birthdayMonth, birthdayDay }) => ({ name, phone, group, birthdayMonth, birthdayDay })),
+          customers: batch.map(({ name, phone, group, birthdayMonth, birthdayDay, lastVisit }) => ({
+            name,
+            phone,
+            group,
+            birthdayMonth,
+            birthdayDay,
+            lastVisit,
+          })),
           optInSource: source,
           consent: true,
         })
@@ -127,6 +134,7 @@ export function CustomerFileImport({
         notes.saidNo > 0 ? t('customers.file.note.saidNo', { n: notes.saidNo }) : '',
         notes.longGroup > 0 ? t('customers.file.note.longGroup', { n: notes.longGroup, max: CUSTOMER_GROUP_MAX }) : '',
         notes.badBirthday > 0 ? t('customers.file.note.badBirthday', { n: notes.badBirthday }) : '',
+        notes.badVisit > 0 ? t('customers.file.note.badVisit', { n: notes.badVisit }) : '',
         notes.cut > 0 ? t('customers.file.note.cut', { n: notes.cut, max: CUSTOMER_LIST_MAX }) : '',
       ].filter(Boolean)
     : []
@@ -178,7 +186,7 @@ export function CustomerFileImport({
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{customer.name}</span>
                   <span className="block text-sm text-muted-foreground">{filePhone(customer.phone)}</span>
-                  {(customer.group || customer.birthdayDay) && (
+                  {(customer.group || customer.birthdayDay || customer.lastVisit) && (
                     <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm">
                       {customer.group && (
                         <span className="inline-flex min-w-0 items-center gap-1 text-primary">
@@ -190,6 +198,12 @@ export function CustomerFileImport({
                         <span className="inline-flex items-center gap-1">
                           <Cake aria-hidden className="size-3.5 shrink-0 text-primary" />
                           {formatBirthday({ month: Number(customer.birthdayMonth), day: Number(customer.birthdayDay) }, intlLocale(locale))}
+                        </span>
+                      )}
+                      {customer.lastVisit && (
+                        <span className="inline-flex items-center gap-1">
+                          <CalendarCheck aria-hidden className="size-3.5 shrink-0 text-primary" />
+                          {t('customers.visit.on', { date: formatDayKeyWithYear(customer.lastVisit, intlLocale(locale)) })}
                         </span>
                       )}
                     </span>

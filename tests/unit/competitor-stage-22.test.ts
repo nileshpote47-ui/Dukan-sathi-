@@ -112,13 +112,13 @@ describe('reading the owner’s file', () => {
   it('reads the download (Marathi column names, groups, birthdays, “No” customers left out)', () => {
     const header = FILE_COLUMNS.map((c) => colWord('mr', c))
     const text = toCsv(header, [
-      ['रमेश', '98765 43210', 'घाऊक', 5, 11, mr['customers.file.yes'], 'दुकानात', '2026-12-15'],
-      ['सीता', '98220 12345', '', '', '', mr['customers.file.yes'], 'दुकानात', '2026-12-15'],
-      ['गणेश', '99700 11111', 'शेतकरी', '', '', mr['customers.file.no'], 'दुकानात', '2026-12-15'],
+      ['रमेश', '98765 43210', 'घाऊक', 5, 11, '2026-12-10', mr['customers.file.yes'], 'दुकानात', '2026-12-15'],
+      ['सीता', '98220 12345', '', '', '', '', mr['customers.file.yes'], 'दुकानात', '2026-12-15'],
+      ['गणेश', '99700 11111', 'शेतकरी', '', '', '', mr['customers.file.no'], 'दुकानात', '2026-12-15'],
     ])
-    const read = readCustomerFile(text, NONE)
+    const read = readCustomerFile(text, { ...NONE, todayKey: '2026-12-16' })
     expect(read.customers).toEqual([
-      { row: 2, name: 'रमेश', phone: '+919876543210', group: 'घाऊक', birthdayDay: '5', birthdayMonth: '11' },
+      { row: 2, name: 'रमेश', phone: '+919876543210', group: 'घाऊक', birthdayDay: '5', birthdayMonth: '11', lastVisit: '2026-12-10' },
       { row: 3, name: 'सीता', phone: '+919822012345', group: '' },
     ])
     expect(read.notes.saidNo).toBe(1)
@@ -218,6 +218,7 @@ describe('the download', () => {
     customer_group: 'घाऊक',
     birthday_day: 5,
     birthday_month: 11,
+    last_visit_on: null,
     opted_out_at: null,
     opt_in_source: 'in_person',
     opt_in_at: '2026-12-14T20:00:00Z',
@@ -232,10 +233,11 @@ describe('the download', () => {
 
   it('writes one row per customer in the column order, with the owner’s words', () => {
     expect(customerFileRows([row(), row({ name: null, customer_group: null, birthday_day: null, birthday_month: null, opted_out_at: '2026-12-15T00:00:00Z' })], words)).toEqual([
-      ['रमेश', '98765 43210', 'घाऊक', 5, 11, 'हो', 'src:in_person', '2026-12-14'],
-      ['98765 43210', '98765 43210', null, null, null, 'नाही', 'src:in_person', '2026-12-14'],
+      ['रमेश', '98765 43210', 'घाऊक', 5, 11, null, 'हो', 'src:in_person', '2026-12-14'],
+      ['98765 43210', '98765 43210', null, null, null, null, 'नाही', 'src:in_person', '2026-12-14'],
     ])
-    expect(FILE_COLUMNS).toHaveLength(8)
+    // Competitor features stage 28 added the last visit after the birthday.
+    expect(FILE_COLUMNS).toHaveLength(9)
   })
 
   it('guards cells that could run as formulas in a spreadsheet', () => {
@@ -248,9 +250,15 @@ describe('the download', () => {
 
   it('reads its own download back as the same customers', () => {
     const header = FILE_COLUMNS.map((c) => colWord('hi', c))
-    const text = toCsv(header, customerFileRows([row(), row({ phone_e164: '+919822012345', name: 'सीता', customer_group: null, birthday_day: null, birthday_month: null })], words))
-    expect(readCustomerFile(text, NONE).customers).toEqual([
-      { row: 2, name: 'रमेश', phone: '+919876543210', group: 'घाऊक', birthdayDay: '5', birthdayMonth: '11' },
+    const text = toCsv(
+      header,
+      customerFileRows(
+        [row({ last_visit_on: '2026-12-01' }), row({ phone_e164: '+919822012345', name: 'सीता', customer_group: null, birthday_day: null, birthday_month: null })],
+        words,
+      ),
+    )
+    expect(readCustomerFile(text, { ...NONE, todayKey: '2026-12-16' }).customers).toEqual([
+      { row: 2, name: 'रमेश', phone: '+919876543210', group: 'घाऊक', birthdayDay: '5', birthdayMonth: '11', lastVisit: '2026-12-01' },
       { row: 3, name: 'सीता', phone: '+919822012345', group: '' },
     ])
   })

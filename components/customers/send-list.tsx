@@ -4,6 +4,7 @@ import { Check, Send } from 'lucide-react'
 import { type ReactNode, useMemo, useState } from 'react'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Chip } from '@/components/ui/chip'
+import { CUSTOMER_AWAY_DAYS } from '@/lib/config/customers'
 import { ALL_GROUPS, cleanGroupName, groupCounts, type GroupFilter, inGroup, sameFilter, sameGroup } from '@/lib/customers/groups'
 import { messageKey, whatsAppSendLink } from '@/lib/customers/offer'
 import { parseStored, useStored, writeStored } from '@/lib/drafts/store'
@@ -16,12 +17,15 @@ export interface OfferCustomer {
   phone: string
   /** Competitor features stage 21: the customer's group, to send to one group at a time. */
   group?: string | null
+  /** Competitor features stage 28: not come for CUSTOMER_AWAY_DAYS days (worked out on the server). */
+  away?: boolean
 }
 
 /*
  * Per-phone conveniences only (a draft, the "पाठवलं" ticks), kept in the browser (`lib/drafts/store.ts`): pages work the
  * same without them. Shared by "ग्राहकांना ऑफर पाठवा" (stage 3), "सणाची ऑफर" (stage 5) and "WhatsApp वस्तूंची यादी"
- * (stage 20); each passes its own keys. Stage 21: when customers have groups, chips show one group at a time.
+ * (stage 20); each passes its own keys. Stage 21: when customers have groups, chips show one group at a time; stage
+ * 28 adds a chip for customers who have not come for a long time.
  */
 
 type SentMark = { key: string; ids: string[] }
@@ -77,8 +81,11 @@ export function CustomerSendList({
   const [chosen, setChosen] = useState<GroupFilter>(initialFilter)
   const groups = useMemo(() => groupCounts(customers, locale), [customers, locale])
   const ungrouped = customers.filter((c) => !cleanGroupName(c.group)).length
+  const away = customers.filter((c) => c.away).length
   const filter =
-    (chosen.kind === 'group' && !groups.some((g) => sameGroup(g.name, chosen.name))) || (chosen.kind === 'none' && ungrouped === 0)
+    (chosen.kind === 'group' && !groups.some((g) => sameGroup(g.name, chosen.name))) ||
+    (chosen.kind === 'none' && (ungrouped === 0 || groups.length === 0)) ||
+    (chosen.kind === 'away' && away === 0)
       ? ALL_GROUPS
       : chosen
   const shown = customers.filter((c) => inGroup(c, filter))
@@ -94,7 +101,7 @@ export function CustomerSendList({
       </div>
       {intro}
       <p className="text-sm text-muted-foreground">{text ? t('customers.send.howTo') : emptyHint}</p>
-      {groups.length > 0 && (
+      {(groups.length > 0 || away > 0) && (
         <div role="group" aria-label={t('customers.group.sendFilter')} className="flex flex-col gap-2">
           <p className="text-sm font-semibold">{t('customers.group.sendFilter')}</p>
           <div className="flex flex-wrap gap-2">
@@ -109,9 +116,14 @@ export function CustomerSendList({
                 </Chip>
               )
             })}
-            {ungrouped > 0 && (
+            {groups.length > 0 && ungrouped > 0 && (
               <Chip selected={filter.kind === 'none'} onClick={() => setChosen({ kind: 'none' })}>
                 {t('customers.group.noneCount', { n: ungrouped })}
+              </Chip>
+            )}
+            {away > 0 && (
+              <Chip selected={filter.kind === 'away'} onClick={() => setChosen({ kind: 'away' })}>
+                {t('customers.away.chip', { days: CUSTOMER_AWAY_DAYS, n: away })}
               </Chip>
             )}
           </div>

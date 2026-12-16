@@ -12,8 +12,10 @@ import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { useToast } from '@/components/ui/toast'
+import { LAST_VISIT_EARLIEST } from '@/lib/config/customers'
 import type { MessageKey } from '@/lib/i18n'
 import { useI18n } from '@/lib/i18n/provider'
+import { istDateKey } from '@/lib/utils/datetime'
 import { contactUpdateSchema, type ContactUpdateInput } from '@/lib/validation/publishing'
 
 interface ContactEditProps {
@@ -23,12 +25,14 @@ interface ContactEditProps {
   group: string | null
   birthdayMonth: number | null
   birthdayDay: number | null
+  /** Competitor features stage 28: the last noted visit, "YYYY-MM-DD" (null = not noted). */
+  lastVisit: string | null
 }
 
 /**
- * "नाव, गट किंवा वाढदिवस बदला" under a customer on "माझे ग्राहक" (competitor features stage 4; group: stage 21). The number and how the
- * customer agreed never change here. The form is made only when the owner opens it (a list can hold 500 customers)
- * and closes again once saved.
+ * "नाव, गट, वाढदिवस किंवा शेवटची भेट बदला" under a customer on "माझे ग्राहक" (competitor features stage 4; group: stage
+ * 21; last visit: stage 28). The number and how the customer agreed never change here. The form is made only when
+ * the owner opens it (a list can hold 500 customers) and closes again once saved.
  */
 export function ContactEdit(props: ContactEditProps) {
   const { t } = useI18n()
@@ -44,7 +48,7 @@ export function ContactEdit(props: ContactEditProps) {
   )
 }
 
-function EditForm({ id, name, group, birthdayMonth, birthdayDay, onSaved }: ContactEditProps & { onSaved: () => void }) {
+function EditForm({ id, name, group, birthdayMonth, birthdayDay, lastVisit, onSaved }: ContactEditProps & { onSaved: () => void }) {
   const { t } = useI18n()
   const toast = useToast()
   const router = useRouter()
@@ -52,10 +56,20 @@ function EditForm({ id, name, group, birthdayMonth, birthdayDay, onSaved }: Cont
   const [pending, startTransition] = useTransition()
   const form = useForm<ContactUpdateInput>({
     resolver: zodResolver(contactUpdateSchema),
-    defaultValues: { id, name, group: group ?? '', birthdayMonth: birthdayMonth ? String(birthdayMonth) : '', birthdayDay: birthdayDay ? String(birthdayDay) : '' },
+    defaultValues: {
+      id,
+      name,
+      group: group ?? '',
+      birthdayMonth: birthdayMonth ? String(birthdayMonth) : '',
+      birthdayDay: birthdayDay ? String(birthdayDay) : '',
+      lastVisit: lastVisit ?? '',
+    },
   })
   const errors = form.formState.errors
   const groupValue = useWatch({ control: form.control, name: 'group' }) ?? ''
+  const visitValue = useWatch({ control: form.control, name: 'lastVisit' }) ?? ''
+  // The form is made only after the owner opens it, so the phone's today is used (the server checks again).
+  const today = istDateKey(new Date())
 
   const submit = form.handleSubmit((values) =>
     startTransition(async () => {
@@ -78,6 +92,20 @@ function EditForm({ id, name, group, birthdayMonth, birthdayDay, onSaved }: Cont
       </FormField>
       <GroupField value={groupValue} onChange={(value) => form.setValue('group', value, { shouldDirty: true })} error={errors.group?.message} />
       <BirthdayFields day={form.register('birthdayDay')} month={form.register('birthdayMonth')} error={errors.birthdayDay?.message ?? errors.birthdayMonth?.message} />
+      <FormField
+        label={t('customers.visit.label')}
+        hint={t('customers.visit.help')}
+        error={errors.lastVisit?.message}
+        footer={
+          visitValue ? (
+            <Button type="button" variant="ghost" size="sm" className="mt-1" onClick={() => form.setValue('lastVisit', '', { shouldDirty: true })}>
+              {t('customers.visit.clear')}
+            </Button>
+          ) : null
+        }
+      >
+        <Input type="date" min={LAST_VISIT_EARLIEST} max={today} {...form.register('lastVisit')} />
+      </FormField>
       <ActionError messageKey={error} />
       <Button type="submit" loading={pending}>
         {t('customers.edit.save')}

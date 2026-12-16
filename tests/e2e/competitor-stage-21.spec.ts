@@ -54,7 +54,7 @@ test('a group is chosen with one tap or typed, shown under each customer, and co
   await expect(ravi.getByText(/^Group:/)).toHaveCount(0)
 
   // A new group typed when changing a customer; spaces are tidied.
-  await ravi.getByText('Change name, group or birthday').click()
+  await ravi.getByText('Change name, group, birthday or last visit').click()
   await expect(ravi.getByRole('button', { name: 'No group' })).toHaveAttribute('aria-pressed', 'true')
   await ravi.getByLabel('Or type a new group').fill('  Milk   buyers ')
   await ravi.getByRole('button', { name: 'Save' }).click()
@@ -80,12 +80,12 @@ test('a group is chosen with one tap or typed, shown under each customer, and co
   // A typed name that matches a group the shop has (any letter case) joins it.
   await page.reload()
   const meena = page.getByRole('listitem', { name: 'Meena' })
-  await meena.getByText('Change name, group or birthday').click()
+  await meena.getByText('Change name, group, birthday or last visit').click()
   await expect(meena.getByRole('button', { name: 'Farmers', exact: true })).toBeVisible()
   await meena.getByLabel('Or type a new group').fill('MILK BUYERS')
   await meena.getByRole('button', { name: 'Save' }).click()
   await expect(meena.getByText('Group: Milk buyers')).toBeVisible(saved)
-  await meena.getByText('Change name, group or birthday').click()
+  await meena.getByText('Change name, group, birthday or last visit').click()
   await meena.getByRole('button', { name: 'No group' }).click()
   await meena.getByRole('button', { name: 'Save' }).click()
   await expect(meena.getByText(/^Group:/)).toHaveCount(0, saved)
@@ -229,7 +229,7 @@ test('a shop has at most 20 groups', async ({ page }) => {
 
   await login(page, users.a, '/dashboard/customers')
   const meena = page.getByRole('listitem', { name: 'Meena' })
-  await meena.getByText('Change name, group or birthday').click()
+  await meena.getByText('Change name, group, birthday or last visit').click()
   await meena.getByLabel('Or type a new group').fill('Group 21')
   await meena.getByRole('button', { name: 'Save' }).click()
   await expect(meena.getByText('This shop already has as many groups as it can. To make a new one, remove a group or rename one first.')).toBeVisible(saved)

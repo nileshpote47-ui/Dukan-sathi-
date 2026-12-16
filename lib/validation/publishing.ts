@@ -3,6 +3,8 @@ import { CUSTOMER_BATCH_MAX, CUSTOMER_GROUP_MAX } from '@/lib/config/customers'
 import { CHANNELS, OPT_IN_SOURCES, PUBLISHING_LIMITS } from '@/lib/config/publishing'
 import { isValidBirthday } from '@/lib/customers/birthdays'
 import { cleanGroupName } from '@/lib/customers/groups'
+import { isValidVisitDay } from '@/lib/customers/visits'
+import { istDateKey } from '@/lib/utils/datetime'
 import { msg } from './fields'
 
 /*
@@ -105,7 +107,20 @@ export const contactInputSchema = z
   .superRefine(checkBirthday)
 export type ContactInput = z.infer<typeof contactInputSchema>
 
-/** Changing a customer's name or birthday (stage 4) or group (stage 21) on "माझे ग्राहक". The number never changes. */
+/*
+ * A customer's last visit (competitor features stage 28): '' = not noted, else "YYYY-MM-DD" from LAST_VISIT_EARLIEST
+ * until today, India time (checked again by the database). Left out = not changed.
+ */
+const lastVisitDay = z
+  .string()
+  .trim()
+  .refine((v) => v === '' || isValidVisitDay(v, istDateKey(new Date())), msg('customers.visit.invalid'))
+  .optional()
+
+/**
+ * Changing a customer's name or birthday (stage 4), group (stage 21) or last visit (stage 28) on "माझे ग्राहक". The
+ * number never changes.
+ */
 export const contactUpdateSchema = z
   .object({
     id: uuid,
@@ -113,6 +128,7 @@ export const contactUpdateSchema = z
     birthdayMonth: birthdayPart,
     birthdayDay: birthdayPart,
     group: customerGroup,
+    lastVisit: lastVisitDay,
   })
   .superRefine(checkBirthday)
 export type ContactUpdateInput = z.infer<typeof contactUpdateSchema>
@@ -161,6 +177,8 @@ export const contactImportSchema = z.object({
           group: customerGroup,
           birthdayMonth: birthdayPart,
           birthdayDay: birthdayPart,
+          /** Competitor features stage 28: the last visit from the file ('' or left out = none). */
+          lastVisit: lastVisitDay,
         })
         .superRefine(checkBirthday),
     )

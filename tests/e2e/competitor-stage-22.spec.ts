@@ -16,7 +16,7 @@ const SHOP = 'Shree Ganesh Kirana'
 const FILE_PAGE = '/dashboard/customers/file'
 const saved = { timeout: 20_000 }
 const BOM = '﻿'
-const HEADER = 'Name,Mobile number,Group,Birthday day,Birthday month,Wants messages?,How they agreed,Added on'
+const HEADER = 'Name,Mobile number,Group,Birthday day,Birthday month,Last visit,Wants messages?,How they agreed,Added on'
 
 test.beforeAll(async () => {
   await cleanupBusinesses(users.a, users.b)
@@ -79,10 +79,10 @@ test('the list downloads with the owner’s own words, customers who said no las
   const lines = list.text.split('\r\n')
   expect(lines[0]).toBe(`${BOM}${HEADER}`)
   expect(lines.slice(1, 4)).toEqual([
-    expect.stringMatching(/^"Asha, Patil",98220 12345,Farmers,5,11,Yes,In person at the shop,\d{4}-\d{2}-\d{2}$/),
-    expect.stringMatching(/^Ravi,98900 11111,,,,Yes,They messaged us on WhatsApp,\d{4}-\d{2}-\d{2}$/),
+    expect.stringMatching(/^"Asha, Patil",98220 12345,Farmers,5,11,,Yes,In person at the shop,\d{4}-\d{2}-\d{2}$/),
+    expect.stringMatching(/^Ravi,98900 11111,,,,,Yes,They messaged us on WhatsApp,\d{4}-\d{2}-\d{2}$/),
     // A name that could run as a formula is guarded.
-    expect.stringMatching(/^'=Said no,91234 56789,,,,No,Signed a paper form,\d{4}-\d{2}-\d{2}$/),
+    expect.stringMatching(/^'=Said no,91234 56789,,,,,No,Signed a paper form,\d{4}-\d{2}-\d{2}$/),
   ])
   expect(lines[4]).toBe('')
   expect(errors).toEqual([])

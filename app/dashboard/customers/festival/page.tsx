@@ -8,11 +8,12 @@ import { exampleGroupFor } from '@/lib/config/category-examples'
 import { FESTIVAL_OFFER_DAYS_BEFORE } from '@/lib/config/customers'
 import { festivalsForOffer, festivalWhen, isFestivalSlug, nextFestivalAfter } from '@/lib/customers/festival-offer'
 import { festivalToday } from '@/lib/customers/festival-today'
+import { isAway } from '@/lib/customers/visits'
 import { listWhatsAppContacts } from '@/lib/data/publishing'
 import { getReadyBrand, pictureLanguage } from '@/lib/data/ready'
 import { getTranslator, type MessageKey } from '@/lib/i18n'
 import { footerLine } from '@/lib/ready/facts'
-import { formatDayKey, intlLocale } from '@/lib/utils/datetime'
+import { formatDayKey, intlLocale, istDateKey } from '@/lib/utils/datetime'
 
 export const metadata: Metadata = { title: 'Festival offer' }
 
@@ -69,10 +70,12 @@ export default async function FestivalOfferPage({ searchParams }: PageProps<'/da
     wish: pt(`greet.festival.${n.slug}` as MessageKey),
   }))
   const picked = typeof f === 'string' && isFestivalSlug(f) && near.some((n) => n.slug === f) ? f : near[0].slug
+  // Competitor features stage 28: customers who have not come for a long time get their own chip.
+  const todayKey = istDateKey(new Date())
   const customers = contacts
     .filter((c) => !c.opted_out_at)
     // Competitor features stage 21: the group, so the send list can show one group at a time.
-    .map((c) => ({ id: c.id, name: c.name?.trim() || c.phone_e164, phone: c.phone_e164, group: c.customer_group }))
+    .map((c) => ({ id: c.id, name: c.name?.trim() || c.phone_e164, phone: c.phone_e164, group: c.customer_group, away: isAway(c.last_visit_on, todayKey) }))
 
   return (
     <div className="flex flex-col gap-5">

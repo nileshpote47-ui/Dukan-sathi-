@@ -90,6 +90,11 @@ export function formatDayKey(dayKey: string, locale = 'en-IN'): string {
   return new Intl.DateTimeFormat(locale, { timeZone: 'UTC', day: 'numeric', month: 'short' }).format(new Date(`${dayKey}T12:00:00Z`))
 }
 
+/** A calendar day key ("YYYY-MM-DD") with its year, as "25 Dec 2026" / "२५ डिसें, २०२६" (e.g. a customer's last visit). */
+export function formatDayKeyWithYear(dayKey: string, locale = 'en-IN'): string {
+  return new Intl.DateTimeFormat(locale, { timeZone: 'UTC', dateStyle: 'medium' }).format(new Date(`${dayKey}T12:00:00Z`))
+}
+
 export function formatTime(iso: string, locale = 'en-IN'): string {
   return new Intl.DateTimeFormat(locale, { timeZone: TZ, ...clockOptions(locale) }).format(new Date(iso))
 }

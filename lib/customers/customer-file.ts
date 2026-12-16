@@ -1,13 +1,15 @@
 import { isValidBirthday } from '@/lib/customers/birthdays'
 import { cleanGroupName, isGroupNameValid, matchGroup } from '@/lib/customers/groups'
+import { visitDayFromFile } from '@/lib/customers/visits'
+import { istDateKey } from '@/lib/utils/datetime'
 import { normalizePhone } from '@/lib/validation/publishing'
 
 /*
  * Customer list file (competitor features stage 22, owner's choice "ग्राहक यादी CSV", 2026-12-15). Pure, used on the
  * server (the download) and in the owner's browser (reading a file the owner picked); unit-tested.
  *
- * - The download: one row per customer with the owner's own words (name, number, group, birthday, whether they still
- *   want messages, how they agreed, the day they were added). Indian numbers are written as "98765 43210" so Excel
+ * - The download: one row per customer with the owner's own words (name, number, group, birthday, last visit — stage
+ *   28 — whether they still want messages, how they agreed, the day they were added). Indian numbers are written as "98765 43210" so Excel
  *   and Google Sheets keep them as text; the CSV writer guards cells that could run as formulas.
  * - Reading a file: a CSV from Excel ("CSV UTF-8"), Google Sheets or the download itself — commas, semicolons or tabs,
  *   quoted cells, with or without the column names in English, Marathi or Hindi. Only customers with a real mobile
@@ -17,7 +19,7 @@ import { normalizePhone } from '@/lib/validation/publishing'
  */
 
 /** The download's columns, in order (words `customers.file.col.*`). */
-export const FILE_COLUMNS = ['name', 'phone', 'group', 'bdayDay', 'bdayMonth', 'wants', 'source', 'added'] as const
+export const FILE_COLUMNS = ['name', 'phone', 'group', 'bdayDay', 'bdayMonth', 'lastVisit', 'wants', 'source', 'added'] as const
 export type FileColumn = (typeof FILE_COLUMNS)[number]
 
 /** Columns read back from a file (how they agreed and the day added are never taken from a file). */
@@ -37,6 +39,7 @@ export const HEADER_NAMES: Record<ReadColumn, readonly string[]> = {
   group: ['group', 'customer group', 'गट', 'ग्राहक गट', 'समूह', 'ग्राहक समूह'],
   bdayDay: ['birthday day', 'birthday (day)', 'वाढदिवस दिवस', 'वाढदिवस (दिवस)', 'जन्मदिन दिन', 'जन्मदिन (दिन)'],
   bdayMonth: ['birthday month', 'birthday (month)', 'वाढदिवस महिना', 'वाढदिवस (महिना)', 'जन्मदिन महीना', 'जन्मदिन (महीना)'],
+  lastVisit: ['last visit', 'last visited', 'last visit date', 'last came', 'शेवटची भेट', 'शेवटची भेट तारीख', 'पिछली बार आए', 'आखिरी बार आए', 'आख़िरी बार आए'],
   wants: ['wants messages', 'wants messages?', 'messages', 'मेसेज हवेत', 'मेसेज हवेत?', 'मैसेज चाहिए', 'मैसेज चाहिए?'],
 }
 
@@ -64,6 +67,7 @@ export function headerColumn(cell: string): ReadColumn | null {
   const exact = HEADER_LOOKUP.get(header)
   if (exact) return exact
   if (/birthday|वाढदिवस|जन्मदिन/.test(header)) return /month|महिना|महीना/.test(header) ? 'bdayMonth' : /day|दिवस|दिन/.test(header) ? 'bdayDay' : null
+  if (/visit|भेट|विज़िट|विजिट|बार आए/.test(header)) return 'lastVisit'
   if (/group|गट|समूह/.test(header)) return 'group'
   if (/phone|mob|number|whatsapp|मोबा|फोन|फ़ोन|नंबर|नम्बर/.test(header)) return 'phone'
   if (/name|नाव|नाम/.test(header)) return 'name'
@@ -81,6 +85,8 @@ export interface FileCustomerRow {
   customer_group: string | null
   birthday_day: number | null
   birthday_month: number | null
+  /** Competitor features stage 28: "YYYY-MM-DD" or null. */
+  last_visit_on: string | null
   opted_out_at: string | null
   opt_in_source: string
   opt_in_at: string
@@ -108,6 +114,7 @@ export function customerFileRows(rows: readonly FileCustomerRow[], words: FileWo
     row.customer_group,
     row.birthday_day,
     row.birthday_month,
+    row.last_visit_on,
     row.opted_out_at ? words.no : words.yes,
     words.source(row.opt_in_source),
     words.day(row.opt_in_at),
@@ -181,6 +188,8 @@ export interface FileCustomer {
   group: string
   birthdayMonth?: string
   birthdayDay?: string
+  /** Competitor features stage 28: the last visit, "YYYY-MM-DD". */
+  lastVisit?: string
 }
 
 export interface FileNotes {
@@ -196,6 +205,8 @@ export interface FileNotes {
   longGroup: number
   /** Birthdays that are not a real day and month (the customer is added without one). */
   badBirthday: number
+  /** Last visits that are not a real day until today (the customer is added without one). */
+  badVisit: number
   /** Customers past the room left in the list (not taken). */
   cut: number
 }
@@ -214,6 +225,8 @@ export interface FileReadOptions {
   existingGroups: readonly string[]
   /** How many more customers the list can take. */
   room: number
+  /** Today, India time ("YYYY-MM-DD"): a last visit after it is not read. Defaults to now. */
+  todayKey?: string
 }
 
 type ColumnMap = Partial<Record<ReadColumn, number>>
@@ -265,7 +278,8 @@ export function readCustomerFile(text: string, options: FileReadOptions): FileRe
   const existing = new Set(options.existingPhones)
   const seen = new Set<string>()
   const groups = [...options.existingGroups]
-  const notes: FileNotes = { badPhone: [], repeated: 0, inList: 0, saidNo: 0, longGroup: 0, badBirthday: 0, cut: 0 }
+  const notes: FileNotes = { badPhone: [], repeated: 0, inList: 0, saidNo: 0, longGroup: 0, badBirthday: 0, badVisit: 0, cut: 0 }
+  const today = options.todayKey ?? istDateKey(new Date())
   const customers: FileCustomer[] = []
   const at = (record: readonly string[], column: ReadColumn) => (columns[column] === undefined ? '' : cellText(record[columns[column]!]))
 
@@ -308,6 +322,12 @@ export function readCustomerFile(text: string, options: FileReadOptions): FileRe
         customer.birthdayDay = d
         customer.birthdayMonth = m
       } else notes.badBirthday += 1
+    }
+    const visit = at(record, 'lastVisit')
+    if (visit) {
+      const day = visitDayFromFile(visit, today)
+      if (day) customer.lastVisit = day
+      else notes.badVisit += 1
     }
     customers.push(customer)
   })

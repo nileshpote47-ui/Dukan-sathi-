@@ -10,7 +10,7 @@ import type { MessageKey } from '@/lib/i18n'
 import { validateDraft, type MediaInfo, type ValidationIssue } from '@/lib/publishing/compose'
 import { preparePublishingMedia, preparePublishingVideo, removePublishingMedia, resignPublishingMedia } from '@/lib/publishing/prepare-media'
 import { createClient } from '@/lib/supabase/server'
-import { istInputToIso } from '@/lib/utils/datetime'
+import { istDateKey, istInputToIso } from '@/lib/utils/datetime'
 import {
   normalizePhone,
   parseBirthday,
@@ -565,6 +565,8 @@ export async function importWhatsAppContacts(
       customer_group: group ? (groups.groups.get(group) ?? null) : null,
       birthday_month: birthday?.month ?? null,
       birthday_day: birthday?.day ?? null,
+      // Competitor features stage 28: the last visit from the file, if any.
+      last_visit_on: customer.lastVisit || null,
     }
   })
   const { data, error } = await supabase
@@ -580,8 +582,9 @@ export async function importWhatsAppContacts(
 }
 
 /**
- * The owner changes a customer's name or birthday (competitor features stage 4) or group (stage 21). The number and
- * the consent record never change here; the update is limited to the owner's own customers (and RLS checks it again).
+ * The owner changes a customer's name or birthday (competitor features stage 4), group (stage 21) or last visit
+ * (stage 28). The number and the consent record never change here; the update is limited to the owner's own
+ * customers (and RLS checks it again).
  */
 export async function updateWhatsAppContact(input: ContactUpdateInput): Promise<{ ok: true } | { ok: false; error: MessageKey }> {
   const ctx = await ownerContext()
@@ -598,6 +601,8 @@ export async function updateWhatsAppContact(input: ContactUpdateInput): Promise<
       birthday_month: birthday?.month ?? null,
       birthday_day: birthday?.day ?? null,
       ...(group ? { customer_group: group.group } : {}),
+      // Competitor features stage 28: '' clears the last visit; left as it is when the form did not send one.
+      ...(input.lastVisit === undefined ? {} : { last_visit_on: input.lastVisit || null }),
     })
     .eq('owner_id', ctx.user.id)
     .eq('id', input.id)
@@ -607,6 +612,29 @@ export async function updateWhatsAppContact(input: ContactUpdateInput): Promise<
     return { ok: false, error: groupWriteError(error.code, error.message) ?? 'errors.saveFailed' }
   }
   return data && data.length > 0 ? { ok: true } : { ok: false, error: 'errors.saveFailed' }
+}
+
+/**
+ * "आज आले" (competitor features stage 28): the customer came to the shop today, India time. Only the day is kept
+ * (whatsapp_contacts.last_visit_on), for the owner's own customer; it works whether or not the customer wants
+ * messages. Returns the day saved.
+ */
+export async function markWhatsAppContactVisit(contactId: string): Promise<{ ok: true; day: string } | { ok: false; error: MessageKey }> {
+  const ctx = await ownerContext()
+  if (!ctx) return { ok: false, error: 'errors.saveFailed' }
+  const supabase = await createClient()
+  const day = istDateKey(new Date())
+  const { data, error } = await supabase
+    .from('whatsapp_contacts')
+    .update({ last_visit_on: day })
+    .eq('owner_id', ctx.user.id)
+    .eq('id', contactId)
+    .select('id')
+  if (error) {
+    log.error('[publishing] mark visit', error.code)
+    return { ok: false, error: 'errors.saveFailed' }
+  }
+  return data && data.length > 0 ? { ok: true, day } : { ok: false, error: 'errors.saveFailed' }
 }
 
 /** The owner records that a customer no longer wants messages (or removes them). */
