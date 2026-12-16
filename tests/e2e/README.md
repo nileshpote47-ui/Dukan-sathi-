@@ -59,7 +59,9 @@ Channels and accounts per post are plan data (Free: one Facebook Page or Instagr
 Instagram, Google Business Profile; Growth/Premium: every channel). `plan-channels.spec.ts` checks the Free rules
 on every run. `publishing.spec.ts` connects every channel and posts to several accounts, so it needs a Premium
 subscription for user A, which the browser cannot create. Run it with `E2E_PLAN=premium`; its setup prints the
-new business id and waits (up to 6 minutes) while the operator adds a temporary subscription in the SQL editor:
+new business id and waits (up to 6 minutes) while the operator adds a temporary subscription in the SQL editor.
+That wait happens in the setup hook, which by default has only the 60-second test timeout, so run the Premium suites
+(`publishing`, `autopilot`, `ai-video`, `reel-video`) with `--timeout 400000` to give the operator time:
 
 ```sql
 insert into public.business_subscriptions (business_id, owner_id, plan_id, status, provider, provider_subscription_id, current_period_start, current_period_end)
@@ -127,7 +129,8 @@ first summary comes the Monday after this week; only that shop; nothing is reall
 the callback answers 404) runs against any server without Synqora settings, including production. The other tests run
 only with `E2E_SYNQORA_SECRET` in the runner and a local server started with `SYNQORA_PROVIDER=mock` and
 `SYNQORA_SHARED_SECRET` set to the same value (a random test value of at least 32 characters, never a real one): they
-sign callbacks with it. A description containing `[mock:fail]` makes the test Synqora refuse a request. User A may
+sign callbacks with it. Against a server without Synqora settings (production, or a Lite server started without them)
+leave `E2E_SYNQORA_SECRET` unset: with it, the tests expect Synqora on, while the closed callback rightly answers 404. A description containing `[mock:fail]` makes the test Synqora refuse a request. User A may
 tap "start" only 5 times in 10 minutes (`synqora_study`), so wait before running it again.
 
 ## Reel video
