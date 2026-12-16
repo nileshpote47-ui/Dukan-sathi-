@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Cake, CalendarCheck, CalendarClock, FileSpreadsheet, MessageSquareHeart, Plus, QrCode, Send, ShieldCheck, Sprout, Tag, Users } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Cake, CalendarCheck, CalendarClock, FileSpreadsheet, HeartHandshake, MessageSquareHeart, Plus, QrCode, Send, ShieldCheck, Sprout, Tag, Users } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ContactEdit } from '@/components/customers/contact-edit'
@@ -12,7 +12,7 @@ import { chipVariants } from '@/components/ui/chip'
 import { EmptyState } from '@/components/ui/states'
 import { requireOnboardedBusiness } from '@/lib/auth/dal'
 import { CROPS_PATH, type CropKind } from '@/lib/config/crops'
-import { BIRTHDAYS_PATH, CUSTOMER_AWAY_DAYS, CUSTOMERS_FILE_PATH, CUSTOMERS_PATH, CUSTOMERS_SEND_PATH } from '@/lib/config/customers'
+import { BIRTHDAYS_PATH, COMEBACK_PATH, CUSTOMER_AWAY_DAYS, CUSTOMERS_FILE_PATH, CUSTOMERS_PATH, CUSTOMERS_SEND_PATH } from '@/lib/config/customers'
 import { PROMISE_PATH } from '@/lib/config/promise'
 import { readyToolPath } from '@/lib/config/ready'
 import { birthdayOf, birthdaysToday, formatBirthday } from '@/lib/customers/birthdays'
@@ -272,10 +272,17 @@ export default async function CustomersPage({ searchParams }: PageProps<'/dashbo
             <div className="flex flex-col gap-2">
               <p className="text-sm text-muted-foreground">{t('customers.away.help', { days: CUSTOMER_AWAY_DAYS })}</p>
               {activeShown > 0 && (
-                <Link href={`${CUSTOMERS_SEND_PATH}${groupQuery(filter)}`} className={cn(buttonVariants({ variant: 'primary', size: 'lg' }), 'w-full rounded-2xl')}>
-                  <Send aria-hidden className="size-5" />
-                  {t('customers.away.sendTo', { n: activeShown })}
-                </Link>
+                <>
+                  {/* Competitor features stage 30: the ready "परत या" message, each customer by name. */}
+                  <Link href={COMEBACK_PATH} className={cn(buttonVariants({ variant: 'primary', size: 'lg' }), 'w-full rounded-2xl')}>
+                    <HeartHandshake aria-hidden className="size-5" />
+                    {t('comeback.open', { n: activeShown })}
+                  </Link>
+                  <Link href={`${CUSTOMERS_SEND_PATH}${groupQuery(filter)}`} className={cn(buttonVariants({ variant: 'secondary', size: 'lg' }), 'w-full rounded-2xl')}>
+                    <Send aria-hidden className="size-5" />
+                    {t('customers.away.sendTo', { n: activeShown })}
+                  </Link>
+                </>
               )}
             </div>
           )}

@@ -74,3 +74,14 @@ export const CUSTOMER_FILE_MAX_KB = 200
  */
 export const CUSTOMER_AWAY_DAYS = 30
 export const LAST_VISIT_EARLIEST = '2020-01-01'
+
+/*
+ * "परत या" message (competitor features stage 30, owner's choice 2026-12-16; report feature 19; Lite and Pro): the
+ * customers who still want messages and have not come for CUSTOMER_AWAY_DAYS days or more (stage 28's noted last
+ * visit) get a ready "we miss you, do come" message with their name, the owner's own optional line word for word and
+ * the shop's name, sent one at a time from the owner's own WhatsApp with the stop line always added. The number of
+ * days and the date are never put in the message. Nothing is stored on the server; no AI, no credits.
+ */
+export const COMEBACK_PATH = '/dashboard/customers/comeback'
+/** The owner's optional line (an offer, new stock): one short line, like the festival offer line. */
+export const COMEBACK_LINE_MAX = 120

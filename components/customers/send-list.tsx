@@ -19,6 +19,10 @@ export interface OfferCustomer {
   group?: string | null
   /** Competitor features stage 28: not come for CUSTOMER_AWAY_DAYS days (worked out on the server). */
   away?: boolean
+  /** Competitor features stage 30: this customer's own message (with their name), instead of the shared `text`. */
+  message?: string
+  /** Competitor features stage 30: a short note for the owner after the number (never sent). */
+  note?: string
 }
 
 /*
@@ -85,7 +89,7 @@ export function CustomerSendList({
   const filter =
     (chosen.kind === 'group' && !groups.some((g) => sameGroup(g.name, chosen.name))) ||
     (chosen.kind === 'none' && (ungrouped === 0 || groups.length === 0)) ||
-    (chosen.kind === 'away' && away === 0)
+    (chosen.kind === 'away' && (away === 0 || away === customers.length))
       ? ALL_GROUPS
       : chosen
   const shown = customers.filter((c) => inGroup(c, filter))
@@ -101,7 +105,7 @@ export function CustomerSendList({
       </div>
       {intro}
       <p className="text-sm text-muted-foreground">{text ? t('customers.send.howTo') : emptyHint}</p>
-      {(groups.length > 0 || away > 0) && (
+      {(groups.length > 0 || (away > 0 && away < customers.length)) && (
         <div role="group" aria-label={t('customers.group.sendFilter')} className="flex flex-col gap-2">
           <p className="text-sm font-semibold">{t('customers.group.sendFilter')}</p>
           <div className="flex flex-wrap gap-2">
@@ -121,7 +125,7 @@ export function CustomerSendList({
                 {t('customers.group.noneCount', { n: ungrouped })}
               </Chip>
             )}
-            {away > 0 && (
+            {away > 0 && away < customers.length && (
               <Chip selected={filter.kind === 'away'} onClick={() => setChosen({ kind: 'away' })}>
                 {t('customers.away.chip', { days: CUSTOMER_AWAY_DAYS, n: away })}
               </Chip>
@@ -130,18 +134,21 @@ export function CustomerSendList({
         </div>
       )}
       {shown.length === 0 && <p className="text-sm text-muted-foreground">{t('customers.group.emptyFilter')}</p>}
-      <ul className="flex flex-col divide-y divide-border">
+      <ul data-testid="customer-send-list" className="flex flex-col divide-y divide-border">
         {shown.map((customer) => {
           const isSent = sent.includes(customer.id)
           return (
             <li key={customer.id} className="flex items-center gap-3 py-2">
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium">{customer.name}</span>
-                <span className="block text-sm text-muted-foreground">{customer.phone}</span>
+                <span className="block text-sm text-muted-foreground">
+                  {customer.phone}
+                  {customer.note ? ` · ${customer.note}` : ''}
+                </span>
               </span>
               {text ? (
                 <a
-                  href={whatsAppSendLink(customer.phone, text)}
+                  href={whatsAppSendLink(customer.phone, customer.message || text)}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => markSent(customer.id)}

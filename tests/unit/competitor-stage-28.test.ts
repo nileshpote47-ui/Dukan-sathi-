@@ -102,7 +102,7 @@ describe('the "not come for a long time" list', () => {
     expect(read('app/dashboard/customers/send/page.tsx')).toContain('params[AWAY_PARAM]')
     const list = read('components/customers/send-list.tsx')
     expect(list).toContain("t('customers.away.chip'")
-    expect(list).toContain('whatsAppSendLink(customer.phone, text)')
+    expect(list).toContain('whatsAppSendLink(customer.phone, customer.message || text)')
   })
 })
 

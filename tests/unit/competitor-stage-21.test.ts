@@ -166,7 +166,8 @@ describe('what it never does', () => {
 
   it('never puts the group name in what customers get', () => {
     const sendList = readFileSync('components/customers/send-list.tsx', 'utf8')
-    expect(sendList).toContain('whatsAppSendLink(customer.phone, text)')
+    // The shared message, or (stage 30) the customer's own message built only from the approved greeting.
+    expect(sendList).toContain('whatsAppSendLink(customer.phone, customer.message || text)')
     for (const path of ['lib/customers/offer.ts', 'lib/customers/festival-offer.ts', 'lib/ready/item-list.ts']) {
       expect(readFileSync(path, 'utf8'), path).not.toMatch(/customer_group|\.group\b/)
     }
