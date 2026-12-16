@@ -1,6 +1,6 @@
 # Competitor features stage 29 — "शेतकरी आणि पिकं" (farmers' crops and crop reminders)
 
-**Status: built and tested 2026-12-16; deployment pending.** From the owner's report "DukaanSathi + Synqora: अंतिम
+**Status: deployed to production 2026-12-16 (release `1de5a48`).** From the owner's report "DukaanSathi + Synqora: अंतिम
 अहवाल" (P2, features 26 "शेतकरी यादी" and 27 "पीक reminder"), the owner's choice "शेतकरी यादी + पीक reminder"
 (2026-12-16). Built on the owner's standing "dont ask me do on your own"; the decisions below can be changed on the
 owner's word.
@@ -106,3 +106,10 @@ and the farmers list; the plan page with the preview; "माझे ग्रा
 sideways scrolling.
 
 Words: [COMPETITOR_FEATURES_STAGE_29_MARATHI.md](COMPETITOR_FEATURES_STAGE_29_MARATHI.md) (105 new).
+
+## Production (2026-12-16)
+
+Health shows release `1de5a48`; `/dashboard/customers/crops` and `/dashboard/customers/crops/plan` send visitors to
+sign in (307); e2e stage 29 against `https://dukaansathi.co.in` (Lite on) 5/5; no runtime errors in the hour after the
+release; no test shops, customers, crops, reminders, setup rows or offerings left, the test accounts' language is back
+to English, and no crop or reminder is stored for any shop (checked with SQL; no real shop touched).
