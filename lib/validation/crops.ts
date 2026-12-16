@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { CROP_KINDS, CROP_STEP_DAY_MAX, CROP_STEP_TEXT_MAX, CROP_STEP_TEXT_MIN } from '@/lib/config/crops'
+import { CROP_KINDS, CROP_STEP_DAY_MAX, CROPS_PER_CUSTOMER_MAX, CROP_STEP_TEXT_MAX, CROP_STEP_TEXT_MIN } from '@/lib/config/crops'
 import { cleanStepLine, isValidSowingDay } from '@/lib/customers/crops'
 import { istDateKey } from '@/lib/utils/datetime'
 import { msg } from './messages'
@@ -11,15 +11,27 @@ import { msg } from './messages'
 
 const crop = z.enum(CROP_KINDS, msg('crops.add.cropRequired'))
 
+/** A sowing or planting day from 2020 until today (India time). */
+const sownOn = z
+  .string(msg('crops.add.dayInvalid'))
+  .trim()
+  .refine((day) => isValidSowingDay(day, istDateKey(new Date())), msg('crops.add.dayInvalid'))
+
 /** A crop noted for one of the owner's customers, sown or planted on a day from 2020 until today (India time). */
 export const cropAddSchema = z.object({
   contactId: z.uuid(msg('crops.add.customerRequired')),
   crop,
-  sownOn: z
-    .string(msg('crops.add.dayInvalid'))
-    .trim()
-    .refine((day) => isValidSowingDay(day, istDateKey(new Date())), msg('crops.add.dayInvalid')),
+  sownOn,
 })
+
+/**
+ * Competitor features stage 31: the crops a NEW customer brings from the owner's customer file (at most
+ * CROPS_PER_CUSTOMER_MAX, the database trigger), checked again here; the same crop on the same day once.
+ */
+export const fileCropsSchema = z
+  .array(z.object({ crop, sownOn }))
+  .max(CROPS_PER_CUSTOMER_MAX, msg('crops.add.tooMany'))
+  .refine((crops) => new Set(crops.map((c) => `${c.crop} ${c.sownOn}`)).size === crops.length, msg('crops.add.duplicate'))
 export type CropAddInput = z.infer<typeof cropAddSchema>
 
 export const cropIdSchema = z.object({ id: z.uuid() })

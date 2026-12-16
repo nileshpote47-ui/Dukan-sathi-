@@ -5,7 +5,11 @@ import { ActionError } from '@/components/billing/action-error'
 import { CustomerFileImport } from '@/components/customers/customer-file-import'
 import { buttonVariants } from '@/components/ui/button'
 import { requireOnboardedBusiness } from '@/lib/auth/dal'
+import { CROPS_PER_CUSTOMER_MAX } from '@/lib/config/crops'
 import { CUSTOMERS_FILE_DOWNLOAD_PATH, CUSTOMERS_PATH } from '@/lib/config/customers'
+import { cropNamesForFile } from '@/lib/customers/crop-names'
+import { isFarmShop } from '@/lib/customers/crops'
+import { listCustomerCrops } from '@/lib/data/crops'
 import { listWhatsAppContacts } from '@/lib/data/publishing'
 import { getTranslator } from '@/lib/i18n'
 import { cn } from '@/lib/utils/cn'
@@ -16,10 +20,18 @@ export const metadata: Metadata = { title: 'Customer file' }
  * "Excel / CSV फाईल" (competitor features stage 22, owner's choice "ग्राहक यादी CSV", 2026-12-15; Lite and Pro, every
  * plan): "माझे ग्राहक" downloads as a CSV file made on request (never kept), and customers who agreed can be added from
  * a CSV file the owner picks — read only on the phone, checked, then saved with one consent tick. No AI, no credits.
+ * Stage 31: farm shops and shops that noted crops also get the customers' crops in the file (and new customers bring
+ * theirs).
  */
 export default async function CustomerFilePage({ searchParams }: PageProps<'/dashboard/customers/file'>) {
-  const [{ business, profile }, contacts, params] = await Promise.all([requireOnboardedBusiness(), listWhatsAppContacts(), searchParams])
+  const [{ business, profile }, contacts, crops, params] = await Promise.all([
+    requireOnboardedBusiness(),
+    listWhatsAppContacts(),
+    listCustomerCrops(),
+    searchParams,
+  ])
   const t = getTranslator(profile?.preferred_language)
+  const showCrops = isFarmShop(business.business_category) || crops.length > 0
   const groups = [...new Set(contacts.map((c) => c.customer_group).filter((g): g is string => Boolean(g)))]
 
   return (
@@ -68,6 +80,7 @@ export default async function CustomerFilePage({ searchParams }: PageProps<'/das
           <li>{t('customers.file.add.step2')}</li>
           <li>{t('customers.file.add.step3')}</li>
         </ol>
+        {showCrops && <p className="text-sm text-muted-foreground">{t('customers.file.add.crops', { max: CROPS_PER_CUSTOMER_MAX })}</p>}
         <a
           href={`${CUSTOMERS_FILE_DOWNLOAD_PATH}?blank=1`}
           className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-semibold text-primary hover:underline"
@@ -79,7 +92,12 @@ export default async function CustomerFilePage({ searchParams }: PageProps<'/das
           <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />
           {t('customers.file.add.onlyAgreed')}
         </p>
-        <CustomerFileImport businessName={business.business_name} existingPhones={contacts.map((c) => c.phone_e164)} existingGroups={groups} />
+        <CustomerFileImport
+          businessName={business.business_name}
+          existingPhones={contacts.map((c) => c.phone_e164)}
+          existingGroups={groups}
+          cropNames={cropNamesForFile()}
+        />
       </section>
     </div>
   )

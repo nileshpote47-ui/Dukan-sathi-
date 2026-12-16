@@ -62,3 +62,47 @@ export const CROP_SOWN_EARLIEST = '2020-01-01'
 export const CROP_REMINDER_LATE_DAYS = 3
 /** The crop page also shows the reminders of the next this many days (read only). */
 export const CROP_UPCOMING_DAYS = 7
+
+/*
+ * Competitor features stage 31 (owner's choice "पिकं CSV फाइलमध्ये", 2026-12-16): other names people often write for a
+ * crop in a customer file, besides the app's own crop words in the three languages (which the file page adds). Matched
+ * after tidying (lower case, brackets and dashes as spaces). A name that is not known is never guessed.
+ */
+export const CROP_FILE_ALIASES: Readonly<Record<string, CropKind>> = {
+  cottonseed: 'cotton',
+  'कपाशी': 'cotton',
+  soyabean: 'soybean',
+  soya: 'soybean',
+  'सोयाबिन': 'soybean',
+  toor: 'tur',
+  arhar: 'tur',
+  'pigeon pea': 'tur',
+  'तुर': 'tur',
+  'तुअर': 'tur',
+  'अरहर': 'tur',
+  'ऊस पीक': 'sugarcane',
+  cane: 'sugarcane',
+  chana: 'gram',
+  'चणा': 'gram',
+  sorghum: 'jowar',
+  jowari: 'jowar',
+  'pearl millet': 'bajra',
+  corn: 'maize',
+  paddy: 'rice',
+  'तांदूळ': 'rice',
+  'चावल': 'rice',
+  'green gram': 'moong',
+  'black gram': 'urad',
+  peanut: 'groundnut',
+  'शेंगदाणा': 'groundnut',
+  chili: 'chilli',
+  vegetable: 'vegetables',
+  'भाजी': 'vegetables',
+  grape: 'grapes',
+  'द्राक्ष': 'grapes',
+  orange: 'citrus',
+  'संत्री': 'citrus',
+  'संत्रा': 'citrus',
+  'मोसंबी': 'citrus',
+  'संतरा': 'citrus',
+}

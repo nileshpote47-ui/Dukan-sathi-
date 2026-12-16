@@ -517,11 +517,12 @@ export async function addWhatsAppContacts(
  * Customers added from a file (competitor features stage 22), CUSTOMER_BATCH_MAX at a time: new numbers only (a
  * customer already in the list keeps everything, and one who said "नको" is never marked as agreeing again), each with
  * the group and birthday from the file, all with the one "how they agreed" the owner chose and confirmed. The list
- * never grows past CUSTOMER_LIST_MAX (the screens read that many).
+ * never grows past CUSTOMER_LIST_MAX (the screens read that many). Stage 31: the crops a new customer brings are
+ * noted after the customers are saved.
  */
 export async function importWhatsAppContacts(
   input: ContactImportInput,
-): Promise<{ ok: true; added: number; existing: number } | { ok: false; error: MessageKey }> {
+): Promise<{ ok: true; added: number; existing: number; crops: number; cropsFailed: boolean } | { ok: false; error: MessageKey }> {
   const ctx = await ownerContext()
   if (!ctx) return { ok: false, error: 'errors.saveFailed' }
   const supabase = await createClient()
@@ -542,7 +543,7 @@ export async function importWhatsAppContacts(
   }
   const known = new Set((already.data ?? []).map((row) => row.phone_e164))
   const fresh = phones.filter((phone) => !known.has(phone))
-  if (fresh.length === 0) return { ok: true, added: 0, existing: phones.length }
+  if (fresh.length === 0) return { ok: true, added: 0, existing: phones.length, crops: 0, cropsFailed: false }
   if ((count.count ?? 0) + fresh.length > CUSTOMER_LIST_MAX) return { ok: false, error: 'customers.file.full' }
   const groups = await resolveCustomerGroups(
     supabase,
@@ -572,13 +573,25 @@ export async function importWhatsAppContacts(
   const { data, error } = await supabase
     .from('whatsapp_contacts')
     .upsert(rows, { onConflict: 'business_id,phone_e164', ignoreDuplicates: true })
-    .select('id')
+    .select('id, phone_e164')
   if (error) {
     log.error('[publishing] import contacts', error.code)
     return { ok: false, error: groupWriteError(error.code, error.message) ?? 'errors.saveFailed' }
   }
   const added = data?.length ?? 0
-  return { ok: true, added, existing: phones.length - added }
+  // Competitor features stage 31: the crops from the file, only for the customers just added (the owner's own rows;
+  // the composite key and RLS check it again). The customers stay saved if this fails; the owner is told.
+  const cropRows = (data ?? []).flatMap((row) =>
+    (customers.get(row.phone_e164)?.crops ?? []).map((c) => ({ owner_id: ctx.user.id, contact_id: row.id, crop: c.crop, sown_on: c.sownOn })),
+  )
+  if (cropRows.length > 0) {
+    const crops = await supabase.from('customer_crops').insert(cropRows)
+    if (crops.error) {
+      log.error('[publishing] import crops', crops.error.code)
+      return { ok: true, added, existing: phones.length - added, crops: 0, cropsFailed: true }
+    }
+  }
+  return { ok: true, added, existing: phones.length - added, crops: cropRows.length, cropsFailed: false }
 }
 
 /**
