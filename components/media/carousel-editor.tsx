@@ -1,6 +1,6 @@
 'use client'
 
-import { ChevronDown, ChevronLeft, ChevronRight, ImagePlus, Palette, Plus, Save, Trash2 } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ChevronDown, ImagePlus, Palette, Plus, Save, Trash2 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { discardCarouselSlides, saveCarousel, saveCarouselSlide } from '@/app/dashboard/content/[id]/carousel/actions'
@@ -20,6 +20,7 @@ import { uploadPhotos } from '@/lib/media/upload-photos'
 import type { MessageKey } from '@/lib/i18n'
 import { useI18n } from '@/lib/i18n/provider'
 import { cn } from '@/lib/utils/cn'
+import { MakeSteps } from './make-steps'
 import { PicturePicker, type Picture } from './picture-picker'
 import { PosterCanvas, renderPoster } from './poster-canvas'
 import type { PosterTemplateOption } from './poster-editor'
@@ -256,6 +257,9 @@ export function CarouselEditor({ contentId, templates, initial, pictures: initia
   const imageUrlOf = (slide: CarouselSlideDraft) => (slide.imageId ? (urls.get(slide.imageId) ?? null) : null)
 
   return (
+    <>
+    {/* स्लाइड्स → लोकांना दाखवा: after saving, the post's page has the one "लोकांना दाखवा" button (stage 34). */}
+    <MakeSteps label={t('make.steps')} doneLabel={t('make.done')} steps={[t('make.carousel.slides'), t('make.show')]} current={0} className="mb-4" />
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
       <div className="lg:order-2">
         <div className="flex flex-col gap-3 lg:sticky lg:top-4">
@@ -398,12 +402,14 @@ export function CarouselEditor({ contentId, templates, initial, pictures: initia
         <Card>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <CardTitle className="text-base">{t('carousel.slideN', { n: index + 1 })}</CardTitle>
-            <div className="flex gap-1">
+            <div className="flex items-center gap-1">
+              {/* The arrows change the slide's place (not which slide is shown): said in words (stage 34). */}
+              <span aria-hidden className="text-xs text-muted-foreground">{t('carousel.order')}</span>
               <Button type="button" variant="ghost" size="sm" onClick={() => move(-1)} disabled={locked || index === 0} aria-label={t('carousel.moveLeft')}>
-                <ChevronLeft aria-hidden className="size-4" />
+                <ArrowLeft aria-hidden className="size-4" />
               </Button>
               <Button type="button" variant="ghost" size="sm" onClick={() => move(1)} disabled={locked || index === slides.length - 1} aria-label={t('carousel.moveRight')}>
-                <ChevronRight aria-hidden className="size-4" />
+                <ArrowRight aria-hidden className="size-4" />
               </Button>
               <Button type="button" variant="ghost" size="sm" onClick={removeSlide} disabled={locked || slides.length <= CAROUSEL_SLIDES.min}>
                 <Trash2 aria-hidden className="size-4" />
@@ -532,5 +538,6 @@ export function CarouselEditor({ contentId, templates, initial, pictures: initia
         </FoldCard>
       </div>
     </div>
+    </>
   )
 }

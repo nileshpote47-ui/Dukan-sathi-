@@ -28,10 +28,10 @@ describe('stage 11 words', () => {
     expect(read('components/media/storyboard-editor.tsx')).not.toContain('reel.videoBelow')
   })
 
-  it('the "no voice yet" hint points to the folded voiceover card below the scenes', () => {
-    expect(en['reelVideo.noVoice']).toContain('below the scenes')
-    expect(mr['reelVideo.noVoice']).toContain('सीनच्या खाली')
-    expect(hi['reelVideo.noVoice']).toContain('सीन के नीचे')
+  it('stage 34: the voice and music sit in the video card, so the "open it below the scenes" lines are gone', () => {
+    for (const lang of [en, mr, hi] as Record<string, string>[]) {
+      for (const key of ['reelVideo.noVoice', 'reelVideo.withVoice', 'reelVideo.noMusic', 'reelVideo.withMusic']) expect(lang[key], key).toBeUndefined()
+    }
   })
 })
 

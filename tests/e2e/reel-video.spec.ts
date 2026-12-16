@@ -90,7 +90,9 @@ test('make the reel video from the saved storyboard, then again with the voiceov
   await login(page, users.a)
   await page.goto(`/dashboard/content/${reelId}/storyboard`)
   await expect(page.getByRole('heading', { name: 'Reel video (MP4)' })).toBeVisible()
-  await expect(page.getByText('No voiceover yet, so nobody speaks in the video.', { exact: false })).toBeVisible()
+  // Voice and music sit in the video card, folded, right above "Make video" (stage 34).
+  await expect(page.getByTestId('voice-fold')).toContainText('Optional · a natural Indian voice reads your lines')
+  await expect(page.getByTestId('music-fold')).toBeVisible()
 
   await makeVideo(page, 'Make video')
   await expect(page.getByLabel('Reel video')).toBeVisible()
@@ -104,12 +106,12 @@ test('make the reel video from the saved storyboard, then again with the voiceov
   await expect(page.getByRole('link', { name: 'Download MP4' })).toBeVisible()
 
   // Voiceover (mock), then a new video with the voice: the old video and its file are replaced.
-  // The main button is now "Publish as Reel / Short"; making the video again and the voice are below it.
+  // The main button is now "Publish as Reel / Short"; the voice is folded above it, making the video again below it.
   await expect(page.getByRole('link', { name: 'Publish as Reel / Short' })).toBeVisible()
   await page.getByTestId('voice-fold').locator('summary').click()
   await page.getByRole('button', { name: 'Make voiceover' }).click()
   await expect(page.getByLabel('Reel voiceover')).toBeVisible({ timeout: 30_000 })
-  await expect(page.getByText('The saved voiceover is added to the video.')).toBeVisible()
+  await expect(page.getByTestId('voice-fold')).toContainText(/Voice added · /)
   await makeVideo(page, 'Make video again')
   await expect.poll(async () => (await videos()).rows[0]?.storage_path, { timeout: 30_000 }).not.toBe(first)
   v = await videos()

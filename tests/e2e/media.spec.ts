@@ -189,8 +189,10 @@ test('reel: storyboard from saved reel script, edit, duration, picture, preview,
   await expect(page.getByText('First write the reel script with AI')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Create storyboard' })).toHaveCount(0)
 
+  // The post's page shows the next step first: scenes → video → show people (stage 34).
   await page.goto(`/dashboard/content/${ids.reel}`)
-  await page.getByRole('link', { name: 'Create reel storyboard' }).click()
+  await expect(page.getByTestId('next-step').locator('[aria-current="step"]')).toContainText('Scenes')
+  await page.getByTestId('next-step').getByRole('link', { name: 'Create reel storyboard' }).click()
   await expect(page.getByRole('heading', { name: 'Reel storyboard' })).toBeVisible()
   await page.getByRole('button', { name: 'Create storyboard' }).click()
 
@@ -254,9 +256,10 @@ test('reel: storyboard from saved reel script, edit, duration, picture, preview,
   expect(board.total_duration).toBeGreaterThanOrEqual(8)
   expect(board.total_duration).toBeLessThanOrEqual(60)
 
-  // Content detail shows the storyboard summary; nothing was published.
+  // Content detail shows the storyboard summary and the next step (make the video); nothing was published.
   await page.goto(`/dashboard/content/${ids.reel}`)
-  await expect(page.getByRole('link', { name: 'Open reel storyboard' })).toBeVisible()
+  await expect(page.getByTestId('next-step').locator('[aria-current="step"]')).toContainText('Video')
+  await expect(page.getByTestId('next-step').getByRole('link', { name: 'Make video' })).toBeVisible()
   await expect(page.getByText(new RegExp(`^${count} scenes · ${board.total_duration} seconds$`))).toBeVisible()
   expect(errors).toEqual([])
 })

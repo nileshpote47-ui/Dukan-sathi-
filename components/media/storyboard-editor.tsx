@@ -8,6 +8,7 @@ import { generateStoryboard, saveStoryboard } from '@/app/dashboard/content/[id]
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardTitle } from '@/components/ui/card'
 import { Dialog } from '@/components/ui/dialog'
+import { FoldCard } from '@/components/ui/fold-card'
 import { FormField } from '@/components/ui/form-field'
 import { Input, Select, Textarea } from '@/components/ui/input'
 import { ActionError } from '@/components/billing/action-error'
@@ -17,6 +18,7 @@ import { fitDurations, sceneSecondsFor, sumDurations, type Storyboard, type Stor
 import type { MessageKey } from '@/lib/i18n'
 import { useI18n } from '@/lib/i18n/provider'
 import { cn } from '@/lib/utils/cn'
+import { MakeSteps } from './make-steps'
 import { PicturePicker, type Picture } from './picture-picker'
 import type { StockOptions } from './stock-photo-search'
 import type { PartClip } from '@/lib/media/reel-timeline'
@@ -27,6 +29,8 @@ interface StoryboardEditorProps {
   initial: Storyboard | null
   hasCopy: boolean
   editable: boolean
+  /** The reel already has a made video (then the scene preview is folded until the scenes change). */
+  hasVideo?: boolean
   businessName: string
   pictures: Picture[]
   aiAvailable: boolean
@@ -63,6 +67,7 @@ export function StoryboardEditor({
   initial,
   hasCopy,
   editable,
+  hasVideo = false,
   businessName,
   pictures: initialPictures,
   aiAvailable,
@@ -189,8 +194,22 @@ export function StoryboardEditor({
 
   const limits = t('reel.limits', { min: REEL_DURATION.min, max: REEL_DURATION.max, minScenes: REEL_SCENES.min, maxScenes: REEL_SCENES.max })
 
+  // सीन → व्हिडिओ → लोकांना दाखवा: the scenes are a step until saved (and again while changed), then the video.
+  const step = !storyboard || dirty || !saved ? 0 : hasVideo ? 2 : 1
+  const steps = (
+    <MakeSteps
+      label={t('make.steps')}
+      doneLabel={t('make.done')}
+      steps={[t('make.reel.scenes'), t('make.reel.video'), t('make.show')]}
+      current={step}
+      className="mb-4"
+    />
+  )
+
   if (!storyboard) {
     return (
+      <>
+      {steps}
       <Card className="flex flex-col items-start gap-3">
         <Clapperboard aria-hidden className="size-8 text-primary" />
         <CardTitle className="text-base">{t('reel.emptyTitle')}</CardTitle>
@@ -208,25 +227,31 @@ export function StoryboardEditor({
           )
         )}
       </Card>
+      </>
     )
   }
 
+  const preview = (
+    <ReelPreview scenes={scenes} urls={urls} businessName={businessName} audioUrl={voiceoverUrl} videoIds={videoIds} shopPhotoIds={shopPhotoIds} partClips={partClips} />
+  )
+
   return (
+    <>
+    {steps}
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
       <div className="lg:order-2">
         <div className="flex flex-col gap-3 lg:sticky lg:top-4">
-          <Card className="p-3">
-            <CardTitle className="mb-3 text-base">{t('reel.preview')}</CardTitle>
-            <ReelPreview
-              scenes={scenes}
-              urls={urls}
-              businessName={businessName}
-              audioUrl={voiceoverUrl}
-              videoIds={videoIds}
-              shopPhotoIds={shopPhotoIds}
-              partClips={partClips}
-            />
-          </Card>
+          {/* Once the video is made, the scene preview folds away (the video plays below); it opens when a scene changes. */}
+          {hasVideo ? (
+            <FoldCard testId="scene-preview" lazy title={t('reel.preview')} status={t('reel.summary', { scenes: scenes.length, seconds: total })} defaultOpen={dirty}>
+              {preview}
+            </FoldCard>
+          ) : (
+            <Card className="p-3">
+              <CardTitle className="mb-3 text-base">{t('reel.preview')}</CardTitle>
+              {preview}
+            </Card>
+          )}
           {editable && (dirty || !saved) ? (
             <div className="flex flex-col gap-2">
               <ActionError messageKey={error} />
@@ -314,23 +339,8 @@ export function StoryboardEditor({
 
                   {isOpen && (
                     <div id={`scene-${scene.id}`} className="flex flex-col gap-3">
-                      <fieldset disabled={!editable} className="grid gap-3 sm:grid-cols-2">
-                        <FormField label={t('reel.field.type')}>
-                          <Select
-                            value={scene.scene_type}
-                            onChange={(e) =>
-                              updateScene(scene.id, {
-                                scene_type: e.target.value as StoryboardScene['scene_type'],
-                              })
-                            }
-                          >
-                            {SCENE_TYPES.map((type) => (
-                              <option key={type} value={type}>
-                                {t(`reel.sceneType.${type}` as MessageKey)}
-                              </option>
-                            ))}
-                          </Select>
-                        </FormField>
+                      <fieldset disabled={!editable} className="flex flex-col gap-3">
+                        {/* The three things every scene needs: its time, its words on screen and what is said (stage 34). */}
                         <div>
                           <span className="mb-1.5 block text-sm font-medium" id={`dur-${scene.id}`}>
                             {t('reel.field.duration')}
@@ -362,10 +372,10 @@ export function StoryboardEditor({
                           </div>
                           <p className="mt-1 text-xs text-muted-foreground">{manual.has(scene.id) ? t('reel.timeManual') : t('reel.timeAuto')}</p>
                         </div>
-                        <FormField label={t('reel.field.onScreen')} className="sm:col-span-2">
+                        <FormField label={t('reel.field.onScreen')}>
                           <Textarea rows={2} maxLength={120} value={scene.on_screen_text} onChange={(e) => setText(scene, e.target.value)} />
                         </FormField>
-                        <FormField label={t('reel.field.voiceover')} optional className="sm:col-span-2">
+                        <FormField label={t('reel.field.voiceover')} optional>
                           <Textarea
                             rows={2}
                             maxLength={300}
@@ -376,33 +386,6 @@ export function StoryboardEditor({
                               })
                             }
                           />
-                        </FormField>
-                        <FormField label={t('reel.field.visual')} optional hint={t('reel.field.visualHint')}>
-                          <Input
-                            maxLength={200}
-                            value={scene.visual_prompt}
-                            onChange={(e) =>
-                              updateScene(scene.id, {
-                                visual_prompt: e.target.value,
-                              })
-                            }
-                          />
-                        </FormField>
-                        <FormField label={t('reel.field.transition')}>
-                          <Select
-                            value={scene.transition}
-                            onChange={(e) =>
-                              updateScene(scene.id, {
-                                transition: e.target.value as StoryboardScene['transition'],
-                              })
-                            }
-                          >
-                            {SCENE_TRANSITIONS.map((tr) => (
-                              <option key={tr} value={tr}>
-                                {t(`reel.transition.${tr}` as MessageKey)}
-                              </option>
-                            ))}
-                          </Select>
                         </FormField>
                       </fieldset>
 
@@ -432,6 +415,60 @@ export function StoryboardEditor({
                           ) : null}
                         </div>
                       </details>
+                      <fieldset disabled={!editable}>
+                        {/* Kind of scene, what the AI picture shows and the change to the next scene: rarely changed, folded. */}
+                        <details className="group/scene rounded-xl border p-3">
+                          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-medium [&::-webkit-details-marker]:hidden">
+                            {t('reel.sceneMore')}
+                            <ChevronDown aria-hidden className="size-4 transition group-open/scene:rotate-180" />
+                          </summary>
+                          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                            <FormField label={t('reel.field.type')}>
+                              <Select
+                                value={scene.scene_type}
+                                onChange={(e) =>
+                                  updateScene(scene.id, {
+                                    scene_type: e.target.value as StoryboardScene['scene_type'],
+                                  })
+                                }
+                              >
+                                {SCENE_TYPES.map((type) => (
+                                  <option key={type} value={type}>
+                                    {t(`reel.sceneType.${type}` as MessageKey)}
+                                  </option>
+                                ))}
+                              </Select>
+                            </FormField>
+                            <FormField label={t('reel.field.transition')}>
+                              <Select
+                                value={scene.transition}
+                                onChange={(e) =>
+                                  updateScene(scene.id, {
+                                    transition: e.target.value as StoryboardScene['transition'],
+                                  })
+                                }
+                              >
+                                {SCENE_TRANSITIONS.map((tr) => (
+                                  <option key={tr} value={tr}>
+                                    {t(`reel.transition.${tr}` as MessageKey)}
+                                  </option>
+                                ))}
+                              </Select>
+                            </FormField>
+                            <FormField label={t('reel.field.visual')} optional hint={t('reel.field.visualHint')} className="sm:col-span-2">
+                              <Input
+                                maxLength={200}
+                                value={scene.visual_prompt}
+                                onChange={(e) =>
+                                  updateScene(scene.id, {
+                                    visual_prompt: e.target.value,
+                                  })
+                                }
+                              />
+                            </FormField>
+                          </div>
+                        </details>
+                      </fieldset>
                     </div>
                   )}
                 </Card>
@@ -502,5 +539,6 @@ export function StoryboardEditor({
         </div>
       </Dialog>
     </div>
+    </>
   )
 }

@@ -2,6 +2,7 @@ import { ArrowLeft } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { GoPublishButton } from '@/components/content/go-publish-button'
 import { PageHeader } from '@/components/layout/page-header'
 import { PublishForm } from '@/components/publishing/publish-form'
 import { buttonVariants } from '@/components/ui/button'
@@ -57,9 +58,11 @@ export default async function PublishPage({ params, searchParams }: PageProps<'/
       <>
         {back}
         <PageHeader title={t('publishing.form.title', { title: item.title })} />
-        <Card>
-          <p className="mb-4">{t('publishing.error.contentNotReady')}</p>
-          <Link href={`/dashboard/content/${item.id}`} className={buttonVariants({})}>
+        <Card className="flex flex-col gap-3">
+          <p>{t('publishing.error.contentNotReady')}</p>
+          {/* A draft is one tap away (stage 34): marked ready on the owner's tap, then the form shows here. */}
+          {item.status === 'DRAFT' && <GoPublishButton contentId={item.id} status={item.status} label={t('publishing.form.markReadyGo')} refresh />}
+          <Link href={`/dashboard/content/${item.id}`} className={buttonVariants({ variant: item.status === 'DRAFT' ? 'secondary' : 'primary' })}>
             {t('common.back')}
           </Link>
         </Card>

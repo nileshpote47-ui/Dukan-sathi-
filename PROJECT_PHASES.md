@@ -20,6 +20,30 @@ Never mark a future phase complete. Never repeat a completed phase.
 
 ---
 
+## COMPETITOR FEATURES — STAGE 34: reel and carousel — every function checked, simpler screens (requested 2026-12-16)
+
+**Status: COMPLETED locally 2026-12-16 (deploy recorded below).** The owner's request: "carosoual ani reel cha ux ui check kar ani to user frendly kar ekdam sopa use karayla ani pratek function vyavsthith kam kartay ka te check kar". A temporary walkthrough as test owner A in Marathi at 360 px made one reel and one carousel from start to finish (scenes, more options, save, video, show people; slides, save, show people) with no page errors before or after. What changed:
+- The post's page starts with a "पुढची पायरी" card: steps "सीन → व्हिडिओ → लोकांना दाखवा" or "स्लाइड्स → लोकांना दाखवा", and one big button (make scenes / make video / make carousel / लोकांना दाखवा). The bottom links and the header's second publish button are hidden while it shows.
+- The same steps show at the top of both editors.
+- The reel video card's main button always moves forward ("रील लोकांना दाखवा"). A draft is first marked ready (`setContentStatus`, `STATUS_TRANSITIONS`). "Make again" and "Download" sit one below the other on a phone.
+- The publish page offers "दाखवायला तयार करा आणि पुढे चला" for a draft instead of a dead end.
+- Voice, music and the Premium AI video are folded inside the video card above "व्हिडिओ बनवा". The four lines that said "open it below the scenes" were removed.
+- Each open scene shows duration, text, what to say and the picture. Scene type, transition and the AI picture prompt are inside "या सीनचे अजून पर्याय".
+- The scene preview is folded once a video exists.
+- The carousel's move arrows are labelled "जागा बदला".
+
+No rule, credit, database, AI, rendering, upload or publishing change. New `components/media/make-steps.tsx` and `components/content/go-publish-button.tsx`.
+
+Checks (2026-12-16):
+- lint, typecheck and build pass; unit 1029/1029.
+- e2e on a local Pro server: media 8/8, carousel 3/3, reel-video 3/3, content 7/7, stage 10 3/3, walkthrough 2/2.
+- On a temporary Premium subscription: ai-video 2/2, publishing 10/10.
+- Lite server: lite 4/4, stage 1 2/2, stage 13 3/3.
+- Test data cleaned up (0 left).
+- Phone heights at 360 px: reel with a video 2813 → 2326 px.
+
+Words: [docs/COMPETITOR_FEATURES_STAGE_34_MARATHI.md](docs/COMPETITOR_FEATURES_STAGE_34_MARATHI.md) (10 new, 1 changed, 4 removed). Details: [docs/COMPETITOR_FEATURES_STAGE_34.md](docs/COMPETITOR_FEATURES_STAGE_34.md).
+
 ## COMPETITOR FEATURES — STAGE 33: QR join page — customers add themselves (requested 2026-12-16)
 
 **Status: DEPLOYED to production 2026-12-16 (release `7d1eb12`; production e2e stages 33 + 4 + 24 13/13, test data cleaned up (0 left), no runtime errors).** The owner's request: a customer who scans the "join for offers" QR and asks for offers must land in "माझे ग्राहक" by themselves. WhatsApp gives the app no incoming messages, so the QR (join tool, QR stand, A4 print) now opens the shop's join page `/j/<code>` (public, noindex, in the shop's post language): the customer types their own Indian mobile (name optional) and taps "हो, मला ऑफर पाठवा" (consent line names the shop and STOP); the server adds them at once as "QR स्कॅन करून स्वतः जोडले" (`opt_in_source = 'qr_join'`), never changing a customer already listed (a "said no" customer stays "no"), never past 500; then an optional hello on WhatsApp. Limits per address, number and shop as keyed hashes (fail closed), a honeypot field, nothing logged about the customer. The owner's tool shows how it works, the join count, the customers' page and "नवीन QR बनवा" (the old code then shows "gone"); old printed QRs still work the old way. Migrations `20261216152510_qr_join.sql` + `20261216153734_qr_join_language.sql` (applied to production; pgTAP 35/35 rolled back). No AI, no credits, nothing sent by the app, nothing to Synqora. Checks (2026-12-16): lint, typecheck, build pass; unit 1029/1029; e2e local Pro stages 33 + 4 + 24 13/13, Lite 13/13 + stages 3, 22, 27, hardening 23/23; phone 360 px in Marathi. Words: [docs/COMPETITOR_FEATURES_STAGE_33_MARATHI.md](docs/COMPETITOR_FEATURES_STAGE_33_MARATHI.md) (35 new, 3 changed). Details: [docs/COMPETITOR_FEATURES_STAGE_33.md](docs/COMPETITOR_FEATURES_STAGE_33.md).

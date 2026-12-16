@@ -216,6 +216,8 @@ test('Premium: AI writes the parts → the owner makes part 1, then part 2 → v
   await page.getByRole('dialog', { name: "Remove this part's video?" }).getByRole('button', { name: 'Remove AI video' }).click()
   await expect(page.getByText('AI video removed.')).toBeVisible()
   await expect(part2.getByRole('button', { name: 'Make part 2 video' })).toBeVisible()
+  // Once the reel video exists the scene preview is folded (stage 34): open it to see the parts' videos.
+  await openFold(page, 'scene-preview')
   await expect(page.getByRole('img', { name: 'Reel preview' }).locator('video')).toHaveCount(1)
   expect((await clipsOf(reelId)).filter((c) => c.status === 'READY')).toHaveLength(1)
   expect((await used()).used).toBe(3)

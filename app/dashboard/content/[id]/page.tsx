@@ -10,13 +10,15 @@ import { JobCard } from '@/components/publishing/job-card'
 import { PublishSheet } from '@/components/publishing/publish-sheet'
 import { StatusShareButton } from '@/components/publishing/status-share-button'
 import { StatusActions } from '@/components/content/status-actions'
+import { GoPublishButton } from '@/components/content/go-publish-button'
+import { MakeSteps } from '@/components/media/make-steps'
 import { buttonVariants } from '@/components/ui/button'
 import { Card, CardTitle } from '@/components/ui/card'
 import { requireOnboardedBusiness } from '@/lib/auth/dal'
 import { PUBLISHABLE_STATUSES, type ContentStatus } from '@/lib/config/content'
 import { isEditable } from '@/lib/content/status'
 import { getContentItem } from '@/lib/data/content'
-import { getCarouselView, listMediaForContent } from '@/lib/data/media'
+import { getCarouselView, getReelVideo, listMediaForContent } from '@/lib/data/media'
 import { getNextFreeSlot } from '@/lib/data/posting-slots'
 import { getPublishOptions } from '@/lib/data/publish-options'
 import { listJobsForContent } from '@/lib/data/publishing'
@@ -44,10 +46,11 @@ export default async function ContentDetailPage({ params, searchParams }: PagePr
   // Not found and "belongs to someone else" look the same: no information leaks.
   if (!item) notFound()
   const canPublish = PUBLISHABLE_STATUSES.includes(item.status as ContentStatus)
-  const [media, jobs, carousel, publish, nextSlot] = await Promise.all([
+  const [media, jobs, carousel, reelVideo, publish, nextSlot] = await Promise.all([
     listMediaForContent(item.id),
     listJobsForContent(item.id, 5),
     item.content_type === 'CAROUSEL' ? getCarouselView(item.carousel) : null,
+    item.content_type === 'REEL' ? getReelVideo(item.id) : null,
     canPublish ? getPublishOptions(item, { name: business.business_name, phone: business.phone }) : null,
     canPublish ? getNextFreeSlot() : null,
   ])
@@ -61,6 +64,17 @@ export default async function ContentDetailPage({ params, searchParams }: PagePr
   const providerName = item.ai_provider === 'gemini' ? 'Google Gemini' : item.ai_provider
   // WhatsApp Status: a reel goes as its video, other posts with their newest picture (same as the publish sheet).
   const statusMedia = publish ? (publish.media.find((m) => m.kind === 'video') ?? publish.media[0] ?? null) : null
+
+  // Reel and carousel (competitor features stage 34, owner's request 2026-12-16: "ekdam sopa"): while the post can be
+  // changed, one "next step" card right under the title says where the owner is (सीन → व्हिडिओ → लोकांना दाखवा) and
+  // holds the one button for it; "लोकांना दाखवा" is in it only once the reel video / the carousel is made.
+  const flow = isEditable(status) && (item.content_type === 'REEL' || item.content_type === 'CAROUSEL')
+  const isReel = item.content_type === 'REEL'
+  const editorHref = `/dashboard/content/${item.id}/${isReel ? 'storyboard' : 'carousel'}`
+  const flowSteps = isReel ? [t('make.reel.scenes'), t('make.reel.video'), t('make.show')] : [t('make.carousel.slides'), t('make.show')]
+  const flowStep = isReel ? (!storyboard?.success ? 0 : !reelVideo ? 1 : 2) : carousel ? 1 : 0
+  const flowReady = flowStep === flowSteps.length - 1
+  const flowLabel = isReel ? (flowStep === 0 ? t('reel.create') : t('reelVideo.make')) : t('carousel.create')
 
   return (
     <>
@@ -88,7 +102,7 @@ export default async function ContentDetailPage({ params, searchParams }: PagePr
           <h1 className="mt-2 text-2xl font-bold tracking-tight break-words sm:text-3xl">{item.title}</h1>
         </div>
         <div className="flex flex-wrap gap-2">
-          {publish && (
+          {publish && !flow && (
             <PublishSheet
               contentId={item.id}
               title={item.title}
@@ -113,6 +127,44 @@ export default async function ContentDetailPage({ params, searchParams }: PagePr
           <DeleteContentButton id={item.id} title={item.title} redirectTo="/dashboard/content" />
         </div>
       </div>
+
+      {flow && (
+        <Card className="mb-6 flex flex-col gap-4 sm:max-w-md" data-testid="next-step">
+          <CardTitle className="text-base">{t('make.next')}</CardTitle>
+          <MakeSteps label={t('make.steps')} doneLabel={t('make.done')} steps={flowSteps} current={flowStep} />
+          {flowReady ? (
+            publish ? (
+              <PublishSheet
+                contentId={item.id}
+                title={item.title}
+                status={item.status}
+                accounts={publish.accounts}
+                media={publish.media}
+                captions={publish.sheetCaptions}
+                publishedAccountIds={publish.publishedAccountIds}
+                credits={publish.credits}
+                maxAccounts={publish.maxAccounts}
+                nextSlot={nextSlot}
+                triggerLabel={t('publishing.publishButton')}
+                triggerClassName="min-h-14 w-full rounded-2xl text-lg font-semibold"
+              />
+            ) : (
+              <GoPublishButton contentId={item.id} status={item.status} label={t('publishing.publishButton')} />
+            )
+          ) : (
+            <Link href={editorHref} className={cn(buttonVariants({ variant: 'accent', size: 'xl', fullWidth: true }), 'rounded-2xl')}>
+              {isReel ? <Clapperboard aria-hidden className="size-5" /> : <GalleryHorizontal aria-hidden className="size-5" />}
+              {flowLabel}
+            </Link>
+          )}
+          {flowReady && (
+            <Link href={editorHref} className={cn(buttonVariants({ variant: 'secondary', fullWidth: true }), 'rounded-2xl')}>
+              {isReel ? <Clapperboard aria-hidden className="size-4" /> : <GalleryHorizontal aria-hidden className="size-4" />}
+              {isReel ? t('reel.open') : t('carousel.open')}
+            </Link>
+          )}
+        </Card>
+      )}
 
       {publish && statusMedia && (
         <div className="mb-6 sm:max-w-sm">
@@ -181,7 +233,7 @@ export default async function ContentDetailPage({ params, searchParams }: PagePr
             <CardTitle className="text-base">{t('media.forContent')}</CardTitle>
             <p className="mt-1 text-sm text-muted-foreground">{t('media.forContentHint')}</p>
             <div className="mt-3 flex flex-col gap-2">
-              {item.content_type === 'CAROUSEL' && (
+              {item.content_type === 'CAROUSEL' && !flow && (
                 <Link href={`/dashboard/content/${item.id}/carousel`} className={buttonVariants({ variant: carousel ? 'secondary' : 'primary', fullWidth: true })}>
                   <GalleryHorizontal aria-hidden className="size-4" />
                   {carousel ? t('carousel.open') : t('carousel.create')}
@@ -191,7 +243,7 @@ export default async function ContentDetailPage({ params, searchParams }: PagePr
                 <ImageIcon aria-hidden className="size-4" />
                 {t('media.createPoster')}
               </Link>
-              {item.content_type === 'REEL' && (
+              {item.content_type === 'REEL' && !flow && (
                 <Link href={`/dashboard/content/${item.id}/storyboard`} className={buttonVariants({ variant: 'secondary', fullWidth: true })}>
                   <Clapperboard aria-hidden className="size-4" />
                   {storyboard?.success ? t('reel.open') : t('reel.create')}

@@ -1,11 +1,11 @@
 'use client'
 
-import { Clapperboard, Download, RefreshCw, Send, TriangleAlert } from 'lucide-react'
-import Link from 'next/link'
+import { Clapperboard, Download, RefreshCw, TriangleAlert } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { saveReelVideoAction, startReelVideoUploadAction } from '@/app/dashboard/content/[id]/storyboard/actions'
 import { ActionError } from '@/components/billing/action-error'
+import { GoPublishButton } from '@/components/content/go-publish-button'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardTitle } from '@/components/ui/card'
 import type { MessageKey } from '@/lib/i18n'
@@ -42,7 +42,8 @@ export function ReelVideoPanel({
   shopPhotoIds,
   partClips,
   editable,
-  canPublish,
+  status,
+  extras,
   current,
 }: {
   contentId: string
@@ -58,8 +59,10 @@ export function ReelVideoPanel({
   /** The reel's ready AI video parts (Premium): each behind its scenes without their own picture. */
   partClips?: PartClip[]
   editable: boolean
-  /** The reel is ready to publish (status allows it). */
-  canPublish: boolean
+  /** The reel's status: once the video is made, a draft is marked ready on the owner's tap and then published. */
+  status: string
+  /** What goes into the video besides the scenes (voice, music, AI video): folded rows above the main button (stage 34). */
+  extras?: ReactNode
   current: { url: string; downloadUrl: string | null; duration: number | null; audioCodec: string | null } | null
 }) {
   const { t } = useI18n()
@@ -132,7 +135,7 @@ export function ReelVideoPanel({
     }
   }
 
-  const status =
+  const statusLine =
     phase === 'rendering'
       ? t('reelVideo.rendering', { percent: Math.round(progress * 100) })
       : phase === 'uploading'
@@ -141,7 +144,8 @@ export function ReelVideoPanel({
           ? t('reelVideo.checking')
           : null
 
-  // One main button: "व्हिडिओ बनवा" until there is a video, then "लोकांना दाखवा" (making it again moves down).
+  // One main button: "व्हिडिओ बनवा" until there is a video, then "लोकांना दाखवा" (making it again moves down). A draft
+  // is marked ready by that tap (stage 34), so the owner never meets "mark it ready first".
   const makeButton = (main: boolean) => (
     <Button
       type="button"
@@ -157,7 +161,7 @@ export function ReelVideoPanel({
       {current ? t('reelVideo.makeAgain') : t('reelVideo.make')}
     </Button>
   )
-  const publishMain = Boolean(current && canPublish)
+  const publishMain = Boolean(current) && status !== 'ARCHIVED'
 
   return (
     <Card className="flex flex-col gap-3" data-testid="reel-video">
@@ -181,21 +185,15 @@ export function ReelVideoPanel({
 
       {!scenes?.length && <p className="text-sm text-muted-foreground">{t('reelVideo.saveFirst')}</p>}
       {supported === false && <p className="text-sm text-muted-foreground">{t('reelVideo.error.unsupported')}</p>}
-      {scenes?.length ? <p className="text-xs text-muted-foreground">{t(voiceoverUrl ? 'reelVideo.withVoice' : 'reelVideo.noVoice')}</p> : null}
-      {scenes?.length ? (
-        <p className="text-xs text-muted-foreground">
-          {music.trackId
-            ? t('reelVideo.withMusic', { name: t(`music.track.${music.trackId}` as MessageKey), percent: music.volume })
-            : t('reelVideo.noMusic')}
-        </p>
-      ) : null}
+      {/* Voice, music and AI video sit right above the button that puts them in the video (each fold says what is on). */}
+      {scenes?.length && extras ? <div className="flex flex-col gap-2">{extras}</div> : null}
 
       {busy && (
         <div className="flex flex-col gap-1.5" role="status" aria-live="polite">
           <div className="h-2 overflow-hidden rounded-full bg-muted">
             <div className="h-full bg-primary gradient-progress transition-[width]" style={{ width: `${phase === 'rendering' ? Math.round(progress * 100) : 100}%` }} />
           </div>
-          <p className="text-sm text-muted-foreground">{status}</p>
+          <p className="text-sm text-muted-foreground">{statusLine}</p>
           <p className="text-xs text-muted-foreground">{t('reelVideo.keepOpen')}</p>
         </div>
       )}
@@ -203,15 +201,12 @@ export function ReelVideoPanel({
       <ActionError messageKey={error} />
 
       {publishMain ? (
-        <Link href={`/dashboard/content/${contentId}/publish`} className={cn(buttonVariants({ variant: 'accent', size: 'xl', fullWidth: true }), 'rounded-2xl')}>
-          <Send aria-hidden className="size-5" />
-          {t('reelVideo.publish')}
-        </Link>
+        <GoPublishButton contentId={contentId} status={status} label={t('reelVideo.publish')} />
       ) : (
         makeButton(true)
       )}
       {(publishMain || current?.downloadUrl) && (
-        <div className={cn('grid gap-2', publishMain && current?.downloadUrl ? 'grid-cols-2' : 'grid-cols-1')}>
+        <div className={cn('grid gap-2', publishMain && current?.downloadUrl ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1')}>
           {publishMain && makeButton(false)}
           {current?.downloadUrl && (
             <a href={current.downloadUrl} className={cn(buttonVariants({ variant: 'secondary', size: 'lg', fullWidth: true }), 'rounded-2xl')}>
