@@ -204,7 +204,7 @@ describe('the database and the server', () => {
     expect(LOG_OUT_PREFIXES).toContain('ds-crop-sent')
   })
 
-  it('is removed from every screen (feature cleanup, owner's choice 2026-12-17)', () => {
+  it('is removed from every screen (feature cleanup, owner choice 2026-12-17)', () => {
     expect(isFarmShop('agriculture_agro_input')).toBe(true)
     expect(read('app/dashboard/customers/page.tsx')).not.toContain('isFarmShop')
     for (const home of ['app/dashboard/page.tsx', 'components/lite/lite-home.tsx']) expect(read(home), home).not.toContain('CropRemindersHomeCard')
