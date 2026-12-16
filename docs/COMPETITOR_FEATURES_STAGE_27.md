@@ -1,6 +1,6 @@
 # Competitor features stage 27 — "आमची हमी" (Our promise) page
 
-**Status: built and checked 2026-12-15; deployment below.** From the owner's report "DukaanSathi + Synqora: अंतिम
+**Status: deployed to production 2026-12-15 (release `987e434`).** From the owner's report "DukaanSathi + Synqora: अंतिम
 अहवाल" (P1 plan, feature 33 "ग्राहकांचा data दुकानाचाच, commission नाही, ही हमी — P1 बनवायचं (website वर)"; the
 week-4 plan calls it "हमी पान (33)"), the owner's choice "अहवालातलं पुढचं P1 काम (शिफारस)" after stage 25. Built on
 the owner's standing "dont ask me do on your own"; the decisions below can be changed on the owner's word.
@@ -75,3 +75,9 @@ lint, typecheck, unit 936/936 (58 files), build pass; e2e on a local Pro server 
 22 6/6; phone 360 px in Marathi (promise page, landing page) and English (customers page): no sideways scrolling.
 
 Words: [COMPETITOR_FEATURES_STAGE_27_MARATHI.md](COMPETITOR_FEATURES_STAGE_27_MARATHI.md) (26 new).
+
+## Production (2026-12-15)
+
+Health shows release `987e434`; `/promise` answers 200 signed out; e2e stage 27 against `https://dukaansathi.co.in`
+(Lite on) 2/2; no runtime errors since the release; no test shops, customers, setup rows or offerings left and the
+test accounts' language is back to English (checked with SQL; no real shop touched).
