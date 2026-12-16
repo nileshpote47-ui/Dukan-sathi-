@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Cake, CalendarCheck, CalendarClock, FileSpreadsheet, HeartHandshake, MessageSquareHeart, Plus, QrCode, Send, ShieldCheck, Sprout, Tag, Users } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Cake, CalendarCheck, CalendarClock, FileSpreadsheet, Flag, HeartHandshake, MessageSquareHeart, Plus, QrCode, Send, ShieldCheck, Sprout, Tag, Users } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ContactEdit } from '@/components/customers/contact-edit'
@@ -13,13 +13,16 @@ import { EmptyState } from '@/components/ui/states'
 import { requireOnboardedBusiness } from '@/lib/auth/dal'
 import { CROPS_PATH, type CropKind } from '@/lib/config/crops'
 import { BIRTHDAYS_PATH, COMEBACK_PATH, CUSTOMER_AWAY_DAYS, CUSTOMERS_FILE_PATH, CUSTOMERS_PATH, CUSTOMERS_SEND_PATH } from '@/lib/config/customers'
+import { LOCAL_EVENTS_PATH } from '@/lib/config/local-events'
 import { PROMISE_PATH } from '@/lib/config/promise'
 import { readyToolPath } from '@/lib/config/ready'
 import { birthdayOf, birthdaysToday, formatBirthday } from '@/lib/customers/birthdays'
 import { daysSinceSowing, dueReminders, isFarmShop } from '@/lib/customers/crops'
 import { AWAY_PARAM, groupCounts, groupFilterFrom, type GroupFilter, groupQuery, inGroup, sameFilter, UNGROUPED_PARAM } from '@/lib/customers/groups'
+import { eventsForOffer, eventWhen } from '@/lib/customers/local-events'
 import { isAway, visitLabel, type VisitLabel } from '@/lib/customers/visits'
 import { listCropSteps, listCustomerCrops } from '@/lib/data/crops'
+import { listLocalEvents } from '@/lib/data/local-events'
 import { listWhatsAppContacts } from '@/lib/data/publishing'
 import { getTranslator, type MessageKey } from '@/lib/i18n'
 import { getModeState } from '@/lib/modes/mode'
@@ -40,12 +43,13 @@ export const metadata: Metadata = { title: 'My customers' }
  * shops (or shops that noted crops) see each customer's crops, "पीक जोडा" and the "शेतकरी आणि पिकं" card.
  */
 export default async function CustomersPage({ searchParams }: PageProps<'/dashboard/customers'>) {
-  const [{ business, profile }, mode, contacts, crops, cropSteps] = await Promise.all([
+  const [{ business, profile }, mode, contacts, crops, cropSteps, localEvents] = await Promise.all([
     requireOnboardedBusiness(),
     getModeState(),
     listWhatsAppContacts(),
     listCustomerCrops(),
     listCropSteps(),
+    listLocalEvents(),
   ])
   const t = getTranslator(profile?.preferred_language)
   const locale = intlLocale(profile?.preferred_language)
@@ -57,6 +61,8 @@ export default async function CustomersPage({ searchParams }: PageProps<'/dashbo
   })
   const todayKey = istDateKey(new Date())
   const today = birthdaysToday(withBirthday, todayKey)
+  // Competitor features stage 32: the nearest of the shop's own local fairs whose offer can be made now.
+  const nearEvent = eventsForOffer(localEvents, todayKey)[0]
   // Competitor features stage 21: the shop's groups, and which customers the list shows.
   const groups = groupCounts(
     contacts.map((c) => ({ group: c.customer_group })),
@@ -201,6 +207,27 @@ export default async function CustomersPage({ searchParams }: PageProps<'/dashbo
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className="font-display text-lg leading-snug font-bold">{t('customers.review.cardTitle')}</span>
             <span className="text-sm text-muted-foreground">{t('customers.review.cardHelp')}</span>
+          </span>
+          <ArrowRight aria-hidden className="size-5 shrink-0" />
+        </Link>
+
+        {/* Competitor features stage 32: the shop's own local fairs and festivals (जत्रा, उत्सव), with an offer page. */}
+        <Link
+          href={nearEvent ? `${LOCAL_EVENTS_PATH}?e=${nearEvent.id}` : LOCAL_EVENTS_PATH}
+          data-testid="customers-jatra-link"
+          className={cn(
+            'flex min-h-14 items-center gap-3 rounded-3xl border p-4 shadow-card transition hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-ring',
+            nearEvent ? 'border-accent/50 bg-accent-soft' : 'border-border bg-card',
+          )}
+        >
+          <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
+            <Flag className="size-5" />
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="font-display text-lg leading-snug font-bold">{t('jatra.title')}</span>
+            <span className={cn('text-sm break-words', nearEvent ? 'font-semibold text-foreground' : 'text-muted-foreground')}>
+              {nearEvent ? t('festOffer.home.when', { festival: nearEvent.name, when: eventWhen(nearEvent, t) }) : t('jatra.cardHelp')}
+            </span>
           </span>
           <ArrowRight aria-hidden className="size-5 shrink-0" />
         </Link>

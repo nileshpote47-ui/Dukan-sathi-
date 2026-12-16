@@ -1599,6 +1599,44 @@ export type Database = {
           },
         ]
       }
+      local_events: {
+        Row: {
+          business_id: string
+          created_at: string
+          ends_on: string
+          id: string
+          name: string
+          owner_id: string
+          starts_on: string
+        }
+        Insert: {
+          business_id: string
+          created_at?: string
+          ends_on: string
+          id?: string
+          name: string
+          owner_id?: string
+          starts_on: string
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          ends_on?: string
+          id?: string
+          name?: string
+          owner_id?: string
+          starts_on?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "local_events_business_owner_fkey"
+            columns: ["business_id", "owner_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id", "owner_id"]
+          },
+        ]
+      }
       whatsapp_messages: {
         Row: {
           contact_id: string | null

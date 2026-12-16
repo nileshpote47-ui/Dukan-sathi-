@@ -21,7 +21,10 @@ export default async function PrivacyPage() {
       <h2>What we collect</h2>
       <ul>
         <li>Account: your name, email address, phone number (if you add it) and preferred language.</li>
-        <li>Your business: shop name, category, address, contact details, opening hours and marketing preferences you enter.</li>
+        <li>
+          Your business: shop name, category, address, contact details, opening hours and marketing preferences you enter,
+          and the local fairs and festivals you note (only their name and days).
+        </li>
         <li>Content you create: posts, offers, prices, reel scripts, voiceover lines, posters, pictures and voiceovers.</li>
         <li>Connected accounts: the name and id of the Facebook Page, Instagram, WhatsApp, YouTube or Google Business Profile you connect, and the access tokens the platform gives us (stored encrypted).</li>
         <li>Publishing: what was posted where and when, the result, and post statistics the platform shares (views, likes, comments) for your own posts.</li>

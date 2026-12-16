@@ -1,4 +1,4 @@
-import { ArrowLeft, CalendarHeart } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CalendarHeart, Flag } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { FestivalOfferMaker, type FestivalChoice } from '@/components/customers/festival-offer-maker'
@@ -6,6 +6,7 @@ import { EmptyState } from '@/components/ui/states'
 import { requireOnboardedBusiness } from '@/lib/auth/dal'
 import { exampleGroupFor } from '@/lib/config/category-examples'
 import { FESTIVAL_OFFER_DAYS_BEFORE } from '@/lib/config/customers'
+import { LOCAL_EVENTS_PATH } from '@/lib/config/local-events'
 import { festivalsForOffer, festivalWhen, isFestivalSlug, nextFestivalAfter } from '@/lib/customers/festival-offer'
 import { festivalToday } from '@/lib/customers/festival-today'
 import { isAway } from '@/lib/customers/visits'
@@ -42,6 +43,24 @@ export default async function FestivalOfferPage({ searchParams }: PageProps<'/da
     </header>
   )
 
+  // Competitor features stage 32: the shop's own local fairs and festivals that the calendar does not know.
+  const jatraLink = (
+    <Link
+      href={LOCAL_EVENTS_PATH}
+      data-testid="festival-jatra-link"
+      className="flex min-h-14 items-center gap-3 rounded-3xl border border-border bg-card p-4 shadow-card transition hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-ring"
+    >
+      <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
+        <Flag className="size-5" />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="font-display text-lg leading-snug font-bold">{t('jatra.title')}</span>
+        <span className="text-sm text-muted-foreground">{t('jatra.cardHelp')}</span>
+      </span>
+      <ArrowRight aria-hidden className="size-5 shrink-0" />
+    </Link>
+  )
+
   if (near.length === 0) {
     const next = nextFestivalAfter(today, group)
     return (
@@ -56,6 +75,7 @@ export default async function FestivalOfferPage({ searchParams }: PageProps<'/da
               : t('festOffer.none.body')
           }
         />
+        {jatraLink}
       </div>
     )
   }
@@ -91,6 +111,7 @@ export default async function FestivalOfferPage({ searchParams }: PageProps<'/da
         wishLine={pt('greet.festival.line')}
         optOutLine={pt('customers.send.optOutLine')}
       />
+      {jatraLink}
     </div>
   )
 }

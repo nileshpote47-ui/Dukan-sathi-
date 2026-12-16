@@ -1,6 +1,6 @@
 # Competitor features stage 31 — crops in the customer file ("पिकं CSV फाइलमध्ये")
 
-**Status: built and checked locally 2026-12-16 (Pro and Lite); deploy pending.** The owner's choice of all four next
+**Status: deployed to production 2026-12-16 (release `abcfb1b`; production e2e stages 31 + 22 9/9, test data cleaned up, no runtime errors).** The owner's choice of all four next
 items ("a b c d", 2026-12-16), item b: the customer file of stage 22 carries the farmers' crops of stage 29. Built
 on the owner's standing "dont ask me do on your own"; the decisions below can be changed on the owner's word.
 

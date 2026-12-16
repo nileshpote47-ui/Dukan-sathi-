@@ -8,6 +8,7 @@ import { StatusShareButton } from '@/components/publishing/status-share-button'
 import { BirthdaysHomeCard } from '@/components/customers/birthdays-home-card'
 import { CropRemindersHomeCard } from '@/components/customers/crop-reminders-home-card'
 import { FestivalOfferHomeCard } from '@/components/customers/festival-offer-home-card'
+import { LocalEventOfferHomeCard } from '@/components/customers/local-event-home-card'
 import { DailyPostLink } from '@/components/home/daily-post-link'
 import { CustomersHomeCard } from '@/components/customers/customers-home-card'
 import { ReadyHomeCard } from '@/components/ready/ready-tiles'
@@ -197,6 +198,8 @@ export async function LiteHome({ business, profile }: { business: Tables<'busine
 
       {/* Competitor features stage 5: festival offer, from 7 days before a festival (no credits). */}
       <FestivalOfferHomeCard t={t} category={business.business_category} />
+      {/* Competitor features stage 32: the shop's own local fair or festival, from 7 days before until its last day. */}
+      <LocalEventOfferHomeCard t={t} />
 
       {/* Competitor features stage 4: customers' birthdays today (shown only on the day). */}
       <BirthdaysHomeCard t={t} />

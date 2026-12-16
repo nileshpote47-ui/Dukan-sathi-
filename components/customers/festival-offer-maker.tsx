@@ -10,7 +10,6 @@ import { buttonVariants } from '@/components/ui/button'
 import { Chip } from '@/components/ui/chip'
 import { Textarea } from '@/components/ui/input'
 import { CUSTOMERS_PATH, FESTIVAL_OFFER_LINE_MAX } from '@/lib/config/customers'
-import type { FestivalSlug } from '@/lib/config/festivals'
 import { READY_PICTURE_SIZES, type ReadyPictureSize } from '@/lib/config/ready'
 import { cleanOfferLine, festivalOfferMessage } from '@/lib/customers/festival-offer'
 import { offerText } from '@/lib/customers/offer'
@@ -23,16 +22,20 @@ import { layoutGreeting } from '@/lib/ready/layouts'
 import { cn } from '@/lib/utils/cn'
 
 export interface FestivalChoice {
-  slug: FestivalSlug
-  /** Chip and heading name in the owner's app language ("दिवाळी"). */
+  /** The festival's slug, or (competitor features stage 32) the local event's id. */
+  slug: string
+  /** Chip and heading name in the owner's app language ("दिवाळी"), or the owner's own name of a local event. */
   label: string
   /** "आज" or "5 दिवस बाकी", in the owner's app language. */
   when: string
-  /** The festival wish in the shop's post language (owner-approved greet.festival.<slug>). */
+  /**
+   * The festival wish in the shop's post language (owner-approved greet.festival.<slug>), or for a local event the
+   * approved jatra.wish frame around the owner's own name of it.
+   */
   wish: string
 }
 
-const draftKey = (slug: FestivalSlug) => `ds-fest-offer-${slug}`
+const FESTIVAL_DRAFT_PREFIX = 'ds-fest-offer-'
 const SENT_KEY = 'ds-fest-offer-sent'
 
 /**
@@ -40,6 +43,8 @@ const SENT_KEY = 'ds-fest-offer-sent'
  * (post and full-screen status sizes, shared through the phone's menu) and into the message customers get, sent one
  * customer at a time from the owner's own WhatsApp with the stop line always added. Without an offer the picture
  * shows the plain festival wish and nothing can be sent. No AI, no credit; nothing is stored on the server.
+ * Competitor features stage 32: the same page makes the offer for the shop's own local fairs and festivals (जत्रा,
+ * उत्सव), with its own phone keys (`ds-jatra-offer-…`), picture file name and "which one?" label.
  */
 export function FestivalOfferMaker({
   festivals,
@@ -50,9 +55,13 @@ export function FestivalOfferMaker({
   brand,
   wishLine,
   optOutLine,
+  pickLabel,
+  draftPrefix = FESTIVAL_DRAFT_PREFIX,
+  sentKey = SENT_KEY,
+  fileKind = 'festival-offer',
 }: {
   festivals: FestivalChoice[]
-  initial: FestivalSlug
+  initial: string
   customers: OfferCustomer[]
   shopName: string
   footerLine: string
@@ -60,18 +69,26 @@ export function FestivalOfferMaker({
   /** The usual festival line (greet.festival.line), shown on the picture until the owner writes an offer. */
   wishLine: string
   optOutLine: string
+  /** The chips' "which one?" label; the festival page's by default. */
+  pickLabel?: string
+  /** Where the typed offer is kept on the phone, per choice (removed on Log out, LOG_OUT_PREFIXES). */
+  draftPrefix?: string
+  /** Where the "पाठवलं" ticks are kept on the phone (removed on Log out). */
+  sentKey?: string
+  fileKind?: 'festival-offer' | 'jatra-offer'
 }) {
   const { t } = useI18n()
   const id = useId()
-  const [slug, setSlug] = useState<FestivalSlug>(initial)
+  const [slug, setSlug] = useState<string>(initial)
   const festival = festivals.find((f) => f.slug === slug) ?? festivals[0]
-  const draftRaw = useStored(draftKey(festival.slug))
+  const draftKey = `${draftPrefix}${festival.slug}`
+  const draftRaw = useStored(draftKey)
   // Typed this visit, per festival; null until the owner types (the saved draft, if any, is shown until then).
-  const [typed, setTyped] = useState<Partial<Record<FestivalSlug, string>>>({})
+  const [typed, setTyped] = useState<Partial<Record<string, string>>>({})
   const offer = typed[festival.slug] ?? parseStored<string>(draftRaw) ?? ''
   const setOffer = (value: string) => {
     setTyped((all) => ({ ...all, [festival.slug]: value }))
-    writeStored(draftKey(festival.slug), value)
+    writeStored(draftKey, value)
   }
   const [size, setSize] = useState<ReadyPictureSize>('post')
   const [file, setFile] = useState<File | null>(null)
@@ -89,7 +106,7 @@ export function FestivalOfferMaker({
   return (
     <div className="flex flex-col gap-5">
       {festivals.length > 1 && (
-        <div role="group" aria-label={t('festOffer.pick')} className="flex flex-wrap gap-2">
+        <div role="group" aria-label={pickLabel ?? t('festOffer.pick')} className="flex flex-wrap gap-2">
           {festivals.map((f) => (
             <Chip key={f.slug} selected={f.slug === festival.slug} onClick={() => setSlug(f.slug)}>
               {t('festOffer.chip', { festival: f.label, when: f.when })}
@@ -129,7 +146,7 @@ export function FestivalOfferMaker({
           height={height}
           build={build}
           logoUrl={brand.logoUrl}
-          fileName={readyFileName(shopName, 'festival-offer', 'jpg')}
+          fileName={readyFileName(shopName, fileKind, 'jpg')}
           label={`${festival.wish} ${line}`}
           onFile={setFile}
           className="mx-auto max-w-sm"
@@ -173,7 +190,7 @@ export function FestivalOfferMaker({
               }
               customers={customers}
               text={message}
-              sentKey={SENT_KEY}
+              sentKey={sentKey}
               emptyHint={t('festOffer.writeFirst')}
             />
           </>
