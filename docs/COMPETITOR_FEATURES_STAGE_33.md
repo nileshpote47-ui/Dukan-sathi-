@@ -1,6 +1,6 @@
 # Competitor features stage 33 — the QR join page: customers add themselves
 
-**Status: built and checked 2026-12-16; deployment below.** The owner's request (2026-12-16, verbatim): "qr varun
+**Status: deployed to production 2026-12-16 (release `7d1eb12`; production e2e stages 33 + 4 + 24 13/13, test data cleaned up, no runtime errors).** The owner's request (2026-12-16, verbatim): "qr varun
 grahak joda madhe jyaveles coustomer qr scan karun whtsapp la massage karto mala tumchya offers pathva tya veles
 coustomer apoaap grahak list madhe jodla gela pahije" — when a customer scans the "join for offers" QR and asks for
 offers, they must land in the customer list by themselves. Built on the owner's standing "dont ask me do on your
