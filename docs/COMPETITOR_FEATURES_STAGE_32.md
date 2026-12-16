@@ -1,6 +1,6 @@
 # Competitor features stage 32 — "जत्रा / उत्सव ऑफर" (local fair offer)
 
-**Status: built and checked locally 2026-12-16 (Pro and Lite); deploy pending.** From the owner's report
+**Status: deployed to production 2026-12-16 (release `065342b`; production e2e stages 32 + 5 5/5, test data cleaned up, no runtime errors).** From the owner's report
 "DukaanSathi + Synqora: अंतिम अहवाल" (feature 11, "जत्रा, उत्सवानुसार offer सूचना"), the owner's choice of all four
 next items ("a b c d", 2026-12-16), item c. Built on the owner's standing "dont ask me do on your own"; the decisions
 below can be changed on the owner's word.
@@ -86,5 +86,7 @@ owner notes them, and the app reminds and prepares the offer at the right time.
   refusal mapping, grants, words and numbers, the pure library, the message frame, the schema, the page rules).
 - e2e on a local Pro server: `competitor-stage-32` 4/4; stages 5, 3, 29, 30 again (15 passed, 2 skipped that need a
   fixed date). Local Lite server: stage 32 4/4, stages 3 + 29 12/12, 30 2/2, 5 1/1.
+- Production (release `065342b`): e2e stages 32 + 5 5/5 (2 skipped that need a fixed date); e2e shops, customers,
+  crops and fairs left: 0; no Vercel runtime errors.
 - Phone 360 px in Marathi: the page with an event near (picture "खंडोबा यात्रा निमित्त हार्दिक शुभेच्छा"), a long
   name, the Home card and the "माझे ग्राहक" card.
