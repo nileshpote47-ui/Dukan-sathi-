@@ -17,6 +17,413 @@ export type Database = {
   }
   public: {
     Tables: {
+      agri_banned_pesticides: {
+        Row: {
+          category: string
+          checked_on: string
+          created_at: string
+          id: string
+          note: string | null
+          product: string
+          source_code: string
+        }
+        Insert: {
+          category: string
+          checked_on: string
+          created_at?: string
+          id?: string
+          note?: string | null
+          product: string
+          source_code: string
+        }
+        Update: {
+          category?: string
+          checked_on?: string
+          created_at?: string
+          id?: string
+          note?: string | null
+          product?: string
+          source_code?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agri_banned_pesticides_source_code_fkey"
+            columns: ["source_code"]
+            isOneToOne: false
+            referencedRelation: "agri_sources"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
+      agri_crop_stages: {
+        Row: {
+          code: string
+          created_at: string
+          crop_code: string
+          dap_from: number
+          dap_to: number
+          id: string
+          name_en: string
+          name_mr: string
+          note: string | null
+          stage_order: number
+          timing_source_code: string | null
+          timing_status: string
+          variety_code: string | null
+          water_l_per_plant_day: string | null
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          crop_code: string
+          dap_from: number
+          dap_to: number
+          id?: string
+          name_en: string
+          name_mr: string
+          note?: string | null
+          stage_order: number
+          timing_source_code?: string | null
+          timing_status: string
+          variety_code?: string | null
+          water_l_per_plant_day?: string | null
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          crop_code?: string
+          dap_from?: number
+          dap_to?: number
+          id?: string
+          name_en?: string
+          name_mr?: string
+          note?: string | null
+          stage_order?: number
+          timing_source_code?: string | null
+          timing_status?: string
+          variety_code?: string | null
+          water_l_per_plant_day?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agri_crop_stages_crop_code_fkey"
+            columns: ["crop_code"]
+            isOneToOne: false
+            referencedRelation: "agri_crops"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "agri_crop_stages_timing_source_code_fkey"
+            columns: ["timing_source_code"]
+            isOneToOne: false
+            referencedRelation: "agri_sources"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "agri_crop_stages_variety_code_fkey"
+            columns: ["variety_code"]
+            isOneToOne: false
+            referencedRelation: "agri_crop_varieties"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
+      agri_crop_varieties: {
+        Row: {
+          code: string
+          created_at: string
+          crop_code: string
+          id: string
+          name: string
+          source_codes: string[]
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          crop_code: string
+          id?: string
+          name: string
+          source_codes?: string[]
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          crop_code?: string
+          id?: string
+          name?: string
+          source_codes?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agri_crop_varieties_crop_code_fkey"
+            columns: ["crop_code"]
+            isOneToOne: false
+            referencedRelation: "agri_crops"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
+      agri_crops: {
+        Row: {
+          code: string
+          created_at: string
+          id: string
+          name_en: string
+          name_mr: string
+          scientific_name: string | null
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          id?: string
+          name_en: string
+          name_mr: string
+          scientific_name?: string | null
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          id?: string
+          name_en?: string
+          name_mr?: string
+          scientific_name?: string | null
+        }
+        Relationships: []
+      }
+      agri_fertigation_doses: {
+        Row: {
+          created_at: string
+          crop_code: string
+          dap: string | null
+          dose: string
+          id: string
+          main_nutrients: string | null
+          phase: string
+          products_per_acre: string
+          sort_order: number
+          source_code: string
+          source_ref: string | null
+          variety_code: string | null
+        }
+        Insert: {
+          created_at?: string
+          crop_code: string
+          dap?: string | null
+          dose: string
+          id?: string
+          main_nutrients?: string | null
+          phase: string
+          products_per_acre: string
+          sort_order: number
+          source_code: string
+          source_ref?: string | null
+          variety_code?: string | null
+        }
+        Update: {
+          created_at?: string
+          crop_code?: string
+          dap?: string | null
+          dose?: string
+          id?: string
+          main_nutrients?: string | null
+          phase?: string
+          products_per_acre?: string
+          sort_order?: number
+          source_code?: string
+          source_ref?: string | null
+          variety_code?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agri_fertigation_doses_crop_code_fkey"
+            columns: ["crop_code"]
+            isOneToOne: false
+            referencedRelation: "agri_crops"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "agri_fertigation_doses_source_code_fkey"
+            columns: ["source_code"]
+            isOneToOne: false
+            referencedRelation: "agri_sources"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "agri_fertigation_doses_variety_code_fkey"
+            columns: ["variety_code"]
+            isOneToOne: false
+            referencedRelation: "agri_crop_varieties"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
+      agri_pesticide_checks: {
+        Row: {
+          checked_on: string
+          cibrc_dose: string | null
+          created_at: string
+          crop_code: string
+          id: string
+          note: string | null
+          phi_days: string | null
+          product: string
+          source_code: string | null
+          status: string
+          use_in_source: string | null
+        }
+        Insert: {
+          checked_on: string
+          cibrc_dose?: string | null
+          created_at?: string
+          crop_code: string
+          id?: string
+          note?: string | null
+          phi_days?: string | null
+          product: string
+          source_code?: string | null
+          status: string
+          use_in_source?: string | null
+        }
+        Update: {
+          checked_on?: string
+          cibrc_dose?: string | null
+          created_at?: string
+          crop_code?: string
+          id?: string
+          note?: string | null
+          phi_days?: string | null
+          product?: string
+          source_code?: string | null
+          status?: string
+          use_in_source?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agri_pesticide_checks_crop_code_fkey"
+            columns: ["crop_code"]
+            isOneToOne: false
+            referencedRelation: "agri_crops"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "agri_pesticide_checks_source_code_fkey"
+            columns: ["source_code"]
+            isOneToOne: false
+            referencedRelation: "agri_sources"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
+      agri_recommendations: {
+        Row: {
+          category: string
+          code: string
+          created_at: string
+          id: string
+          note: string | null
+          risk: string
+          role: string
+          source_codes: string[]
+          stage_code: string
+          text_en: string
+          text_mr: string
+          valid_until: string | null
+          verification_status: string
+          version: number
+        }
+        Insert: {
+          category: string
+          code: string
+          created_at?: string
+          id?: string
+          note?: string | null
+          risk: string
+          role?: string
+          source_codes: string[]
+          stage_code: string
+          text_en: string
+          text_mr: string
+          valid_until?: string | null
+          verification_status: string
+          version?: number
+        }
+        Update: {
+          category?: string
+          code?: string
+          created_at?: string
+          id?: string
+          note?: string | null
+          risk?: string
+          role?: string
+          source_codes?: string[]
+          stage_code?: string
+          text_en?: string
+          text_mr?: string
+          valid_until?: string | null
+          verification_status?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agri_recommendations_stage_code_fkey"
+            columns: ["stage_code"]
+            isOneToOne: false
+            referencedRelation: "agri_crop_stages"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
+      agri_sources: {
+        Row: {
+          checked_on: string | null
+          code: string
+          created_at: string
+          geography: string | null
+          id: string
+          licence_note: string | null
+          notes: string | null
+          organisation: string
+          priority_level: number | null
+          published_on: string | null
+          source_kind: string
+          status: string
+          title: string
+          url: string | null
+        }
+        Insert: {
+          checked_on?: string | null
+          code: string
+          created_at?: string
+          geography?: string | null
+          id?: string
+          licence_note?: string | null
+          notes?: string | null
+          organisation: string
+          priority_level?: number | null
+          published_on?: string | null
+          source_kind: string
+          status?: string
+          title: string
+          url?: string | null
+        }
+        Update: {
+          checked_on?: string | null
+          code?: string
+          created_at?: string
+          geography?: string | null
+          id?: string
+          licence_note?: string | null
+          notes?: string | null
+          organisation?: string
+          priority_level?: number | null
+          published_on?: string | null
+          source_kind?: string
+          status?: string
+          title?: string
+          url?: string | null
+        }
+        Relationships: []
+      }
       auth_rate_counters: {
         Row: {
           action: string
