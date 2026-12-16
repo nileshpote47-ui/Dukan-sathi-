@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Checkbox, Select } from '@/components/ui/input'
 import { useToast } from '@/components/ui/toast'
 import { CUSTOMER_BATCH_MAX } from '@/lib/config/customers'
-import { OPT_IN_SOURCES } from '@/lib/config/publishing'
+import { OWNER_OPT_IN_SOURCES } from '@/lib/config/publishing'
 import { canPickContacts, pickedCustomers, type PickedContact, type PickedCustomer } from '@/lib/customers/contacts'
 import type { MessageKey } from '@/lib/i18n'
 import { useI18n } from '@/lib/i18n/provider'
@@ -37,7 +37,7 @@ export function PickContacts({ businessName }: { businessName: string }) {
   )
   const [picked, setPicked] = useState<PickedCustomer[]>([])
   const [notes, setNotes] = useState<{ skipped: number; cut: number }>({ skipped: 0, cut: 0 })
-  const [source, setSource] = useState<(typeof OPT_IN_SOURCES)[number]>('in_person')
+  const [source, setSource] = useState<(typeof OWNER_OPT_IN_SOURCES)[number]>('in_person')
   const [consent, setConsent] = useState(false)
   // Competitor features stage 21: one group for the new customers picked this time ('' = none).
   const [group, setGroup] = useState('')
@@ -112,8 +112,8 @@ export function PickContacts({ businessName }: { businessName: string }) {
           <label htmlFor={sourceId} className="text-sm font-semibold">
             {t('publishing.contacts.source')}
           </label>
-          <Select id={sourceId} value={source} onChange={(e) => setSource(e.target.value as (typeof OPT_IN_SOURCES)[number])}>
-            {OPT_IN_SOURCES.map((value) => (
+          <Select id={sourceId} value={source} onChange={(e) => setSource(e.target.value as (typeof OWNER_OPT_IN_SOURCES)[number])}>
+            {OWNER_OPT_IN_SOURCES.map((value) => (
               <option key={value} value={value}>
                 {t(`publishing.contacts.source.${value}` as MessageKey)}
               </option>

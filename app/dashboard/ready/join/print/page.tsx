@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation'
 import { JoinSheet } from '@/components/ready/join-maker'
 import { PrintButton } from '@/components/setup/print-button'
 import { requireOnboardedBusiness } from '@/lib/auth/dal'
+import { getJoinPageUrl } from '@/lib/data/join'
 import { getReadyBrand, pictureLanguage } from '@/lib/data/ready'
 import { getTranslator } from '@/lib/i18n'
 import { buildJoinCard } from '@/lib/ready/join'
@@ -13,9 +14,9 @@ export const metadata: Metadata = { title: 'Print QR to join for offers', robots
 
 /** The "ऑफरसाठी जोडा" QR on one A4 page; printing to PDF works from the same menu (competitor features stage 4). */
 export default async function JoinPrintPage() {
-  const { business, profile } = await requireOnboardedBusiness()
+  const [{ business, profile }, joinUrl] = await Promise.all([requireOnboardedBusiness(), getJoinPageUrl()])
   const language = pictureLanguage(business, profile)
-  const card = buildJoinCard(business, getTranslator(language), language)
+  const card = buildJoinCard(business, getTranslator(language), language, joinUrl)
   if (!card) redirect('/dashboard/ready/join')
   const brand = await getReadyBrand()
   const t = getTranslator(profile?.preferred_language)

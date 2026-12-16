@@ -7,6 +7,7 @@ import { PrintButton } from '@/components/setup/print-button'
 import { requireOnboardedBusiness } from '@/lib/auth/dal'
 import { readyToolPath } from '@/lib/config/ready'
 import { GOOGLE_REVIEW_LINK_HOSTS } from '@/lib/config/setup'
+import { getJoinPageUrl } from '@/lib/data/join'
 import { getReadyBrand, pictureLanguage } from '@/lib/data/ready'
 import { getSetupState } from '@/lib/data/setup'
 import { getTranslator } from '@/lib/i18n'
@@ -17,10 +18,11 @@ export const metadata: Metadata = { title: 'Print QR stand', robots: { index: fa
 
 /** The QR stand on one A4 page with the QR codes the owner kept ticked (`?show=`); printing to PDF works from the same menu. */
 export default async function QrStandPrintPage({ searchParams }: { searchParams: Promise<{ show?: string | string[] }> }) {
-  const [{ business, profile }, state, { show }] = await Promise.all([requireOnboardedBusiness(), getSetupState(), searchParams])
+  const [{ business, profile }, state, { show }, joinUrl] = await Promise.all([requireOnboardedBusiness(), getSetupState(), searchParams, getJoinPageUrl()])
   const language = pictureLanguage(business, profile)
   const reviewLink = state?.setup?.google_review_url ? googleLink(state.setup.google_review_url, GOOGLE_REVIEW_LINK_HOSTS) : null
-  const stand = buildQrStand(business, reviewLink, getTranslator(language), language)
+  // Competitor features stage 33: the join QR opens the shop's join page (customers add themselves).
+  const stand = buildQrStand(business, reviewLink, getTranslator(language), language, joinUrl)
   const chosen = parseStandKinds(show)
   const blocks = chosenBlocks(stand, chosen)
   if (blocks.length === 0) redirect(readyToolPath('stand'))

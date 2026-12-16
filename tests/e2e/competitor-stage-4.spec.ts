@@ -66,17 +66,17 @@ test.afterAll(async () => {
   await cleanupBusinesses(users.a, users.b)
 })
 
-test('join QR: a ready tool that opens WhatsApp to the shop, shared as a picture and printed on A4', async ({ page }) => {
+test('join QR: a ready tool that opens the shop\'s join page, shared as a picture and printed on A4', async ({ page }) => {
   const errors = trackPageErrors(page)
   await login(page, users.a, '/dashboard/ready')
   await page.getByRole('main').getByRole('link', { name: /QR to join for offers/ }).click()
   await expect(page).toHaveURL(/\/dashboard\/ready\/join$/)
   await expect(page.getByRole('heading', { name: 'QR to join for offers', level: 1 })).toBeVisible()
 
-  // The message the customer's WhatsApp sends, in the shop's post language (English for the test shop).
-  await expect(page.getByRole('heading', { name: 'The message your customer sends you' })).toBeVisible()
-  await expect(page.getByText(`Hello ${SHOP}, please send me your offers on WhatsApp.`)).toBeVisible()
-  await expect(page.getByText('For "How did they agree?" choose "They messaged us on WhatsApp".', { exact: false })).toBeVisible()
+  // Since stage 33 the QR opens the shop's join page, where customers add themselves (tests/e2e/competitor-stage-33.spec.ts).
+  await expect(page.getByRole('heading', { name: 'How it works' })).toBeVisible()
+  await expect(page.getByText('They type their mobile number (and their name, if they like) and tap "Yes, send me offers".')).toBeVisible()
+  await expect(page.getByTestId('join-open-page')).toHaveAttribute('href', /\/j\/[A-HJ-NP-Z2-9]{8}$/)
 
   const share = page.getByRole('button', { name: 'Share', exact: true })
   await expect(share).toBeEnabled(saved)

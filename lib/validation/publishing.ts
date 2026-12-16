@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { CUSTOMER_BATCH_MAX, CUSTOMER_GROUP_MAX } from '@/lib/config/customers'
-import { CHANNELS, OPT_IN_SOURCES, PUBLISHING_LIMITS } from '@/lib/config/publishing'
+import { CHANNELS, OWNER_OPT_IN_SOURCES, PUBLISHING_LIMITS } from '@/lib/config/publishing'
 import { isValidBirthday } from '@/lib/customers/birthdays'
 import { cleanGroupName } from '@/lib/customers/groups'
 import { isValidVisitDay } from '@/lib/customers/visits'
@@ -99,7 +99,7 @@ export const contactInputSchema = z
       .trim()
       .max(20)
       .refine((v) => normalizePhone(v) !== null, msg('publishing.contacts.invalidPhone')),
-    optInSource: z.enum(OPT_IN_SOURCES),
+    optInSource: z.enum(OWNER_OPT_IN_SOURCES),
     consent: z.literal(true, { error: msg('publishing.contacts.consentRequired') }),
     birthdayMonth: birthdayPart,
     birthdayDay: birthdayPart,
@@ -152,7 +152,7 @@ export const contactBatchSchema = z.object({
     )
     .min(1)
     .max(CUSTOMER_BATCH_MAX),
-  optInSource: z.enum(OPT_IN_SOURCES),
+  optInSource: z.enum(OWNER_OPT_IN_SOURCES),
   consent: z.literal(true, { error: msg('publishing.contacts.consentRequired') }),
   /** Stage 21: one group for the newly added customers ('' = none). */
   group: customerGroup,
@@ -187,7 +187,7 @@ export const contactImportSchema = z.object({
     )
     .min(1)
     .max(CUSTOMER_BATCH_MAX),
-  optInSource: z.enum(OPT_IN_SOURCES),
+  optInSource: z.enum(OWNER_OPT_IN_SOURCES),
   consent: z.literal(true, { error: msg('publishing.contacts.consentRequired') }),
 })
 export type ContactImportInput = z.infer<typeof contactImportSchema>

@@ -72,6 +72,8 @@ export const PUBLIC_ROUTES = [
   '/api/synqora/callback',
   // A shop's shared link (competitor features stage 3): keeps the code, then opens sign-up.
   '/r',
+  // A shop's join page behind its "join for offers" QR (competitor features stage 33): customers add their own number.
+  '/j',
   // Health check for uptime monitoring (no user data).
   '/api/health',
   // Search engine files.

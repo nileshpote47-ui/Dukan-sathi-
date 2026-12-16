@@ -39,6 +39,7 @@ import {
   CHANNELS,
   JOB_STATUSES,
   OPT_IN_SOURCES,
+  OWNER_OPT_IN_SOURCES,
   PUBLISH_MODES,
   PUBLISHING_ERROR_CODES,
   SOCIAL_PROVIDERS,
@@ -174,7 +175,10 @@ describe('config matches the database', () => {
     expect(tableCheck('publishing_jobs', 'publish_mode')).toEqual([...PUBLISH_MODES])
     expect(tableCheck('publishing_jobs', 'error_code')).toEqual([...PUBLISHING_ERROR_CODES])
     expect(tableCheck('whatsapp_messages', 'status')).toEqual([...WHATSAPP_MESSAGE_STATUSES])
-    expect(tableCheck('whatsapp_contacts', 'opt_in_source')).toEqual([...OPT_IN_SOURCES])
+    // The first list is what owners choose; competitor features stage 33 widened the check with 'qr_join' (latest wins).
+    expect(tableCheck('whatsapp_contacts', 'opt_in_source')).toEqual([...OWNER_OPT_IN_SOURCES])
+    const optIn = [...allMigrations.matchAll(/whatsapp_contacts_opt_in_source_check\s+check \(opt_in_source in \(([^)]*)\)\)/g)].at(-1)
+    expect([...optIn![1].matchAll(/'([^']+)'/g)].map((m) => m[1])).toEqual([...OPT_IN_SOURCES])
     // The database's retry rule mirrors isRetryableError().
     expect(publishing).toContain("p_error_code not in ('INVALID_MEDIA', 'INVALID_CONTENT', 'SCHEDULING_ERROR')")
   })

@@ -28,7 +28,7 @@ export function limitSubject(secret: string, kind: 'number' | 'address', value: 
 }
 
 /** The visitor's network address as Vercel passes it (first entry of x-forwarded-for). */
-async function visitorAddress(): Promise<string> {
+export async function visitorAddress(): Promise<string> {
   const h = await headers()
   const forwarded = h.get('x-forwarded-for')?.split(',')[0]?.trim()
   return forwarded || h.get('x-real-ip')?.trim() || 'unknown'

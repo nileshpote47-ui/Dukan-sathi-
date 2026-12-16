@@ -7,6 +7,7 @@ import { buttonVariants } from '@/components/ui/button'
 import { requireOnboardedBusiness } from '@/lib/auth/dal'
 import { readyToolPath } from '@/lib/config/ready'
 import { GOOGLE_REVIEW_LINK_HOSTS, setupStepPath } from '@/lib/config/setup'
+import { getJoinPageUrl } from '@/lib/data/join'
 import { getReadyBrand, pictureLanguage } from '@/lib/data/ready'
 import { getSetupState } from '@/lib/data/setup'
 import { getTranslator, type MessageKey } from '@/lib/i18n'
@@ -30,11 +31,12 @@ const ADD_HREFS: Record<StandKind, string> = {
  * the shop saved. Drawn in the owner's browser; nothing is generated, stored or sent; no credit is used.
  */
 export default async function QrStandPage() {
-  const [{ business, profile }, state] = await Promise.all([requireOnboardedBusiness(), getSetupState()])
+  const [{ business, profile }, state, joinUrl] = await Promise.all([requireOnboardedBusiness(), getSetupState(), getJoinPageUrl()])
   const t = getTranslator(profile?.preferred_language)
   const language = pictureLanguage(business, profile)
   const reviewLink = state?.setup?.google_review_url ? googleLink(state.setup.google_review_url, GOOGLE_REVIEW_LINK_HOSTS) : null
-  const stand = buildQrStand(business, reviewLink, getTranslator(language), language)
+  // Competitor features stage 33: the join QR opens the shop's join page (customers add themselves).
+  const stand = buildQrStand(business, reviewLink, getTranslator(language), language, joinUrl)
   const brand = stand.blocks.length > 0 ? await getReadyBrand() : null
 
   return (

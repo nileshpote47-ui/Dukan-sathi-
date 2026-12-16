@@ -8,9 +8,9 @@ import type { PreparedBusiness } from '@/lib/setup/prepared'
 /*
  * "QR स्टँड" (competitor features stage 24, from the owner's report 2026-12-15, feature 3). Pure. One A4 sheet for
  * the counter with the shop's own QR codes together: pay by UPI (the saved UPI ID, no amount), a Google review (the
- * saved review link) and "ऑफरसाठी जोडा" (WhatsApp to the shop's own number with the approved message). Only what the
- * shop saved is used; a QR whose detail is not saved is left out and the page says where to add it. Nothing is
- * generated, stored or sent by the app; the sheet is drawn in the owner's browser.
+ * saved review link) and "ऑफरसाठी जोडा" (the shop's join page, stage 33; else WhatsApp to the shop's own number with the
+ * approved message). Only what the shop saved is used; a QR whose detail is not saved is left out and the page says
+ * where to add it. Nothing is generated, stored or sent by the app; the sheet is drawn in the owner's browser.
  */
 
 /** The QR codes a stand can hold, in the order they are printed (paying first: it is what customers look for). */
@@ -49,7 +49,13 @@ type StandBusiness = Pick<PreparedBusiness, 'business_name' | 'whatsapp_number' 
  * What the stand shows, in the shop's post language (customers read it). `reviewLink` is the saved Google review
  * link, already checked to be Google's own (`googleLink()`), or null.
  */
-export function buildQrStand(business: StandBusiness, reviewLink: string | null, t: Translate, language: LanguageCode): QrStand {
+export function buildQrStand(
+  business: StandBusiness,
+  reviewLink: string | null,
+  t: Translate,
+  language: LanguageCode,
+  joinUrl: string | null = null,
+): QrStand {
   const shopName = business.business_name.replace(/\s+/g, ' ').trim()
   const blocks: StandBlock[] = []
 
@@ -60,7 +66,7 @@ export function buildQrStand(business: StandBusiness, reviewLink: string | null,
   if (reviewLink) {
     blocks.push({ kind: 'review', link: reviewLink, title: t('ready.stand.picture.reviewTitle'), codeLine: t('setup.qr.cardLine'), helpLine: t('ready.stand.picture.reviewHelp') })
   }
-  const join = buildJoinCard(business, t, language)
+  const join = buildJoinCard(business, t, language, joinUrl)
   if (join) {
     blocks.push({ kind: 'join', link: join.link, title: join.title, codeLine: join.numberLine, helpLine: join.helpLine })
   }

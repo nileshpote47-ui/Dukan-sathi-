@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
 import { Checkbox, Input, Select } from '@/components/ui/input'
 import { useToast } from '@/components/ui/toast'
-import { OPT_IN_SOURCES } from '@/lib/config/publishing'
+import { OWNER_OPT_IN_SOURCES } from '@/lib/config/publishing'
 import type { MessageKey } from '@/lib/i18n'
 import { useI18n } from '@/lib/i18n/provider'
 import { decodeMessage } from '@/lib/validation/messages'
@@ -64,7 +64,7 @@ export function ContactForm({ businessName }: { businessName: string }) {
       <BirthdayFields day={form.register('birthdayDay')} month={form.register('birthdayMonth')} error={errors.birthdayDay?.message ?? errors.birthdayMonth?.message} />
       <FormField label={t('publishing.contacts.source')} error={errors.optInSource?.message}>
         <Select {...form.register('optInSource')}>
-          {OPT_IN_SOURCES.map((source) => (
+          {OWNER_OPT_IN_SOURCES.map((source) => (
             <option key={source} value={source}>
               {t(`publishing.contacts.source.${source}` as MessageKey)}
             </option>

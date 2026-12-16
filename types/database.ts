@@ -1637,6 +1637,20 @@ export type Database = {
           },
         ]
       }
+      shop_join_links: {
+        Row: { business_id: string; code: string; created_at: string; owner_id: string }
+        Insert: { business_id: string; code: string; created_at?: string; owner_id?: string }
+        Update: { business_id?: string; code?: string; created_at?: string; owner_id?: string }
+        Relationships: [
+          {
+            foreignKeyName: "shop_join_links_business_owner_fkey"
+            columns: ["business_id", "owner_id"]
+            isOneToOne: true
+            referencedRelation: "businesses"
+            referencedColumns: ["id", "owner_id"]
+          },
+        ]
+      }
       whatsapp_messages: {
         Row: {
           contact_id: string | null
@@ -2436,6 +2450,23 @@ export type Database = {
           week_end: string
           week_start: string
         }[]
+      }
+      join_link_my_code: { Args: { p_new?: boolean }; Returns: string }
+      public_join_shop: {
+        Args: { p_code: string }
+        Returns: {
+          content_language: string | null
+          district: string | null
+          phone: string | null
+          shop_name: string
+          taluka: string | null
+          village: string | null
+          whatsapp_number: string | null
+        }[]
+      }
+      customer_join: {
+        Args: { p_code: string; p_name: string | null; p_phone: string; p_secret: string }
+        Returns: string
       }
     }
     Enums: {

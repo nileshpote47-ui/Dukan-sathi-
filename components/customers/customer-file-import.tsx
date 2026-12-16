@@ -10,7 +10,7 @@ import { Checkbox, Select } from '@/components/ui/input'
 import { useToast } from '@/components/ui/toast'
 import { CROPS_PER_CUSTOMER_MAX, type CropKind } from '@/lib/config/crops'
 import { CUSTOMER_BATCH_MAX, CUSTOMER_FILE_MAX_KB, CUSTOMER_GROUP_MAX, CUSTOMER_GROUPS_MAX, CUSTOMER_LIST_MAX } from '@/lib/config/customers'
-import { OPT_IN_SOURCES } from '@/lib/config/publishing'
+import { OWNER_OPT_IN_SOURCES } from '@/lib/config/publishing'
 import { formatBirthday } from '@/lib/customers/birthdays'
 import { filePhone, looksLikeSpreadsheetFile, readCustomerFile, type FileCustomer, type FileNotes } from '@/lib/customers/customer-file'
 import type { MessageKey } from '@/lib/i18n'
@@ -50,7 +50,7 @@ export function CustomerFileImport({
   const [customers, setCustomers] = useState<FileCustomer[]>([])
   const [notes, setNotes] = useState<FileNotes | null>(null)
   const [problem, setProblem] = useState<FileProblem | null>(null)
-  const [source, setSource] = useState<(typeof OPT_IN_SOURCES)[number]>('in_person')
+  const [source, setSource] = useState<(typeof OWNER_OPT_IN_SOURCES)[number]>('in_person')
   const [consent, setConsent] = useState(false)
   const [error, setError] = useState<MessageKey | null>(null)
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
@@ -244,8 +244,8 @@ export function CustomerFileImport({
           <label htmlFor={sourceId} className="text-sm font-semibold">
             {t('publishing.contacts.source')}
           </label>
-          <Select id={sourceId} value={source} disabled={pending} onChange={(e) => setSource(e.target.value as (typeof OPT_IN_SOURCES)[number])}>
-            {OPT_IN_SOURCES.map((value) => (
+          <Select id={sourceId} value={source} disabled={pending} onChange={(e) => setSource(e.target.value as (typeof OWNER_OPT_IN_SOURCES)[number])}>
+            {OWNER_OPT_IN_SOURCES.map((value) => (
               <option key={value} value={value}>
                 {t(`publishing.contacts.source.${value}` as MessageKey)}
               </option>

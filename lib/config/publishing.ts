@@ -50,8 +50,16 @@ export const WHATSAPP_MESSAGE_STATUSES = ['ACCEPTED', 'SENT', 'DELIVERED', 'READ
 export type WhatsAppMessageStatus = (typeof WHATSAPP_MESSAGE_STATUSES)[number]
 
 /** How the customer agreed to receive messages (WhatsApp Business Messaging Policy: opt-in required). */
-export const OPT_IN_SOURCES = ['in_person', 'paper', 'website', 'sms', 'phone_call', 'whatsapp_message'] as const
+/**
+ * How a customer agreed to WhatsApp messages (database check `whatsapp_contacts_opt_in_source_check`). 'qr_join'
+ * (competitor features stage 33) is recorded only by the shop's join page through customer_join(); owners pick from
+ * OWNER_OPT_IN_SOURCES.
+ */
+export const OPT_IN_SOURCES = ['in_person', 'paper', 'website', 'sms', 'phone_call', 'whatsapp_message', 'qr_join'] as const
 export type OptInSource = (typeof OPT_IN_SOURCES)[number]
+/** The ways an owner may say a customer agreed (everything but the join page's own 'qr_join'). */
+export const OWNER_OPT_IN_SOURCES = ['in_person', 'paper', 'website', 'sms', 'phone_call', 'whatsapp_message'] as const satisfies readonly OptInSource[]
+export type OwnerOptInSource = (typeof OWNER_OPT_IN_SOURCES)[number]
 
 /** Connection flows. One Meta login connects Facebook Pages and their linked Instagram accounts. */
 export const CONNECTORS = ['meta', 'whatsapp', 'youtube', 'google_business_profile'] as const

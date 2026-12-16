@@ -34,6 +34,12 @@ export default async function PrivacyPage() {
           For farm shops, only if you note them: the crops a customer grows and the day each was sown or planted (no
           field, area, yield or money), and your own crop reminder lines.
         </li>
+        <li>
+          Customers who join a shop&apos;s list themselves from its &quot;join for offers&quot; QR: the mobile number they
+          type, the name if they give one, and that they joined this way. They are added only to that shop&apos;s list,
+          which only its owner sees. To stop too many requests, the number and the network address are counted only as
+          keyed hashes, never stored as they are.
+        </li>
         <li>Billing: your plan, payments and invoices (card and UPI details are handled by Razorpay, never stored by us).</li>
         <li>Reminder settings: whether you want reminder emails, and, if you turn on phone notifications, that phone&apos;s push address and keys (given by your browser), and which reminders were sent.</li>
         <li>Usage and security logs: what features were used, errors and sign-in events, to keep the service working and safe.</li>

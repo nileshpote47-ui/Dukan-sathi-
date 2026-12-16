@@ -42,6 +42,8 @@ export const RATE_LIMITS = {
   crop_plan: { limit: 60, windowSeconds: 10 * 60 },
   // Competitor features stage 32: noting or removing the shop's local fairs and festivals (a few taps a year).
   local_event: { limit: 30, windowSeconds: 10 * 60 },
+  // Competitor features stage 33: making a new join QR (the old one stops); a rare tap.
+  join_link_new: { limit: 5, windowSeconds: 60 * 60 },
   // Competitor features stage 22: a customer file is added 50 customers at a time (500 = 10 saves, with room to try
   // again), and the list is downloaded on request.
   customers_import: { limit: 40, windowSeconds: 10 * 60 },
@@ -85,3 +87,18 @@ export const SIGN_IN_CODE_LIMITS = {
 } as const satisfies Record<string, { limit: number; windowSeconds: number }>
 
 export type SignInCodeLimit = keyof typeof SIGN_IN_CODE_LIMITS
+
+/**
+ * The shop's join page (competitor features stage 33): a signed-out customer adds their own number. Counted before
+ * anything is saved, by keyed hashes only (auth_rate_hit), and failing closed. Many phones share one network address
+ * on mobile data, so the address limits are generous; one number is added at most a few times an hour; one shop's
+ * page takes at most 200 joins a day (a busy fair), and the list itself stops at CUSTOMER_LIST_MAX.
+ */
+export const JOIN_LIMITS = {
+  join_address: { limit: 20, windowSeconds: 10 * 60 },
+  join_address_day: { limit: 100, windowSeconds: 24 * 60 * 60 },
+  join_number: { limit: 3, windowSeconds: 60 * 60 },
+  join_shop_day: { limit: 200, windowSeconds: 24 * 60 * 60 },
+} as const satisfies Record<string, { limit: number; windowSeconds: number }>
+
+export type JoinLimit = keyof typeof JOIN_LIMITS
