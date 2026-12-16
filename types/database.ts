@@ -1523,6 +1523,82 @@ export type Database = {
           },
         ]
       }
+      customer_crops: {
+        Row: {
+          contact_id: string
+          created_at: string
+          crop: string
+          id: string
+          owner_id: string
+          sown_on: string
+        }
+        Insert: {
+          contact_id: string
+          created_at?: string
+          crop: string
+          id?: string
+          owner_id?: string
+          sown_on: string
+        }
+        Update: {
+          contact_id?: string
+          created_at?: string
+          crop?: string
+          id?: string
+          owner_id?: string
+          sown_on?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_crops_contact_owner_fkey"
+            columns: ["contact_id", "owner_id"]
+            isOneToOne: false
+            referencedRelation: "whatsapp_contacts"
+            referencedColumns: ["id", "owner_id"]
+          },
+        ]
+      }
+      crop_reminder_steps: {
+        Row: {
+          business_id: string
+          created_at: string
+          crop: string
+          day_after: number
+          id: string
+          message: string
+          owner_id: string
+          updated_at: string
+        }
+        Insert: {
+          business_id: string
+          created_at?: string
+          crop: string
+          day_after: number
+          id?: string
+          message: string
+          owner_id?: string
+          updated_at?: string
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          crop?: string
+          day_after?: number
+          id?: string
+          message?: string
+          owner_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crop_reminder_steps_business_owner_fkey"
+            columns: ["business_id", "owner_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id", "owner_id"]
+          },
+        ]
+      }
       whatsapp_messages: {
         Row: {
           contact_id: string | null

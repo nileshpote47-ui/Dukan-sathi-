@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Cake, CalendarCheck, CalendarClock, FileSpreadsheet, MessageSquareHeart, QrCode, Send, ShieldCheck, Tag, Users } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Cake, CalendarCheck, CalendarClock, FileSpreadsheet, MessageSquareHeart, Plus, QrCode, Send, ShieldCheck, Sprout, Tag, Users } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ContactEdit } from '@/components/customers/contact-edit'
@@ -11,12 +11,15 @@ import { buttonVariants } from '@/components/ui/button'
 import { chipVariants } from '@/components/ui/chip'
 import { EmptyState } from '@/components/ui/states'
 import { requireOnboardedBusiness } from '@/lib/auth/dal'
+import { CROPS_PATH, type CropKind } from '@/lib/config/crops'
 import { BIRTHDAYS_PATH, CUSTOMER_AWAY_DAYS, CUSTOMERS_FILE_PATH, CUSTOMERS_PATH, CUSTOMERS_SEND_PATH } from '@/lib/config/customers'
 import { PROMISE_PATH } from '@/lib/config/promise'
 import { readyToolPath } from '@/lib/config/ready'
 import { birthdayOf, birthdaysToday, formatBirthday } from '@/lib/customers/birthdays'
+import { daysSinceSowing, dueReminders, isFarmShop } from '@/lib/customers/crops'
 import { AWAY_PARAM, groupCounts, groupFilterFrom, type GroupFilter, groupQuery, inGroup, sameFilter, UNGROUPED_PARAM } from '@/lib/customers/groups'
 import { isAway, visitLabel, type VisitLabel } from '@/lib/customers/visits'
+import { listCropSteps, listCustomerCrops } from '@/lib/data/crops'
 import { listWhatsAppContacts } from '@/lib/data/publishing'
 import { getTranslator, type MessageKey } from '@/lib/i18n'
 import { getModeState } from '@/lib/modes/mode'
@@ -33,10 +36,17 @@ export const metadata: Metadata = { title: 'My customers' }
  * Stage 21: each customer can be in one group of the owner's own words; chips show one group at a time
  * (`?group=<name>`, `?ungrouped=1`), and a shown group can get an offer, a new name, or be removed. Stage 28: "आज आले"
  * notes the day a customer came (or the owner sets it in the edit form); customers whose last noted visit is
- * CUSTOMER_AWAY_DAYS or more days ago show together (`?away=1`) and can get an offer, like a group.
+ * CUSTOMER_AWAY_DAYS or more days ago show together (`?away=1`) and can get an offer, like a group. Stage 29: farm
+ * shops (or shops that noted crops) see each customer's crops, "पीक जोडा" and the "शेतकरी आणि पिकं" card.
  */
 export default async function CustomersPage({ searchParams }: PageProps<'/dashboard/customers'>) {
-  const [{ business, profile }, mode, contacts] = await Promise.all([requireOnboardedBusiness(), getModeState(), listWhatsAppContacts()])
+  const [{ business, profile }, mode, contacts, crops, cropSteps] = await Promise.all([
+    requireOnboardedBusiness(),
+    getModeState(),
+    listWhatsAppContacts(),
+    listCustomerCrops(),
+    listCropSteps(),
+  ])
   const t = getTranslator(profile?.preferred_language)
   const locale = intlLocale(profile?.preferred_language)
   const active = contacts.filter((c) => !c.opted_out_at).length
@@ -67,6 +77,12 @@ export default async function CustomersPage({ searchParams }: PageProps<'/dashbo
     ...(groups.length > 0 && ungrouped > 0 ? [{ filter: { kind: 'none' } as GroupFilter, label: t('customers.group.noneCount', { n: ungrouped }) }] : []),
     ...(awayIds.size > 0 ? [{ filter: { kind: 'away' } as GroupFilter, label: t('customers.away.chip', { days: CUSTOMER_AWAY_DAYS, n: awayIds.size }) }] : []),
   ]
+  // Competitor features stage 29: farm shops (or shops that already noted crops) see the crops card and crop lines.
+  const showCrops = isFarmShop(business.business_category) || crops.length > 0 || cropSteps.length > 0
+  const cropsOf = (contactId: string) => crops.filter((c) => c.contactId === contactId)
+  const activeIds = new Set(contacts.filter((c) => !c.opted_out_at).map((c) => c.id))
+  const cropsDue = dueReminders(crops, cropSteps, todayKey).filter((r) => activeIds.has(r.crop.contactId)).length
+  const cropName = (crop: CropKind) => t(`crops.kind.${crop}`)
   const visitText = (label: VisitLabel, day: string) =>
     label.kind === 'today'
       ? t('customers.visit.today')
@@ -189,6 +205,29 @@ export default async function CustomersPage({ searchParams }: PageProps<'/dashbo
           <ArrowRight aria-hidden className="size-5 shrink-0" />
         </Link>
 
+        {/* Competitor features stage 29: farmers' crops and the shop's own crop reminders (farm shops). */}
+        {showCrops && (
+          <Link
+            href={CROPS_PATH}
+            data-testid="customers-crops-link"
+            className={cn(
+              'flex min-h-14 items-center gap-3 rounded-3xl border p-4 shadow-card transition hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-ring',
+              cropsDue > 0 ? 'border-accent/50 bg-accent-soft' : 'border-border bg-card',
+            )}
+          >
+            <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
+              <Sprout className="size-5" />
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="font-display text-lg leading-snug font-bold">{t('crops.cardTitle')}</span>
+              <span className={cn('text-sm', cropsDue > 0 ? 'font-semibold text-foreground' : 'text-muted-foreground')}>
+                {cropsDue > 0 ? t('crops.cardDue', { n: cropsDue }) : t('crops.cardHelp')}
+              </span>
+            </span>
+            <ArrowRight aria-hidden className="size-5 shrink-0" />
+          </Link>
+        )}
+
         <section aria-labelledby="list-title" className="flex flex-col gap-2">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 id="list-title" className="font-display text-lg font-bold">
@@ -279,6 +318,29 @@ export default async function CustomersPage({ searchParams }: PageProps<'/dashbo
                       </p>
                     )}
                   </div>
+                  {showCrops && (
+                    <div className="flex flex-col gap-0.5" data-testid="customer-crops">
+                      {cropsOf(contact.id).map((crop) => {
+                        const days = daysSinceSowing(crop.sownOn, todayKey) ?? 0
+                        return (
+                          <p key={crop.id} className="flex items-center gap-1.5 text-sm">
+                            <Sprout aria-hidden className="size-4 shrink-0 text-primary" />
+                            {days === 0
+                              ? t('crops.sownToday', { crop: cropName(crop.crop) })
+                              : t('crops.sownDays', { crop: cropName(crop.crop), days, date: formatDayKeyWithYear(crop.sownOn, locale) })}
+                          </p>
+                        )
+                      })}
+                      <Link
+                        href={`${CROPS_PATH}?customer=${contact.id}#add`}
+                        aria-label={t('crops.addForLabel', { name: contact.name ?? contact.phone_e164 })}
+                        className="inline-flex min-h-11 items-center gap-1 self-start text-sm font-semibold text-primary hover:underline"
+                      >
+                        <Plus aria-hidden className="size-4" />
+                        {t('crops.addFor')}
+                      </Link>
+                    </div>
+                  )}
                   <ContactEdit
                     id={contact.id}
                     name={contact.name ?? contact.phone_e164}

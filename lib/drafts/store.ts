@@ -20,7 +20,7 @@ export const DRAFT_PREFIX = 'ds-draft:'
  * What "Log out" removes from the phone: the stage 15 drafts and the customer pages' offer words and "पाठवलं" ticks
  * (stages 3 to 5), so the next person on a shared phone sees none of them. Other keys (e.g. `ds_fonts`) stay.
  */
-export const LOG_OUT_PREFIXES = [DRAFT_PREFIX, 'ds-offer-draft', 'ds-offer-sent', 'ds-fest-offer-', 'ds-bday-sent', 'ds-list-sent', 'ds-review-sent'] as const
+export const LOG_OUT_PREFIXES = [DRAFT_PREFIX, 'ds-offer-draft', 'ds-offer-sent', 'ds-fest-offer-', 'ds-bday-sent', 'ds-list-sent', 'ds-review-sent', 'ds-crop-sent'] as const
 
 /** One draft per box and shop: `scope` is the shop's id, so two owners on one phone never see each other's words. */
 export const draftKey = (box: string, scope: string) => `${DRAFT_PREFIX}${box}:${scope}`
