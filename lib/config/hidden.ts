@@ -3,8 +3,8 @@ import type { Channel } from '@/lib/config/publishing'
 /*
  * Feature cleanup, stage 1 (owner's choices 2026-12-17, "DukaanSathi features: काय ठेवायचं"): DukaanSathi stays a
  * marketing app with simple automation for every kind of shop. Features the owner chose to hide keep their code and
- * data, but no screen links to them and their pages send the owner back. Features the owner chose to remove are off
- * every screen here; their code and tables go in the next step, after the owner's yes.
+ * data, but no screen links to them and their pages send the owner back. Removed features (Inbox, farmers' crops)
+ * are deleted (stage 2, 2026-12-17); their old addresses still send the owner back.
  */
 
 /** Channels hidden from connecting and publishing (Google Business Profile and YouTube APIs are not approved). */

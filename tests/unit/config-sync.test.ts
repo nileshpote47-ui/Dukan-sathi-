@@ -5,15 +5,6 @@ import { BUSINESS_CATEGORIES } from '@/lib/config/categories'
 import { CONTENT_STATUSES, CONTENT_TYPES } from '@/lib/config/content'
 import { LANGUAGE_CODES } from '@/lib/config/languages'
 import { APP_MODES } from '@/lib/config/modes'
-import {
-  CROP_KINDS,
-  CROP_SOWN_EARLIEST,
-  CROP_STEP_DAY_MAX,
-  CROP_STEP_TEXT_MAX,
-  CROP_STEP_TEXT_MIN,
-  CROP_STEPS_PER_CROP_MAX,
-  CROPS_PER_CUSTOMER_MAX,
-} from '@/lib/config/crops'
 import { OFFERING_KINDS, OFFERINGS_MAX } from '@/lib/config/offerings'
 import { WEEKDAYS } from '@/lib/config/opening-hours'
 import { CONTACT_METHODS, PROMOTIONAL_STYLES, TONES } from '@/lib/config/marketing'
@@ -227,20 +218,6 @@ describe('config matches the database', () => {
     const reserved = /select p_slug = any \(array\[([^\]]*)\]/.exec(migration)
     expect([...reserved![1].matchAll(/'([^']+)'/g)].map((m) => m[1])).toEqual([...RESERVED_SITE_SLUGS])
     expect(migration).toContain(`'${WEBSITE_BUCKET}'`)
-  })
-
-  it('farmers\' crops and the crop reminder plan (competitor features stage 29)', () => {
-    const migration = read(migrationFiles.filter((f) => f.endsWith('_customer_crops.sql')))
-    // Both tables carry the same crop list.
-    const lists = [...migration.matchAll(/\bcrop text\b[^,]*?check \(crop in \(([^)]*)\)/g)]
-    expect(lists).toHaveLength(2)
-    for (const list of lists) expect([...list[1].matchAll(/'([^']+)'/g)].map((m) => m[1])).toEqual([...CROP_KINDS])
-    expect(checkValues('crop')).toEqual([...CROP_KINDS])
-    expect(migration).toContain(`sown_on >= date '${CROP_SOWN_EARLIEST}'`)
-    expect(migration).toContain(`k.contact_id = c.contact_id) > ${CROPS_PER_CUSTOMER_MAX}`)
-    expect(migration).toContain(`) > ${CROP_STEPS_PER_CROP_MAX}`)
-    expect(migration).toContain(`day_after between 1 and ${CROP_STEP_DAY_MAX}`)
-    expect(migration).toContain(`char_length(message) between ${CROP_STEP_TEXT_MIN} and ${CROP_STEP_TEXT_MAX}`)
   })
 
   it('every category has an English label', () => {

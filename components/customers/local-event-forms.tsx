@@ -97,16 +97,16 @@ export function LocalEventRemoveButton({ id, label }: { id: string; label: strin
       {confirming ? (
         <span className="flex items-center gap-1">
           <Button variant="ghost" size="sm" onClick={() => setConfirming(false)}>
-            {t('crops.plan.cancel')}
+            {t('jatra.cancel')}
           </Button>
           <Button variant="danger" size="sm" loading={pending} onClick={remove}>
-            {t('crops.removeYes')}
+            {t('jatra.removeYes')}
           </Button>
         </span>
       ) : (
         <Button variant="ghost" size="sm" aria-label={label} onClick={() => setConfirming(true)}>
           <Trash2 aria-hidden className="size-4" />
-          {t('crops.remove')}
+          {t('jatra.remove')}
         </Button>
       )}
       <ActionError messageKey={error} />

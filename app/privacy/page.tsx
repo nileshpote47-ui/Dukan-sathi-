@@ -31,8 +31,6 @@ export default async function PrivacyPage() {
         <li>
           WhatsApp customers you add yourself, with their consent record and, only if you note them, their group, birthday
           (day and month, no year) and the day they last came to your shop (only the date, nothing else about the visit).
-          For farm shops, only if you note them: the crops a customer grows and the day each was sown or planted (no
-          field, area, yield or money), and your own crop reminder lines.
         </li>
         <li>
           Customers who join a shop&apos;s list themselves from its &quot;join for offers&quot; QR: the mobile number they

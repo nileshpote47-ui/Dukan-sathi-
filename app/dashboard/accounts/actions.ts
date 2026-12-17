@@ -2,7 +2,6 @@
 
 import { revalidatePath } from 'next/cache'
 import { requireOnboardedBusiness } from '@/lib/auth/dal'
-import { CROPS_PATH } from '@/lib/config/crops'
 import { BIRTHDAYS_PATH, CUSTOMERS_FILE_PATH, CUSTOMERS_PATH, CUSTOMERS_SEND_PATH, FESTIVAL_OFFER_PATH } from '@/lib/config/customers'
 import { allowRequest } from '@/lib/security/rate-limit'
 import { removeCustomerGroup, renameCustomerGroup } from '@/lib/services/customer-groups'
@@ -92,15 +91,14 @@ export async function addContactsAction(input: unknown): Promise<ActionResult<{ 
  */
 export async function importContactsAction(
   input: unknown,
-): Promise<ActionResult<{ added: number; existing: number; crops: number; cropsFailed: boolean }>> {
+): Promise<ActionResult<{ added: number; existing: number }>> {
   await requireOnboardedBusiness()
   const parsed = contactImportSchema.safeParse(input)
   if (!parsed.success) return validationFailure(parsed.error)
   if (!(await allowRequest('customers_import'))) return { ok: false, error: 'errors.rateLimited' }
   const result = await importWhatsAppContacts(parsed.data)
   revalidateCustomers()
-  if (result.ok && (result.crops > 0 || result.cropsFailed)) revalidatePath(CROPS_PATH)
-  return result.ok ? { ok: true, data: { added: result.added, existing: result.existing, crops: result.crops, cropsFailed: result.cropsFailed } } : result
+  return result.ok ? { ok: true, data: { added: result.added, existing: result.existing } } : result
 }
 
 /** A customer's name, group or birthday changed on "माझे ग्राहक" (competitor features stage 4; group: stage 21). */

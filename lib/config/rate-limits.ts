@@ -37,9 +37,6 @@ export const RATE_LIMITS = {
   customer_visit: { limit: 200, windowSeconds: 10 * 60 },
   // Competitor features stage 21: renaming or removing a customer group (a few taps while tidying the groups).
   customer_group: { limit: 30, windowSeconds: 10 * 60 },
-  // Competitor features stage 29: noting or removing farmers' crops at the counter, and writing the crop reminder plan.
-  customer_crop: { limit: 120, windowSeconds: 10 * 60 },
-  crop_plan: { limit: 60, windowSeconds: 10 * 60 },
   // Competitor features stage 32: noting or removing the shop's local fairs and festivals (a few taps a year).
   local_event: { limit: 30, windowSeconds: 10 * 60 },
   // Competitor features stage 33: making a new join QR (the old one stops); a rare tap.

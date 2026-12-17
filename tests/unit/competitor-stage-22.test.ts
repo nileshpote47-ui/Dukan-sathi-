@@ -271,10 +271,9 @@ describe('the download', () => {
     expect(route).toContain("'Cache-Control': 'no-store'")
     expect(route).toContain("'X-Content-Type-Options': 'nosniff'")
     expect(route).not.toMatch(/\.upload\(|storage\.from/)
-    // Stage 31 added the crops query: still only error codes are logged.
-    expect(route.match(/log\.\w+\(/g)).toEqual(['log.error(', 'log.error('])
+    // Only error codes are logged (the crops query was removed with the crops, 2026-12-17).
+    expect(route.match(/log\.\w+\(/g)).toEqual(['log.error('])
     expect(route).toContain("log.error('[customers] download', error.code)")
-    expect(route).toContain("log.error('[customers] download crops', crops.error.code)")
   })
 })
 

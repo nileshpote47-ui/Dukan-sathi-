@@ -20,6 +20,12 @@ Never mark a future phase complete. Never repeat a completed phase.
 
 ---
 
+## FEATURE CLEANUP — STAGE 2: farm parts deleted (owner's yes "Delete करा", 2026-12-17)
+
+**Status: BUILT ON BRANCH `cleanup/stage-2-remove-crops`; the drop migration `20261217073000_drop_crops_and_agri.sql` is applied only after the owner's yes on the preview and the merge.** Deleted: farmers' crops and crop reminders (stage 29: pages, components, lib, data, services, validation, words, tests) and the crops column of the customer file (stage 31). Migration drops `customer_crops`, `crop_reminder_steps` and their functions, and the 9 Smart Crop Saathi `agri_*` tables. Backup first (project files, `dukaansathi-backup-2026-12-17`: the schema and seed migrations with every agri row, and the 2 crop reminder rows; `customer_crops` had 0 rows).
+
+---
+
 ## FEATURE CLEANUP — STAGE 1: hide and remove (owner's choices 2026-12-17)
 
 **Status: MERGED to main on the owner's yes ("Live करा", 2026-12-17); no database change.** The owner picked every feature's fate on the page "DukaanSathi features: काय ठेवायचं". Hidden (code and data kept): Google Business Profile and YouTube channels, birthdays, customer groups, customer CSV file, last visit, "परत या" message, nearby comparison, Synqora study. Removed from every screen: Inbox (page deleted), farmers and crops with crop reminders and the crops CSV column (code and tables deleted in the next step after the owner's yes, with the 9 Smart Crop Saathi tables, backup first). One place: `lib/config/hidden.ts`. Details: [docs/FEATURE_CLEANUP_STAGE_1.md](docs/FEATURE_CLEANUP_STAGE_1.md).

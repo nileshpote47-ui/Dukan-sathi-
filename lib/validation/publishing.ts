@@ -5,7 +5,6 @@ import { isValidBirthday } from '@/lib/customers/birthdays'
 import { cleanGroupName } from '@/lib/customers/groups'
 import { isValidVisitDay } from '@/lib/customers/visits'
 import { istDateKey } from '@/lib/utils/datetime'
-import { fileCropsSchema } from './crops'
 import { msg } from './fields'
 
 /*
@@ -180,8 +179,6 @@ export const contactImportSchema = z.object({
           birthdayDay: birthdayPart,
           /** Competitor features stage 28: the last visit from the file ('' or left out = none). */
           lastVisit: lastVisitDay,
-          /** Competitor features stage 31: the customer's crops from the file (left out = none). */
-          crops: fileCropsSchema.optional(),
         })
         .superRefine(checkBirthday),
     )

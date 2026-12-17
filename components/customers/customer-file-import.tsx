@@ -1,6 +1,6 @@
 'use client'
 
-import { Cake, CalendarCheck, FileUp, Sprout, Tag, X } from 'lucide-react'
+import { Cake, CalendarCheck, FileUp, Tag, X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useId, useState, useTransition } from 'react'
 import { importContactsAction } from '@/app/dashboard/accounts/actions'
@@ -8,7 +8,6 @@ import { ActionError } from '@/components/billing/action-error'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Checkbox, Select } from '@/components/ui/input'
 import { useToast } from '@/components/ui/toast'
-import { CROPS_PER_CUSTOMER_MAX, type CropKind } from '@/lib/config/crops'
 import { CUSTOMER_BATCH_MAX, CUSTOMER_FILE_MAX_KB, CUSTOMER_GROUP_MAX, CUSTOMER_GROUPS_MAX, CUSTOMER_LIST_MAX } from '@/lib/config/customers'
 import { OWNER_OPT_IN_SOURCES } from '@/lib/config/publishing'
 import { formatBirthday } from '@/lib/customers/birthdays'
@@ -27,20 +26,16 @@ const rowList = (rows: readonly number[]) => rows.slice(0, 8).join(', ') + (rows
  * "फाईलमधून ग्राहक जोडा" (competitor features stage 22): the owner picks a CSV file (from Excel or Google Sheets, or the
  * list downloaded earlier). It is read only on this phone; the owner checks the customers found (and can take any
  * out), says how they agreed, ticks once and saves. They go to the server CUSTOMER_BATCH_MAX at a time; customers
- * already in the list and customers marked "no" are never added. Stage 31: new customers bring their crops from the
- * file (crop words from the server, `cropNames`).
+ * already in the list and customers marked "no" are never added.
  */
 export function CustomerFileImport({
   businessName,
   existingPhones,
   existingGroups,
-  cropNames,
 }: {
   businessName: string
   existingPhones: string[]
   existingGroups: string[]
-  /** Stage 31: the app's crop words in every language, tidied (`cropNamesForFile()`). */
-  cropNames: Record<string, CropKind>
 }) {
   const { t, locale } = useI18n()
   const toast = useToast()
@@ -79,7 +74,7 @@ export function CustomerFileImport({
       return setProblem({ key: 'customers.file.error.unreadable' })
     }
     if (looksLikeSpreadsheetFile(file.name, text)) return setProblem({ key: 'customers.file.error.spreadsheet' })
-    const read = readCustomerFile(text, { existingPhones, existingGroups, room, cropNames })
+    const read = readCustomerFile(text, { existingPhones, existingGroups, room })
     setNotes(read.notes)
     if (read.newGroups.length > 0 && existingGroups.length + read.newGroups.length > CUSTOMER_GROUPS_MAX)
       return setProblem({
@@ -97,20 +92,17 @@ export function CustomerFileImport({
       const list = customers
       let added = 0
       let existing = 0
-      let crops = 0
-      let cropsFailed = false
       for (let start = 0; start < list.length; start += CUSTOMER_BATCH_MAX) {
         setProgress({ done: start, total: list.length })
         const batch = list.slice(start, start + CUSTOMER_BATCH_MAX)
         const result = await importContactsAction({
-          customers: batch.map(({ name, phone, group, birthdayMonth, birthdayDay, lastVisit, crops }) => ({
+          customers: batch.map(({ name, phone, group, birthdayMonth, birthdayDay, lastVisit }) => ({
             name,
             phone,
             group,
             birthdayMonth,
             birthdayDay,
             lastVisit,
-            crops,
           })),
           optInSource: source,
           consent: true,
@@ -126,13 +118,10 @@ export function CustomerFileImport({
         }
         added += result.data?.added ?? 0
         existing += result.data?.existing ?? 0
-        crops += result.data?.crops ?? 0
-        cropsFailed ||= result.data?.cropsFailed ?? false
       }
       setProgress(null)
       const saved = existing ? t('customers.file.savedSome', { n: added, m: existing }) : t('customers.file.saved', { n: added })
-      toast.success(crops > 0 ? `${saved} ${t('customers.file.cropsSaved', { n: crops })}` : saved)
-      if (cropsFailed) toast.error(t('customers.file.cropsFailed'))
+      toast.success(saved)
       reset()
       router.refresh()
     })
@@ -147,7 +136,6 @@ export function CustomerFileImport({
         notes.longGroup > 0 ? t('customers.file.note.longGroup', { n: notes.longGroup, max: CUSTOMER_GROUP_MAX }) : '',
         notes.badBirthday > 0 ? t('customers.file.note.badBirthday', { n: notes.badBirthday }) : '',
         notes.badVisit > 0 ? t('customers.file.note.badVisit', { n: notes.badVisit }) : '',
-        notes.badCrop > 0 ? t('customers.file.note.badCrop', { n: notes.badCrop, max: CROPS_PER_CUSTOMER_MAX }) : '',
         notes.cut > 0 ? t('customers.file.note.cut', { n: notes.cut, max: CUSTOMER_LIST_MAX }) : '',
       ].filter(Boolean)
     : []
@@ -199,7 +187,7 @@ export function CustomerFileImport({
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{customer.name}</span>
                   <span className="block text-sm text-muted-foreground">{filePhone(customer.phone)}</span>
-                  {(customer.group || customer.birthdayDay || customer.lastVisit || customer.crops) && (
+                  {(customer.group || customer.birthdayDay || customer.lastVisit) && (
                     <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm">
                       {customer.group && (
                         <span className="inline-flex min-w-0 items-center gap-1 text-primary">
@@ -219,12 +207,6 @@ export function CustomerFileImport({
                           {t('customers.visit.on', { date: formatDayKeyWithYear(customer.lastVisit, intlLocale(locale)) })}
                         </span>
                       )}
-                      {customer.crops?.map((crop) => (
-                        <span key={`${crop.crop} ${crop.sownOn}`} className="inline-flex items-center gap-1" data-testid="file-crop">
-                          <Sprout aria-hidden className="size-3.5 shrink-0 text-primary" />
-                          {t(`crops.kind.${crop.crop}` as MessageKey)} · {formatDayKeyWithYear(crop.sownOn, intlLocale(locale))}
-                        </span>
-                      ))}
                     </span>
                   )}
                 </span>
