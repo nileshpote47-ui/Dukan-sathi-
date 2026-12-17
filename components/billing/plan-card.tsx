@@ -5,6 +5,7 @@ import { SeeAll } from '@/components/ui/see-all'
 import { FEATURE_KEYS } from '@/lib/config/billing'
 import type { Plan } from '@/lib/data/billing'
 import { formatPrice } from '@/lib/billing/format'
+import { yearlyOffer } from '@/lib/billing/yearly'
 import { allowedChannels } from '@/lib/billing/channels'
 import { isBusinessProfileApproved } from '@/services/publishing/env'
 import { isImageGenerationConfigured } from '@/services/media/provider'
@@ -12,7 +13,7 @@ import type { MessageKey, Translate } from '@/lib/i18n'
 import { en } from '@/lib/i18n/messages/en'
 import { cn } from '@/lib/utils/cn'
 
-/** One plan: name, price per month, monthly limits (from the database), and an action. */
+/** One plan: name, price per month (or per year), monthly limits (from the database), and an action. */
 /**
  * The plan's one-line description in the page's language. The database holds the English text; a Marathi/Hindi
  * translation keyed by the plan's slug is used when one exists, otherwise the database text is shown.
@@ -27,7 +28,23 @@ function planDescription(plan: Plan, t: Translate): string | null {
 /** Shown on a folded card (Billing, Stage F): the points most owners decide on. The rest open under "See all". */
 const KEY_POINTS = new Set(['ai_text_generation', 'social_publishing', 'channels', 'autopilot'])
 
-export function PlanCard({ plan, t, current, action, fold }: { plan: Plan; t: Translate; current?: boolean; action?: ReactNode; fold?: boolean }) {
+export function PlanCard({
+  plan,
+  t,
+  current,
+  action,
+  fold,
+  yearly,
+}: {
+  plan: Plan
+  t: Translate
+  current?: boolean
+  action?: ReactNode
+  fold?: boolean
+  /** Show the yearly price (competitor features stage 35); plans without one keep their monthly price. */
+  yearly?: boolean
+}) {
+  const offer = yearly ? yearlyOffer(plan) : null
   const gbpReady = isBusinessProfileApproved()
   // AI pictures are switched on per environment (MEDIA_PROVIDER); never sell them as ready when off.
   const picturesReady = isImageGenerationConfigured()
@@ -73,12 +90,20 @@ export function PlanCard({ plan, t, current, action, fold }: { plan: Plan; t: Tr
         <p className="mt-1 text-sm text-muted-foreground">{planDescription(plan, t)}</p>
       </div>
       <div>
-        <p className="text-3xl font-bold">
-          {formatPrice(plan.price_paise, plan.currency)}
-          <span className="text-base font-medium text-muted-foreground"> / {t('billing.month')}</span>
+        <p className="text-3xl font-bold" data-testid="plan-price">
+          {formatPrice(offer ? offer.yearlyPaise : plan.price_paise, plan.currency)}
+          <span className="text-base font-medium text-muted-foreground"> / {t(offer ? 'billing.year' : 'billing.month')}</span>
         </p>
+        {offer && (
+          <div className="mt-2 flex flex-col gap-1 text-sm" data-testid="yearly-offer">
+            {offer.paidMonths != null && <p className="font-semibold text-success">{t('billing.yearly.deal', { n: offer.paidMonths })}</p>}
+            {offer.savingsPaise > 0 && <p>{t('billing.yearly.save', { amount: formatPrice(offer.savingsPaise, plan.currency) })}</p>}
+            <p className="text-muted-foreground">{t('billing.yearly.monthlyCredits')}</p>
+          </div>
+        )}
         {plan.price_paise > 0 && !plan.is_price_final && <p className="mt-1 text-xs text-muted-foreground">{t('billing.placeholderPrice')}</p>}
-        {plan.price_paise > 0 && plan.trial_days > 0 && (
+        {/* The free trial belongs to the monthly view (a trial is never yearly). */}
+        {plan.price_paise > 0 && plan.trial_days > 0 && !offer && (
           <p className="mt-2 inline-flex rounded-full bg-success-soft px-3 py-1 text-xs font-semibold text-success">{t('billing.trial.badge', { n: plan.trial_days })}</p>
         )}
       </div>

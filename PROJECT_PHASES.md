@@ -22,9 +22,38 @@ Never mark a future phase complete. Never repeat a completed phase.
 
 ## FEATURE CLEANUP — STAGE 1: hide and remove (owner's choices 2026-12-17)
 
-**Status: BUILT ON BRANCH `cleanup/stage-1-hide-remove`, waiting for the owner's yes on the preview. Not merged, not deployed, no database change.** The owner picked every feature's fate on the page "DukaanSathi features: काय ठेवायचं". Hidden (code and data kept): Google Business Profile and YouTube channels, birthdays, customer groups, customer CSV file, last visit, "परत या" message, nearby comparison, Synqora study. Removed from every screen: Inbox (page deleted), farmers and crops with crop reminders and the crops CSV column (code and tables deleted in the next step after the owner's yes, with the 9 Smart Crop Saathi tables, backup first). One place: `lib/config/hidden.ts`. Details: [docs/FEATURE_CLEANUP_STAGE_1.md](docs/FEATURE_CLEANUP_STAGE_1.md).
+**Status: MERGED to main on the owner's yes ("Live करा", 2026-12-17); no database change.** The owner picked every feature's fate on the page "DukaanSathi features: काय ठेवायचं". Hidden (code and data kept): Google Business Profile and YouTube channels, birthdays, customer groups, customer CSV file, last visit, "परत या" message, nearby comparison, Synqora study. Removed from every screen: Inbox (page deleted), farmers and crops with crop reminders and the crops CSV column (code and tables deleted in the next step after the owner's yes, with the 9 Smart Crop Saathi tables, backup first). One place: `lib/config/hidden.ts`. Details: [docs/FEATURE_CLEANUP_STAGE_1.md](docs/FEATURE_CLEANUP_STAGE_1.md).
 
 ---
+
+## COMPETITOR FEATURES — STAGE 35: yearly plans — 12 months for the price of 10 (requested 2026-12-16)
+
+**Status: BUILT AND CHECKED 2026-12-16; deploying.** Report feature 30, the owner's answer "हो: 12 महिने = 10 महिन्यांची किंमत". Yearly prices are plan data (`billing_plans.yearly_price_paise`): Starter ₹1,990, Growth ₹4,990, Premium ₹9,990 (Free none).
+
+What the owner sees:
+- Pricing and Billing have a "दर महिना | दर वर्षी" switch.
+- Yearly cards show the price per year, "12 महिने, 10 महिन्यांच्या किमतीत", the saving, and that limits still come every month.
+- The yearly button opens Razorpay with a yearly plan (`RAZORPAY_PLAN_*_YEARLY`, checked for period, interval, amount and currency before checkout). It shows "लवकरच" until the owner creates those plans.
+
+Rules (decided on the standing go-ahead):
+- Credits stay monthly.
+- Monthly → yearly starts at once; the monthly subscription is cancelled by the existing webhook rule.
+- A paid year blocks other plans until it ends.
+- The free Starter month can continue yearly from its end.
+- The trial stays monthly.
+- A started year is not refunded (Refund policy and Terms updated, `policiesUpdated` 2026-12-16).
+
+The interval lives in `business_subscriptions.billing_interval`. It is set only by `billing_apply_subscription_event()` from the signed webhook's notes, never changed later, and the yearly amount is checked. Migration `20261216180348_yearly_plans.sql` (applied to production 2026-12-16; pgTAP yearly_plans 22/22 + billing 36/36, rolled back; no new advisor warning).
+
+Checks (2026-12-16):
+- lint, typecheck and build pass; unit 1040/1040.
+- e2e on a local Pro server: stage 35 3/3 (including a temporary yearly subscription), stage 1 3/3, stage E payments 2/2.
+- Phone 360 px in Marathi.
+- Test data cleaned up (0 left).
+
+Words: [docs/COMPETITOR_FEATURES_STAGE_35_MARATHI.md](docs/COMPETITOR_FEATURES_STAGE_35_MARATHI.md) (17 new, 2 changed). Details: [docs/COMPETITOR_FEATURES_STAGE_35.md](docs/COMPETITOR_FEATURES_STAGE_35.md).
+
+Another session ("Smart Crop Saathi") applied its own migrations `20261216175652_smart_crop_kb`, `20261216175751_smart_crop_sources_seed` and `20261216180050_smart_crop_banana_seed` (`agri_*` tables) to the same production database on 2026-12-16. They are not in this repository and were not touched.
 
 ## COMPETITOR FEATURES — STAGE 34: reel and carousel — every function checked, simpler screens (requested 2026-12-16)
 

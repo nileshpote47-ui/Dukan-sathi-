@@ -7,17 +7,17 @@ import { siteConfig } from '@/lib/config/site'
 export const metadata: Metadata = { title: 'Cancellation & Refund Policy', alternates: { canonical: '/refund-policy' } }
 
 /*
- * Cancellation and refunds (plain language). Matches the Terms: cancelling stops the next renewal; the paid month stays
- * active. One-time payments (owner's decision 2026-12-13): not refunded once the service has started; full refund for a
+ * Cancellation and refunds (plain language). Matches the Terms: cancelling stops the next renewal; the paid month (or
+ * year, competitor features stage 35) stays active. One-time payments (owner's decision 2026-12-13): not refunded once the service has started; full refund for a
  * double charge or when we could not start it.
  */
 export default async function RefundPolicyPage() {
   const { locale, signedIn } = await getPublicPageLanguage()
   return (
-    <LegalPage locale={locale} signedIn={signedIn} title={getTranslator(locale)('legal.link.refund')} updated={siteConfig.policiesUpdated} summary={['legal.refund.s1', 'legal.refund.s2', 'legal.refund.s3', 'legal.refund.s4', 'legal.refund.s5']}>
+    <LegalPage locale={locale} signedIn={signedIn} title={getTranslator(locale)('legal.link.refund')} updated={siteConfig.policiesUpdated} summary={['legal.refund.s1', 'legal.refund.s2', 'legal.refund.s3', 'legal.refund.s6', 'legal.refund.s4', 'legal.refund.s5']}>
       <p>
-        Dukaan Sathi has a free plan and paid monthly plans. Paid plans are subscriptions paid in Indian rupees through
-        Razorpay. There are also two one-time payments: the Automatic setup (it includes the first year of your shop
+        Dukaan Sathi has a free plan and paid plans, paid every month or once a year. Paid plans are subscriptions paid
+        in Indian rupees through Razorpay. There are also two one-time payments: the Automatic setup (it includes the first year of your shop
         website) and the yearly payment for each next website year. Prices are shown on the <a href="/pricing">pricing
         page</a> and in the app before you pay.
       </p>
@@ -25,7 +25,7 @@ export default async function RefundPolicyPage() {
       <h2>Cancelling</h2>
       <ul>
         <li>You can cancel at any time in the app: open Billing and tap &quot;Cancel subscription&quot;. There is no cancellation fee.</li>
-        <li>Cancelling stops the next renewal, so you are not charged again. Your paid plan stays active until the end of the month you have already paid for; then your account moves to the free plan.</li>
+        <li>Cancelling stops the next renewal, so you are not charged again. Your paid plan stays active until the end of the month (or, for a yearly plan, the year) you have already paid for; then your account moves to the free plan.</li>
         <li>Your posts and other content stay in your account after you cancel.</li>
       </ul>
 
@@ -36,7 +36,11 @@ export default async function RefundPolicyPage() {
           monthly allowances become available as soon as you pay.
         </li>
         <li>
-          We refund the full amount if you were charged twice for the same month, charged after your cancellation took
+          A yearly payment is not refunded after that year has started, in full or in part. A yearly plan still gives its
+          allowances month by month: they reset on the 1st of every month (India time), like a monthly plan.
+        </li>
+        <li>
+          We refund the full amount if you were charged twice for the same month or year, charged after your cancellation took
           effect, or charged while your plan did not start. Write to us within 30 days of the payment (see below).
         </li>
         <li>

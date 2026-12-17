@@ -4,11 +4,16 @@
  * Payment and subscription STATE never comes from these calls: it changes only through
  * signed webhooks processed in the database (billing_process_webhook).
  */
-import type { BillingProviderId, PaidPlanSlug, ProductSlug } from '@/lib/config/billing'
+import type { BillingInterval, BillingProviderId, PaidPlanSlug, ProductSlug } from '@/lib/config/billing'
 
 export interface CreateSubscriptionInput {
   planSlug: PaidPlanSlug
-  /** Authoritative price from billing_plans (server-side), used to verify the provider plan. */
+  /**
+   * Monthly (default) or yearly (competitor features stage 35). It picks the provider plan, is written into the
+   * subscription's notes and is read back only from the signed webhook.
+   */
+  interval?: BillingInterval
+  /** Authoritative price from billing_plans for that interval (server-side), used to verify the provider plan. */
   pricePaise: number
   currency: string
   businessId: string
@@ -62,6 +67,8 @@ export interface OrderConfirmation {
 
 export interface BillingProvider {
   readonly id: BillingProviderId
+  /** Does this provider have a plan to sell for this plan and interval (e.g. a Razorpay yearly plan id is set)? */
+  offersInterval(planSlug: PaidPlanSlug, interval: BillingInterval): boolean
   /** Create a subscription for the plan (owner pays in the provider's checkout). */
   createSubscription(input: CreateSubscriptionInput): Promise<CheckoutSession>
   /** Verify the checkout signature server-side (never trust the browser's "success"). */

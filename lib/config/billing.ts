@@ -94,6 +94,19 @@ export const LOW_USAGE_SHARE = 0.2
 
 /** Razorpay subscriptions: cycles to bill before the subscription completes (10 years, monthly). */
 export const SUBSCRIPTION_TOTAL_COUNT = 120
+
+/*
+ * How often a paid plan is charged (competitor features stage 35, owner's choice 2026-12-16: a year for the price of
+ * 10 months). Mirrors the business_subscriptions.billing_interval check (config-sync test). The yearly price is plan
+ * data (billing_plans.yearly_price_paise; null = monthly only). Allowances stay monthly on every interval.
+ */
+export const BILLING_INTERVALS = ['monthly', 'yearly'] as const
+export type BillingInterval = (typeof BILLING_INTERVALS)[number]
+export const isBillingInterval = (value: unknown): value is BillingInterval => (BILLING_INTERVALS as readonly unknown[]).includes(value)
+/** Razorpay cycles to bill per interval: 10 years either way (Razorpay allows up to 100 years). */
+export const SUBSCRIPTION_TOTAL_COUNTS: Record<BillingInterval, number> = { monthly: SUBSCRIPTION_TOTAL_COUNT, yearly: 10 }
+/** The Razorpay plan period that matches each interval (checked before checkout). */
+export const RAZORPAY_PERIODS: Record<BillingInterval, string> = { monthly: 'monthly', yearly: 'yearly' }
 /** Time the owner has to complete the first payment of a new subscription. */
 export const CHECKOUT_EXPIRY_SECONDS = 60 * 60
 export const BILLING_API_TIMEOUT_MS = 15_000
