@@ -1,6 +1,6 @@
 # Competitor features stage 35 — yearly plans: 12 months for the price of 10
 
-**Status: built and checked 2026-12-16; deploying.** The yearly checkout shows "लवकरच" until the owner creates the three yearly plans in Razorpay and adds their ids to Vercel (steps in the owner's steps doc).
+**Status: deployed to production 2026-12-16 (release `2673682`; production e2e stages 35 + 1 + 13 6/6 with Lite on, no runtime errors, test data cleaned up (0 left)).** The yearly checkout shows "लवकरच" until the owner creates the three yearly plans in Razorpay and adds their ids to Vercel (steps in the owner's steps doc).
 
 ## The request
 

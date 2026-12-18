@@ -57,7 +57,7 @@ Every page keeps its address. e2e specs that switch Lite (`E2E_LITE`) are out of
 
 ## COMPETITOR FEATURES — STAGE 35: yearly plans — 12 months for the price of 10 (requested 2026-12-16)
 
-**Status: BUILT AND CHECKED 2026-12-16; deploying.** Report feature 30, the owner's answer "हो: 12 महिने = 10 महिन्यांची किंमत". Yearly prices are plan data (`billing_plans.yearly_price_paise`): Starter ₹1,990, Growth ₹4,990, Premium ₹9,990 (Free none).
+**Status: DEPLOYED to production 2026-12-16 (release `2673682`; production e2e stages 35 + 1 + 13 6/6, no runtime errors, test data cleaned up (0 left)). The yearly button says "लवकरच" until the owner creates the three Razorpay yearly plans and sets `RAZORPAY_PLAN_*_YEARLY` in Vercel.** Report feature 30, the owner's answer "हो: 12 महिने = 10 महिन्यांची किंमत". Yearly prices are plan data (`billing_plans.yearly_price_paise`): Starter ₹1,990, Growth ₹4,990, Premium ₹9,990 (Free none).
 
 What the owner sees:
 - Pricing and Billing have a "दर महिना | दर वर्षी" switch.
@@ -82,7 +82,7 @@ Checks (2026-12-16):
 
 Words: [docs/COMPETITOR_FEATURES_STAGE_35_MARATHI.md](docs/COMPETITOR_FEATURES_STAGE_35_MARATHI.md) (17 new, 2 changed). Details: [docs/COMPETITOR_FEATURES_STAGE_35.md](docs/COMPETITOR_FEATURES_STAGE_35.md).
 
-Another session ("Smart Crop Saathi") applied its own migrations `20261216175652_smart_crop_kb`, `20261216175751_smart_crop_sources_seed` and `20261216180050_smart_crop_banana_seed` (`agri_*` tables) to the same production database on 2026-12-16. They are not in this repository and were not touched.
+Another session ("Smart Crop Saathi") applied its own migrations `20261216175652_smart_crop_kb`, `20261216175751_smart_crop_sources_seed` and `20261216180050_smart_crop_banana_seed` (`agri_*` tables) to the same production database on 2026-12-16. They were not in this repository and stage 35 did not touch them; feature cleanup stage 2 later dropped them on the owner's yes (2026-12-18, backup first).
 
 ## COMPETITOR FEATURES — STAGE 34: reel and carousel — every function checked, simpler screens (requested 2026-12-16)
 
