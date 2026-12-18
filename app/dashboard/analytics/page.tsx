@@ -6,6 +6,7 @@ import { RangePicker } from '@/components/analytics/range-picker'
 import { RefreshEngagementButton } from '@/components/analytics/refresh-engagement-button'
 import { UsageList } from '@/components/billing/usage-list'
 import { PageHeader } from '@/components/layout/page-header'
+import { SectionTabs } from '@/components/ui/section-tabs'
 import { ChannelLabel } from '@/components/publishing/badges'
 import { buttonVariants } from '@/components/ui/button'
 import { Card, CardTitle } from '@/components/ui/card'
@@ -21,7 +22,6 @@ import { getBusinessAnalytics, getPlanUsage } from '@/lib/data/analytics'
 import { getTranslator, type MessageKey } from '@/lib/i18n'
 import { cn } from '@/lib/utils/cn'
 import { formatDate, formatDateTime, intlLocale } from '@/lib/utils/datetime'
-import { proOnly } from '@/components/modes/pro-gate'
 
 export const metadata: Metadata = { title: 'Analytics' }
 
@@ -32,9 +32,6 @@ const METRIC_KEYS = ['reactions', 'likes', 'comments', 'shares'] as const
  * on the screen; activity, posts, publishing, usage and downloads are folded sections that open on a tap.
  */
 export default async function AnalyticsPage({ searchParams }: PageProps<'/dashboard/analytics'>) {
-  // Lite owners see a short "this is in Pro" screen with their next step (Phase 10, Stage C).
-  const gate = await proOnly()
-  if (gate) return gate
   const [{ profile }, raw] = await Promise.all([requireOnboardedBusiness(), searchParams])
   const t = getTranslator(profile?.preferred_language)
   const locale = intlLocale(profile?.preferred_language)
@@ -55,7 +52,11 @@ export default async function AnalyticsPage({ searchParams }: PageProps<'/dashbo
 
   return (
     <>
-      <PageHeader title={t('analytics.title')} description={t('analytics.subtitle')} />
+      <PageHeader title={t('nav.analytics')} description={t('analytics.subtitle')} />
+      {/* Feature cleanup stage 3: the numbers and last week's summary are one section, "माझा हिशोब". */}
+      <div className="mb-4">
+        <SectionTabs label={t('nav.analytics')} current="/dashboard/analytics" tabs={[{ href: '/dashboard/analytics', label: t('hishob.tab.numbers') }, { href: '/dashboard/week', label: t('hishob.tab.week') }]} />
+      </div>
 
       <div className="mb-6">
         <RangePicker basePath="/dashboard/analytics" range={range} t={t} today={istDay(new Date())} />

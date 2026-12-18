@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { FestivalOfferMaker, type FestivalChoice } from '@/components/customers/festival-offer-maker'
 import { LocalEventForm, LocalEventRemoveButton } from '@/components/customers/local-event-forms'
 import { requireOnboardedBusiness } from '@/lib/auth/dal'
-import { CUSTOMERS_PATH, FESTIVAL_OFFER_DAYS_BEFORE, FESTIVAL_OFFER_PATH } from '@/lib/config/customers'
+import { FESTIVAL_OFFER_DAYS_BEFORE, FESTIVAL_OFFER_PATH } from '@/lib/config/customers'
 import { LOCAL_EVENT_DAYS_MAX, LOCAL_EVENTS_MAX } from '@/lib/config/local-events'
 import { daysBetween } from '@/lib/customers/festival-offer'
 import { eventsForOffer, eventWhen, upcomingEvents, type LocalEvent } from '@/lib/customers/local-events'
@@ -74,9 +74,10 @@ export default async function LocalEventsPage({ searchParams }: PageProps<'/dash
   return (
     <div className="flex flex-col gap-5">
       <header className="flex flex-col gap-2">
-        <Link href={CUSTOMERS_PATH} className="inline-flex min-h-11 min-w-11 items-center gap-1.5 self-start text-sm font-semibold text-primary hover:underline">
+        {/* Feature cleanup stage 3: opened from the Calendar ("माझ्या गावचा सण"). */}
+        <Link href="/dashboard/calendar" className="inline-flex min-h-11 min-w-11 items-center gap-1.5 self-start text-sm font-semibold text-primary hover:underline">
           <ArrowLeft aria-hidden className="size-4" />
-          {t('customers.title')}
+          {t('nav.calendar')}
         </Link>
         <h1 className="font-display text-2xl leading-tight font-bold">{t('jatra.title')}</h1>
         <p className="text-muted-foreground">{t('jatra.help', { n: FESTIVAL_OFFER_DAYS_BEFORE })}</p>

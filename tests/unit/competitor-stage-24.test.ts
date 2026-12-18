@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { liteTabFor } from '@/lib/config/navigation'
 import { QR_PRINT_SIZE, READY_TOOLS, readyToolPath } from '@/lib/config/ready'
 import { getTranslator } from '@/lib/i18n'
 import { en } from '@/lib/i18n/messages/en'
@@ -163,8 +162,6 @@ describe('where it lives and what it never does', () => {
   it('is a ready tool after the join QR, on the Lite Home tab', () => {
     expect(READY_TOOLS[READY_TOOLS.length - 1]).toBe('stand')
     expect(readyToolPath('stand')).toBe('/dashboard/ready/stand')
-    expect(liteTabFor('/dashboard/ready/stand')).toBe('/dashboard')
-    expect(liteTabFor('/dashboard/ready/stand/print')).toBe('/dashboard')
     expect(readyFileName('Shree Ganesh', 'qr-stand', 'png')).toBe('Shree-Ganesh-qr-stand.png')
   })
 

@@ -15,7 +15,7 @@ import { SETUP_STATUSES, SETUP_STEPS } from '@/lib/config/setup'
 import { WEBSITE_TEMPLATES } from '@/lib/config/website'
 import { SETUP_GUIDES, guideKey } from '@/lib/setup/guides'
 import { MORNING_LINE_COUNT, SPECIAL_DAY_SLUGS } from '@/lib/config/greetings'
-import { RATE_CARD_TITLES, READY_PICTURE_SIZE_KEYS } from '@/lib/config/ready'
+import { RATE_CARD_TITLES, READY_PICTURE_SIZE_KEYS, READY_TOOLS } from '@/lib/config/ready'
 
 /**
  * Pages build these keys from config values (`t(\`media.filter.${type}\` as MessageKey)`),
@@ -59,7 +59,9 @@ const families: [string, readonly string[]][] = [
   ['ready.rate.picture', RATE_CARD_TITLES],
   ['ready.size', READY_PICTURE_SIZE_KEYS],
   ['ready.card.missing', ['contact', 'address', 'qr']],
-  ['ready', ['rate', 'card', 'greet', 'review', 'upi', 'join'].flatMap((key) => [`${key}.title`, `${key}.desc`])],
+  ['ready', ['rate', 'card', 'greet', 'review', 'upi', 'join', 'stand', 'festGreet'].flatMap((key) => [`${key}.title`, `${key}.desc`])],
+  // Feature cleanup stage 3: the tabs inside each ready group.
+  ['ready.tab', READY_TOOLS],
 ]
 
 describe('config-driven translation keys', () => {

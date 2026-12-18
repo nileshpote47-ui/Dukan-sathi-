@@ -2,6 +2,7 @@ import { ImageIcon } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { PageHeader } from '@/components/layout/page-header'
+import { SectionTabs } from '@/components/ui/section-tabs'
 import { MediaStatusBadge, MediaTypeBadge } from '@/components/media/media-badges'
 import { UploadPictureButton } from '@/components/media/upload-picture-button'
 import { buttonVariants } from '@/components/ui/button'
@@ -13,7 +14,6 @@ import { getTranslator, type MessageKey } from '@/lib/i18n'
 import { cn } from '@/lib/utils/cn'
 import { formatDateTime, intlLocale } from '@/lib/utils/datetime'
 import { parseMediaListParams, type MediaListParams } from '@/lib/validation/media'
-import { proOnly } from '@/components/modes/pro-gate'
 
 export const metadata: Metadata = { title: 'Media' }
 
@@ -27,9 +27,6 @@ function listHref(params: MediaListParams, overrides: Partial<MediaListParams>) 
 }
 
 export default async function MediaPage({ searchParams }: PageProps<'/dashboard/media'>) {
-  // Lite owners see a short "this is in Pro" screen with their next step (Phase 10, Stage C).
-  const gate = await proOnly()
-  if (gate) return gate
   const [{ profile }, raw] = await Promise.all([requireOnboardedBusiness(), searchParams])
   const params = parseMediaListParams(raw)
   const { items, total } = await listMediaAssets(params)
@@ -41,6 +38,10 @@ export default async function MediaPage({ searchParams }: PageProps<'/dashboard/
   return (
     <>
       <PageHeader title={t('media.title')} description={t('media.subtitle')} actions={<UploadPictureButton />} />
+      {/* Feature cleanup stage 3: photos are a tab of "माझ्या पोस्ट". */}
+      <div className="mb-4">
+        <SectionTabs label={t('nav.content')} current="/dashboard/media" tabs={[{ href: '/dashboard/content', label: t('posts.tab.posts') }, { href: '/dashboard/media', label: t('posts.tab.media') }]} />
+      </div>
 
       <nav aria-label={t('media.filter')} className="mb-4 flex flex-wrap gap-2">
         {filters.map((type) => {

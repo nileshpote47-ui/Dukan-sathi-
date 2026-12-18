@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { liteTabFor } from '@/lib/config/navigation'
 import { ITEM_LIST_MESSAGE_MAX, READY_TOOLS, readyToolPath } from '@/lib/config/ready'
 import { whatsAppSendLink } from '@/lib/customers/offer'
 import { LOG_OUT_PREFIXES } from '@/lib/drafts/store'
@@ -132,7 +131,6 @@ describe('where the list lives', () => {
   it('is a ready tool next to the rate card, on the Lite Home tab, and the item list step comes back to it', () => {
     expect(READY_TOOLS.indexOf('list')).toBe(READY_TOOLS.indexOf('rate-card') + 1)
     expect(readyToolPath('list')).toBe('/dashboard/ready/list')
-    expect(liteTabFor('/dashboard/ready/list')).toBe('/dashboard')
     expect(PROFILE_RETURN_TARGETS).toContain('list')
     expect(returnHref('list')).toBe('/dashboard/ready/list')
     expect(stepHref('offerings', 'list')).toBe('/profile/offerings?back=list')

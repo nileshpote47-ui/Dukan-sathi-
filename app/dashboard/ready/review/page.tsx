@@ -41,7 +41,7 @@ export default async function ReviewMessagePage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <ReadyHeader t={t} title={t('ready.review.title')} help={t('ready.review.help')} />
+      <ReadyHeader t={t} title={t('ready.review.title')} help={t('ready.review.help')} tool="review" />
       {link ? (
         <ReviewMessage
           initial={reviewMessage(getTranslator(pictureLanguage(business, profile)), business.business_name, link)}

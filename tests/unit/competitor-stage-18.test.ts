@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_LANGUAGE } from '@/lib/config/languages'
-import { DASHBOARD_NAV, liteTabFor } from '@/lib/config/navigation'
+import { DASHBOARD_NAV, navItemFor } from '@/lib/config/navigation'
 import { RATE_LIMITS } from '@/lib/config/rate-limits'
 import { PUBLIC_ROUTES } from '@/lib/config/site'
 import { WEEK_SUMMARY_PATH } from '@/lib/config/weekly-summary'
@@ -146,11 +146,9 @@ describe('weekly summary wiring', () => {
     expect(route).toContain('status: 401')
   })
 
-  it('opens from My Dukaan (Lite and Pro) and from Settings', () => {
-    const entry = DASHBOARD_NAV.find((item) => item.href === WEEK_SUMMARY_PATH)
-    expect(entry).toMatchObject({ labelKey: 'nav.week', comingSoon: false })
-    expect(liteTabFor(WEEK_SUMMARY_PATH)).toBe('/dashboard/my-dukaan')
-    expect(readFileSync('components/lite/lite-my-dukaan.tsx', 'utf8')).toContain('WEEK_SUMMARY_PATH')
+  it('is a tab of "माझा हिशोब" (feature cleanup stage 3) and opens from Settings', () => {
+    expect(DASHBOARD_NAV.find((item) => item.href === WEEK_SUMMARY_PATH)).toBeUndefined()
+    expect(navItemFor(WEEK_SUMMARY_PATH)?.href).toBe('/dashboard/analytics')
     expect(readFileSync('app/dashboard/settings/page.tsx', 'utf8')).toContain('id="weekly-summary"')
     expect(readFileSync('app/dashboard/week/page.tsx', 'utf8')).not.toContain('proOnly')
   })

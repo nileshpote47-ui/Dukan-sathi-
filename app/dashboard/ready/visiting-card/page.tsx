@@ -22,7 +22,7 @@ export default async function VisitingCardPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <ReadyHeader t={t} title={t('ready.card.title')} help={t('ready.card.help')} />
+      <ReadyHeader t={t} title={t('ready.card.title')} help={t('ready.card.help')} tool="visiting-card" />
       <VisitingCardMaker card={card} brand={brand} printHref="/dashboard/ready/visiting-card/print" />
       {missing.length > 0 ? (
         <section aria-labelledby="card-missing" className="flex flex-col gap-2 rounded-3xl border border-border bg-card p-4">

@@ -1,21 +1,22 @@
-import { ArrowLeft, ArrowRight, IdCard, ListOrdered, MessageSquareHeart, QrCode, ScanQrCode, Sparkles, Sunrise, Tags, UserPlus, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, ArrowRight, IdCard, ScanQrCode, Sparkles, Tags, type LucideIcon } from 'lucide-react'
 import Link from 'next/link'
-import { READY_TOOLS, readyToolPath, type ReadyTool } from '@/lib/config/ready'
+import { SectionTabs } from '@/components/ui/section-tabs'
+import { READY_TILES, readyGroupOf, readyToolPath, type ReadyTile, type ReadyTool } from '@/lib/config/ready'
 import type { MessageKey, Translate } from '@/lib/i18n'
 import { cn } from '@/lib/utils/cn'
 
-const ICONS: Record<ReadyTool, LucideIcon> = { 'rate-card': Tags, list: ListOrdered, 'visiting-card': IdCard, greeting: Sunrise, festivals: Sparkles, review: MessageSquareHeart, upi: QrCode, join: UserPlus, stand: ScanQrCode }
-const KEYS: Record<ReadyTool, string> = { 'rate-card': 'rate', list: 'list', 'visiting-card': 'card', greeting: 'greet', festivals: 'fest', review: 'review', upi: 'upi', join: 'join', stand: 'stand' }
-const toolKey = (tool: ReadyTool) => KEYS[tool]
+const ICONS: Record<ReadyTile, LucideIcon> = { 'rate-card': Tags, stand: ScanQrCode, festivals: Sparkles, 'visiting-card': IdCard }
+/** Words of each tile (ready.<key>.title / .desc): the group's name, not only its first tool. */
+const KEYS: Record<ReadyTile, string> = { 'rate-card': 'rate', stand: 'stand', festivals: 'festGreet', 'visiting-card': 'card' }
 
-/** The ready tools as big tiles (two across on a phone; an odd last tile spans both). `compact` = the Home card (titles only). */
+/** The four ready tiles (two across on a phone; an odd last tile spans both). `compact` = the Home card (titles only). */
 export function ReadyTiles({ t, compact = false }: { t: Translate; compact?: boolean }) {
   return (
     <ul className="grid grid-cols-2 gap-3">
-      {READY_TOOLS.map((tool, index) => {
+      {READY_TILES.map((tool, index) => {
         const Icon = ICONS[tool]
-        const key = toolKey(tool)
-        const wide = index === READY_TOOLS.length - 1 && READY_TOOLS.length % 2 === 1
+        const key = KEYS[tool]
+        const wide = index === READY_TILES.length - 1 && READY_TILES.length % 2 === 1
         return (
           <li key={tool} className={cn(wide && 'col-span-2')}>
             <Link
@@ -57,8 +58,26 @@ export function ReadyHomeCard({ t }: { t: Translate }) {
   )
 }
 
-/** Top of every ready page: back to the ready tools, the title and one line of help. */
-export function ReadyHeader({ t, title, help, backHref = '/dashboard/ready', backLabel }: { t: Translate; title: string; help: string; backHref?: string; backLabel?: string }) {
+/**
+ * Top of every ready page: back to the ready tools, the title, one line of help and, for a tool that is part of a
+ * group (feature cleanup stage 3), the tabs of that group.
+ */
+export function ReadyHeader({
+  t,
+  title,
+  help,
+  backHref = '/dashboard/ready',
+  backLabel,
+  tool,
+}: {
+  t: Translate
+  title: string
+  help: string
+  backHref?: string
+  backLabel?: string
+  tool?: ReadyTool
+}) {
+  const group = tool ? readyGroupOf(tool) : []
   return (
     <header className="flex flex-col gap-2">
       <Link href={backHref} className="inline-flex min-h-11 min-w-11 items-center gap-1.5 self-start text-sm font-semibold text-primary hover:underline">
@@ -66,6 +85,13 @@ export function ReadyHeader({ t, title, help, backHref = '/dashboard/ready', bac
         {backLabel ?? t('ready.title')}
       </Link>
       <h1 className="font-display text-2xl leading-tight font-bold">{title}</h1>
+      {tool && group.length > 1 && (
+        <SectionTabs
+          label={t('ready.title')}
+          current={readyToolPath(tool)}
+          tabs={group.map((item) => ({ href: readyToolPath(item), label: t(`ready.tab.${item}` as MessageKey) }))}
+        />
+      )}
       <p className="text-muted-foreground">{help}</p>
     </header>
   )

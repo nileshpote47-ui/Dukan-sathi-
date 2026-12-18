@@ -177,7 +177,7 @@ describe('screens', () => {
     expect(read('app/dashboard/setup/[step]/page.tsx')).toContain('ownerSiteUrl(site.slug)')
     expect(read('components/setup/setup-journey.tsx')).toContain('ownerSiteUrl(website.slug)')
     expect(read('app/dashboard/my-dukaan/page.tsx')).toContain('<WebsiteVisitsCard')
-    expect(read('components/lite/lite-my-dukaan.tsx')).toContain('<WebsiteVisitsCard')
+    expect(read('app/dashboard/my-dukaan/page.tsx')).toContain('<WebsiteVisitsCard')
     expect(read('app/dashboard/setup/[step]/page.tsx')).toContain('<WebsiteVisitsCard')
   })
 

@@ -6,7 +6,6 @@ import { DEFAULT_LANGUAGE, isLanguageCode, type LanguageCode } from '@/lib/confi
 import { GOOGLE_MAPS_LINK_HOSTS } from '@/lib/config/setup'
 import { getBillingOverview } from '@/lib/data/billing'
 import { getTranslator } from '@/lib/i18n'
-import { getModeState } from '@/lib/modes/mode'
 import { googleLink } from '@/lib/validation/setup'
 import { isAIConfigured } from '@/services/ai/provider'
 
@@ -19,7 +18,7 @@ export const metadata: Metadata = { title: 'Reply to a Google review' }
  * open tab while they work (competitor features stage 15: net drops).
  */
 export default async function ReviewReplyPage() {
-  const [{ business, profile }, mode, billing] = await Promise.all([requireOnboardedBusiness(), getModeState(), getBillingOverview()])
+  const [{ business, profile }, billing] = await Promise.all([requireOnboardedBusiness(), getBillingOverview()])
   const t = getTranslator(profile?.preferred_language)
   const language: LanguageCode =
     [business.content_language, profile?.preferred_language].find((code): code is LanguageCode => Boolean(code && isLanguageCode(code))) ?? DEFAULT_LANGUAGE
@@ -33,7 +32,7 @@ export default async function ReviewReplyPage() {
         title={t('reviewReply.title')}
         help={t('reviewReply.help')}
         backHref="/dashboard/my-dukaan"
-        backLabel={t(mode.mode === 'LITE' ? 'nav.lite.shop' : 'nav.myDukaan')}
+        backLabel={t('nav.myDukaan')}
       />
       <ReviewReplyForm draftScope={business.id} language={language} aiReady={isAIConfigured()} outOfUses={aiUsage ? aiUsage.remaining <= 0 : false} mapsLink={mapsLink} />
     </div>

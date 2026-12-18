@@ -32,7 +32,7 @@ export default async function JoinQrPage() {
   if (!card) {
     return (
       <div className="flex flex-col gap-5">
-        <ReadyHeader t={t} title={t('ready.join.title')} help={t('ready.join.help')} />
+        <ReadyHeader t={t} title={t('ready.join.title')} help={t('ready.join.help')} tool="join" />
         <section aria-labelledby="join-missing" className="flex flex-col gap-3 rounded-3xl border border-border bg-card p-4 shadow-card">
           <h2 id="join-missing" className="font-display text-lg font-bold">
             {t('ready.join.noNumber')}
@@ -50,7 +50,7 @@ export default async function JoinQrPage() {
   const [brand, joined] = await Promise.all([getReadyBrand(), card.joinPage ? countQrJoins() : Promise.resolve(0)])
   return (
     <div className="flex flex-col gap-5">
-      <ReadyHeader t={t} title={t('ready.join.title')} help={t('ready.join.help')} />
+      <ReadyHeader t={t} title={t('ready.join.title')} help={t('ready.join.help')} tool="join" />
       <JoinMaker card={card} brand={brand} printHref="/dashboard/ready/join/print" />
 
       {card.joinPage ? (

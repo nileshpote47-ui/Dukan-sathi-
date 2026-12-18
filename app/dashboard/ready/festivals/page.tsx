@@ -48,7 +48,7 @@ export default async function FestivalPostersPage({ searchParams }: PageProps<'/
 
   return (
     <div className="flex flex-col gap-5">
-      <ReadyHeader t={t} title={t('ready.fest.title')} help={t('ready.fest.help')} />
+      <ReadyHeader t={t} title={t('ready.fest.title')} help={t('ready.fest.help')} tool="festivals" />
       {choices.length === 0 ? (
         <p className="rounded-2xl border border-border bg-card p-4 text-muted-foreground" data-testid="poster-none">
           {t('ready.fest.none')}

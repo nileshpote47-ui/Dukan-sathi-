@@ -3,7 +3,6 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { UsageList } from '@/components/billing/usage-list'
 import { LogoutButton } from '@/components/layout/dashboard-nav'
-import { LiteMyDukaan } from '@/components/lite/lite-my-dukaan'
 import { SetupCount } from '@/components/setup/setup-journey'
 import { GoogleHealthLine } from '@/components/setup/google-health-card'
 import { setupStepPath } from '@/lib/config/setup'
@@ -22,7 +21,6 @@ import { getSetupState } from '@/lib/data/setup'
 import { getWebsiteVisits } from '@/lib/data/website-visits'
 import { listSocialAccounts } from '@/lib/data/publishing'
 import { getTranslator, type MessageKey } from '@/lib/i18n'
-import { getModeState } from '@/lib/modes/mode'
 import { formatLocation, profileCompletion } from '@/lib/utils/business'
 import { cn } from '@/lib/utils/cn'
 import { intlLocale } from '@/lib/utils/datetime'
@@ -37,9 +35,7 @@ const ON_CARDS = new Set(['/dashboard/accounts', '/dashboard/billing'])
  * and phone, connected accounts, plan and billing, and every other section of the app.
  */
 export default async function MyDukaanPage() {
-  const [{ business: b, profile }, mode] = await Promise.all([requireOnboardedBusiness(), getModeState()])
-  // Lite (Phase 10, Stage C): the shop as customers see it, with "बदला" on each part.
-  if (mode.mode === 'LITE') return <LiteMyDukaan business={b} profile={profile} />
+  const { business: b, profile } = await requireOnboardedBusiness()
   const [kit, accounts, billing, setup, visits] = await Promise.all([getBrandKit(), listSocialAccounts(), getBillingOverview(), getSetupState(), getWebsiteVisits()])
   const t = getTranslator(profile?.preferred_language)
   const completion = profileCompletion(b)

@@ -28,7 +28,6 @@ import { listSocialAccounts } from '@/lib/data/publishing'
 import { getSetupState, type SetupState } from '@/lib/data/setup'
 import { getWebsiteVisits } from '@/lib/data/website-visits'
 import { pictureLanguage } from '@/lib/data/ready'
-import { getModeState } from '@/lib/modes/mode'
 import { stepHref } from '@/lib/profile/journey'
 import { reviewMessage } from '@/lib/ready/facts'
 import { googleProfileHealth } from '@/lib/setup/google-health'
@@ -360,7 +359,7 @@ export default async function SetupStepPage({ params, searchParams }: PageProps<
   const [{ step: slug }, query] = await Promise.all([params, searchParams])
   const step: SetupStep | null = stepFromSlug(slug)
   if (!step) notFound()
-  const [{ business, profile }, state, mode] = await Promise.all([requireOnboardedBusiness(), getSetupState(), getModeState()])
+  const [{ business, profile }, state] = await Promise.all([requireOnboardedBusiness(), getSetupState()])
   if (!state) notFound()
   // The path is chosen first (one honest choice screen).
   if (!state.summary.path) redirect('/dashboard/setup')
@@ -397,7 +396,7 @@ export default async function SetupStepPage({ params, searchParams }: PageProps<
       </header>
 
       {step === 'WEBSITE' && <WebsiteStep state={state} current={current} t={t} locale={locale} paid={query.paid === 'website-yearly'} />}
-      {step === 'GOOGLE_PROFILE' && <GoogleStep state={state} current={current} fields={fields} t={t} lite={mode.mode === 'LITE'} />}
+      {step === 'GOOGLE_PROFILE' && <GoogleStep state={state} current={current} fields={fields} t={t} lite={false} />}
       {(step === 'FACEBOOK' || step === 'INSTAGRAM') && <MetaStep channel={step} current={current} fields={fields} t={t} notice={notice} />}
       {step === 'WHATSAPP' && <WhatsAppStep state={state} current={current} fields={fields} t={t} pt={getTranslator(pictureLanguage(business, profile))} />}
       {step === 'REVIEW_QR' && (

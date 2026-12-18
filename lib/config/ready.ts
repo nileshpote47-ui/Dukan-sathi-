@@ -14,6 +14,25 @@ export type ReadyTool = (typeof READY_TOOLS)[number]
 
 export const readyToolPath = (tool: ReadyTool) => `/dashboard/ready/${tool}`
 
+/**
+ * Feature cleanup stage 3 (owner's choice 2026-12-17): nine tools became four tiles. Each tile opens its first tool;
+ * the others in the group are tabs on the same pages (the rate card picture and the WhatsApp list; one QR stand with
+ * the UPI, review and join QR codes; festival posters and greetings). Every page stays where it was.
+ */
+export const READY_GROUPS = {
+  'rate-card': ['rate-card', 'list'],
+  stand: ['stand', 'upi', 'review', 'join'],
+  festivals: ['festivals', 'greeting'],
+  'visiting-card': ['visiting-card'],
+} as const satisfies Record<string, readonly ReadyTool[]>
+export type ReadyTile = keyof typeof READY_GROUPS
+export const READY_TILES = Object.keys(READY_GROUPS) as ReadyTile[]
+
+/** The tools shown as tabs with this one (only itself when it is alone). */
+export function readyGroupOf(tool: ReadyTool): readonly ReadyTool[] {
+  return (Object.values(READY_GROUPS) as readonly (readonly ReadyTool[])[]).find((group) => group.includes(tool)) ?? [tool]
+}
+
 /** Picture sizes: a post (4:5, Instagram/Facebook/WhatsApp) or a full-screen status (9:16). */
 export const READY_PICTURE_SIZES = {
   post: { width: 1080, height: 1350 },

@@ -3,7 +3,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { IdeaActions } from '@/components/home/idea-actions'
 import { RenewalCards } from '@/components/billing/renewal-cards'
-import { LiteHome } from '@/components/lite/lite-home'
+import { needsSetupCard, SetupNextCard } from '@/components/home/setup-next-card'
 import { PublishSheet } from '@/components/publishing/publish-sheet'
 import { FestivalOfferHomeCard } from '@/components/customers/festival-offer-home-card'
 import { LocalEventOfferHomeCard } from '@/components/customers/local-event-home-card'
@@ -32,7 +32,9 @@ import { cn } from '@/lib/utils/cn'
 import { intlLocale, istDateKey } from '@/lib/utils/datetime'
 import { greetingKey } from '@/lib/utils/greeting'
 import { trialDaysLeft } from '@/lib/billing/state'
-import { getModeState } from '@/lib/modes/mode'
+import { countOfferings } from '@/lib/data/offerings'
+import { getSetupState } from '@/lib/data/setup'
+import { profileProgress } from '@/lib/profile/progress'
 import { isAIConfigured } from '@/services/ai/provider'
 
 export const metadata: Metadata = { title: 'Home' }
@@ -47,18 +49,20 @@ const KIND_ICONS: Record<ReadyPostKind, LucideIcon> = { festival: CalendarHeart,
 const statusMediaFor = (media: PublishMediaOption[]) => media.find((m) => m.kind === 'video') ?? media[0] ?? null
 
 export default async function HomePage() {
-  const [{ business, profile }, mode] = await Promise.all([requireOnboardedBusiness(), getModeState()])
-  // Lite (Phase 10, Stage C): "माझा सेटअप" — one next step and today's post.
-  if (mode.mode === 'LITE') return <LiteHome business={business} profile={profile} />
+  const { business, profile } = await requireOnboardedBusiness()
   const now = new Date()
-  const [ready, week, billing, autopilotPending, attention, renewals] = await Promise.all([
+  const [ready, week, billing, autopilotPending, attention, renewals, offeringsCount, setup] = await Promise.all([
     getTodaysReadyPost(now),
     getWeeklyProgress(now),
     getBillingOverview(),
     countPendingAutopilot(),
     getAttentionSummary(),
     getRenewals(),
+    countOfferings(),
+    getSetupState(),
   ])
+  // One app (feature cleanup stage 3): the next setup step stays on top until the details and the setup are done.
+  const progress = profileProgress({ business, offeringsCount })
   // "Post now" opens the publish sheet: what it can post with, and the next free weekly slot.
   const readyItem = ready ? await getContentItem(ready.id) : null
   const [publish, nextSlot] = readyItem
@@ -92,6 +96,8 @@ export default async function HomePage() {
           {t(greetingKey().replace('greeting.', 'greetingShort.') as MessageKey)}, <span className="text-primary">{business.business_name}</span>
         </h1>
       </header>
+
+      {needsSetupCard(progress, setup) && <SetupNextCard progress={progress} setup={setup} t={t} />}
 
       {/* Today's ready post */}
       <section aria-labelledby="today-title" className="overflow-hidden rounded-3xl border border-border bg-card shadow-card">

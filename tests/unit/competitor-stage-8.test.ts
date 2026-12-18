@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { BUSINESS_CATEGORIES } from '@/lib/config/categories'
 import { hiddenPageTarget } from '@/lib/config/hidden'
-import { DASHBOARD_NAV, liteTabFor, MORE_SECTIONS } from '@/lib/config/navigation'
+import { DASHBOARD_NAV, MORE_SECTIONS } from '@/lib/config/navigation'
 import { NEARBY_FIND_MAX, NEARBY_KINDS, NEARBY_LIMITS, NEARBY_MAX_RESULTS, NEARBY_PATH, NEARBY_RADIUS_METERS } from '@/lib/config/nearby'
 import { RATE_LIMITS } from '@/lib/config/rate-limits'
 import { getTranslator } from '@/lib/i18n'
@@ -295,7 +295,6 @@ describe('nearby comparison: page, navigation and words', () => {
     expect(DASHBOARD_NAV.find((item) => item.href === NEARBY_PATH)).toBeUndefined()
     expect(MORE_SECTIONS.map((item) => item.href)).not.toContain(NEARBY_PATH)
     expect(hiddenPageTarget(NEARBY_PATH)).toBe('/dashboard/my-dukaan')
-    expect(liteTabFor(NEARBY_PATH)).toBe('/dashboard/my-dukaan')
   })
 
   it('has every word in Marathi and Hindi, and keeps "Google Maps" untranslated in the page', () => {

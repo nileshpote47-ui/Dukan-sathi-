@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { FESTIVALS } from '@/lib/config/festivals'
 import { isMaharashtra, MORNING_LINE_COUNT, SPECIAL_DAYS, SPECIAL_DAY_SLUGS } from '@/lib/config/greetings'
-import { liteTabFor } from '@/lib/config/navigation'
-import { RATE_CARD_MAX_ITEMS, READY_TOOLS, readyToolPath, VISITING_CARDS_PER_SHEET, VISITING_CARD_MM } from '@/lib/config/ready'
+import { RATE_CARD_MAX_ITEMS, READY_GROUPS, READY_TILES, READY_TOOLS, readyGroupOf, readyToolPath, VISITING_CARDS_PER_SHEET, VISITING_CARD_MM } from '@/lib/config/ready'
 import { getTranslator, type MessageKey } from '@/lib/i18n'
 import { en } from '@/lib/i18n/messages/en'
 import { hi } from '@/lib/i18n/messages/hi'
@@ -80,10 +79,13 @@ describe('ready tools config', () => {
     ])
   })
 
-  it('keeps the ready pages on the Lite Home tab', () => {
-    expect(liteTabFor('/dashboard/ready')).toBe('/dashboard')
-    expect(liteTabFor('/dashboard/ready/visiting-card/print')).toBe('/dashboard')
-    expect(liteTabFor('/dashboard/readymade')).toBeNull()
+  it('shows four ready tiles; the other tools are tabs of their group (feature cleanup stage 3)', () => {
+    expect(READY_TILES).toEqual(['rate-card', 'stand', 'festivals', 'visiting-card'])
+    expect(READY_TILES.flatMap((tile) => READY_GROUPS[tile]).sort()).toEqual([...READY_TOOLS].sort())
+    expect(readyGroupOf('list')).toEqual(['rate-card', 'list'])
+    expect(readyGroupOf('upi')).toEqual(['stand', 'upi', 'review', 'join'])
+    expect(readyGroupOf('greeting')).toEqual(['festivals', 'greeting'])
+    expect(readyGroupOf('visiting-card')).toEqual(['visiting-card'])
   })
 
   it('fits 10 visiting cards on an A4 page with 10 mm margins', () => {

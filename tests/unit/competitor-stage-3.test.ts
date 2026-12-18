@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CUSTOMER_BATCH_MAX, OFFER_MESSAGE_MAX } from '@/lib/config/customers'
-import { DASHBOARD_NAV, liteTabFor, MORE_SECTIONS } from '@/lib/config/navigation'
+import { DASHBOARD_NAV, MORE_SECTIONS } from '@/lib/config/navigation'
 import { READY_TOOLS, readyToolPath } from '@/lib/config/ready'
 import { normalizeReferralCode, REFERRAL_CLAIM_OUTCOMES, referralLink } from '@/lib/config/referral'
 import { PUBLIC_ROUTES } from '@/lib/config/site'
@@ -197,8 +197,6 @@ describe('navigation', () => {
     for (const href of ['/dashboard/customers', '/dashboard/refer']) {
       expect(DASHBOARD_NAV.map((item) => item.href)).toContain(href)
       expect(MORE_SECTIONS.map((item) => item.href)).toContain(href)
-      expect(liteTabFor(href)).toBe('/dashboard/my-dukaan')
     }
-    expect(liteTabFor('/dashboard/customers/send')).toBe('/dashboard/my-dukaan')
   })
 })

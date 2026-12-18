@@ -197,10 +197,10 @@ describe('how the page works', () => {
   it('lives under the customers pages and every plan sees it', () => {
     expect(LOCAL_EVENTS_PATH).toBe('/dashboard/customers/jatra')
     expect(page).not.toContain('proOnly')
-    expect(read('app/dashboard/customers/page.tsx')).toContain('LOCAL_EVENTS_PATH')
+    expect(read('components/customers/local-event-calendar-card.tsx')).toContain('LOCAL_EVENTS_PATH')
     expect(read('app/dashboard/customers/festival/page.tsx')).toContain('LOCAL_EVENTS_PATH')
     expect(read('app/dashboard/page.tsx')).toContain('<LocalEventOfferHomeCard t={t} />')
-    expect(read('components/lite/lite-home.tsx')).toContain('<LocalEventOfferHomeCard t={t} />')
+    expect(read('app/dashboard/page.tsx')).toContain('<LocalEventOfferHomeCard t={t} />')
   })
 
   it('no AI, no credits, nothing sent by the app', () => {

@@ -29,7 +29,7 @@ export default async function RateCardPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <ReadyHeader t={t} title={t('ready.rate.title')} help={t('ready.rate.help')} />
+      <ReadyHeader t={t} title={t('ready.rate.title')} help={t('ready.rate.help')} tool="rate-card" />
       {items.length === 0 ? (
         <EmptyState
           icon={Tags}

@@ -42,7 +42,7 @@ export default async function GreetingPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <ReadyHeader t={t} title={t('ready.greet.title')} help={t('ready.greet.help')} />
+      <ReadyHeader t={t} title={t('ready.greet.title')} help={t('ready.greet.help')} tool="greeting" />
       <GreetingMaker
         specials={specials}
         morning={{

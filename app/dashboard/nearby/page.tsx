@@ -5,7 +5,6 @@ import { ReadyHeader } from '@/components/ready/ready-tiles'
 import { requireOnboardedBusiness } from '@/lib/auth/dal'
 import { getNearbyMonth } from '@/lib/data/nearby'
 import { getTranslator } from '@/lib/i18n'
-import { getModeState } from '@/lib/modes/mode'
 import { shopSearchWords } from '@/lib/nearby/compare'
 import { nearbyAvailable } from '@/lib/services/nearby'
 
@@ -17,7 +16,7 @@ export const metadata: Metadata = { title: 'Compare with nearby shops' }
  * to the same kind of shops within 2 km (5 km when fewer than 3 are found). Nothing but the chosen place ID is stored.
  */
 export default async function NearbyPage() {
-  const [{ business, profile }, mode] = await Promise.all([requireOnboardedBusiness(), getModeState()])
+  const { business, profile } = await requireOnboardedBusiness()
   const t = getTranslator(profile?.preferred_language)
   const header = (
     <ReadyHeader
@@ -25,7 +24,7 @@ export default async function NearbyPage() {
       title={t('nav.nearby')}
       help={t('nearby.subtitle')}
       backHref="/dashboard/my-dukaan"
-      backLabel={t(mode.mode === 'LITE' ? 'nav.lite.shop' : 'nav.myDukaan')}
+      backLabel={t('nav.myDukaan')}
     />
   )
 

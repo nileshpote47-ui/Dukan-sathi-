@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { BIRTHDAY_UPCOMING_DAYS, BIRTHDAYS_PATH } from '@/lib/config/customers'
-import { liteTabFor } from '@/lib/config/navigation'
 import { RATE_LIMITS } from '@/lib/config/rate-limits'
 import { QR_PRINT_SIZE, READY_TOOLS, readyToolPath } from '@/lib/config/ready'
 import {
@@ -108,7 +107,6 @@ describe('join-for-offers QR', () => {
   it('is a ready picture tool with its own page, file name and a way back from the profile', () => {
     expect(READY_TOOLS).toContain('join')
     expect(readyToolPath('join')).toBe('/dashboard/ready/join')
-    expect(liteTabFor('/dashboard/ready/join/print')).toBe('/dashboard')
     expect(readyFileName('Shree Ganesh', 'join-qr', 'png')).toBe('Shree-Ganesh-join-qr.png')
     expect(parseReturnTo('join')).toBe('join')
     expect(returnHref('join')).toBe('/dashboard/ready/join')
@@ -210,7 +208,6 @@ describe('saving a birthday', () => {
   it('is limited per owner', () => {
     expect(RATE_LIMITS.customer_edit.limit).toBeGreaterThan(0)
     expect(BIRTHDAYS_PATH).toBe('/dashboard/customers/birthdays')
-    expect(liteTabFor(BIRTHDAYS_PATH)).toBe('/dashboard/my-dukaan')
   })
 })
 

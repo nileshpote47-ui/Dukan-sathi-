@@ -6,6 +6,7 @@ import { ContentEmptyState } from '@/components/content/content-empty-state'
 import { ContentFilters } from '@/components/content/content-filters'
 import { DeleteContentButton } from '@/components/content/delete-content-button'
 import { PageHeader } from '@/components/layout/page-header'
+import { SectionTabs } from '@/components/ui/section-tabs'
 import { buttonVariants } from '@/components/ui/button'
 import { requireOnboardedBusiness } from '@/lib/auth/dal'
 import { CONTENT_PAGE_SIZE } from '@/lib/config/content'
@@ -16,7 +17,6 @@ import { cn } from '@/lib/utils/cn'
 import { intlLocale } from '@/lib/utils/datetime'
 import { parseContentListParams, type ContentListParams } from '@/lib/validation/content'
 import type { ContentStatus } from '@/lib/config/content'
-import { proOnly } from '@/components/modes/pro-gate'
 
 export const metadata: Metadata = { title: 'Content' }
 
@@ -33,9 +33,6 @@ function listHref(params: ContentListParams, overrides: Partial<ContentListParam
 }
 
 export default async function ContentListPage({ searchParams }: PageProps<'/dashboard/content'>) {
-  // Lite owners see a short "this is in Pro" screen with their next step (Phase 10, Stage C).
-  const gate = await proOnly()
-  if (gate) return gate
   const [{ profile }, raw] = await Promise.all([requireOnboardedBusiness(), searchParams])
   const params = parseContentListParams(raw)
   const { items, total } = await listContentItems(params)
@@ -56,6 +53,10 @@ export default async function ContentListPage({ searchParams }: PageProps<'/dash
           </Link>
         }
       />
+      {/* Feature cleanup stage 3: posts and photos are one section, "माझ्या पोस्ट". */}
+      <div className="mb-4">
+        <SectionTabs label={t('nav.content')} current="/dashboard/content" tabs={[{ href: '/dashboard/content', label: t('posts.tab.posts') }, { href: '/dashboard/media', label: t('posts.tab.media') }]} />
+      </div>
 
       <ContentFilters q={params.q} type={params.type} status={params.status} view={params.view} />
 

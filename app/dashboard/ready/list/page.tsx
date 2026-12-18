@@ -49,7 +49,7 @@ export default async function ItemListPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <ReadyHeader t={t} title={t('ready.list.title')} help={t('ready.list.help')} />
+      <ReadyHeader t={t} title={t('ready.list.title')} help={t('ready.list.help')} tool="list" />
       {items.length === 0 ? (
         <EmptyState
           icon={ListOrdered}

@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest'
 import { FESTIVAL_POSTER_ART, POSTER_DESIGNS, POSTER_MOTIFS, SPECIAL_DAY_POSTER_ART, type PosterDecor } from '@/lib/config/festival-posters'
 import { FESTIVALS, FESTIVAL_SLUGS } from '@/lib/config/festivals'
 import { SPECIAL_DAY_SLUGS } from '@/lib/config/greetings'
-import { liteTabFor } from '@/lib/config/navigation'
 import { READY_PICTURE_SIZES, READY_TOOLS, readyToolPath } from '@/lib/config/ready'
 import { getTranslator } from '@/lib/i18n'
 import { en } from '@/lib/i18n/messages/en'
@@ -177,7 +176,6 @@ describe('where it lives and what it never does', () => {
   it('is a ready tool next to the greetings, on the Lite Home tab', () => {
     expect(READY_TOOLS.indexOf('festivals')).toBe(READY_TOOLS.indexOf('greeting') + 1)
     expect(readyToolPath('festivals')).toBe('/dashboard/ready/festivals')
-    expect(liteTabFor('/dashboard/ready/festivals')).toBe('/dashboard')
     expect(readyFileName('Shree Ganesh', 'festival-poster', 'jpg')).toBe('Shree-Ganesh-festival-poster.jpg')
     expect(readFileSync('app/dashboard/ready/greeting/page.tsx', 'utf8')).toContain("readyToolPath('festivals')")
   })

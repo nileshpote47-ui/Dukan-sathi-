@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Flag, MessageSquareHeart, QrCode, Send, ShieldCheck, Users } from 'lucide-react'
+import { ArrowLeft, ArrowRight, MessageSquareHeart, QrCode, Send, ShieldCheck, Users } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ContactEdit } from '@/components/customers/contact-edit'
@@ -9,16 +9,12 @@ import { buttonVariants } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/states'
 import { requireOnboardedBusiness } from '@/lib/auth/dal'
 import { CUSTOMERS_SEND_PATH } from '@/lib/config/customers'
-import { LOCAL_EVENTS_PATH } from '@/lib/config/local-events'
 import { PROMISE_PATH } from '@/lib/config/promise'
 import { readyToolPath } from '@/lib/config/ready'
-import { eventsForOffer, eventWhen } from '@/lib/customers/local-events'
-import { listLocalEvents } from '@/lib/data/local-events'
 import { listWhatsAppContacts } from '@/lib/data/publishing'
 import { getTranslator, type MessageKey } from '@/lib/i18n'
-import { getModeState } from '@/lib/modes/mode'
 import { cn } from '@/lib/utils/cn'
-import { formatDate, intlLocale, istDateKey } from '@/lib/utils/datetime'
+import { formatDate, intlLocale } from '@/lib/utils/datetime'
 
 export const metadata: Metadata = { title: 'My customers' }
 
@@ -33,21 +29,14 @@ export const metadata: Metadata = { title: 'My customers' }
  * CUSTOMER_AWAY_DAYS or more days ago show together (`?away=1`) and can get an offer, like a group. Stage 29: farm
  * shops (or shops that noted crops) see each customer's crops, "पीक जोडा" and the "शेतकरी आणि पिकं" card.
  * Feature cleanup (owner's choices 2026-12-17): groups, birthdays, last visit, the "come back" message and the
- * customer file are hidden, and the crops are removed: the page is a simple customer list with offers.
+ * customer file are hidden, and the crops are removed: the page is a simple customer list with offers. Stage 3: the
+ * local fair offer moved to the Calendar ("माझ्या गावचा सण").
  */
 export default async function CustomersPage() {
-  const [{ business, profile }, mode, contacts, localEvents] = await Promise.all([
-    requireOnboardedBusiness(),
-    getModeState(),
-    listWhatsAppContacts(),
-    listLocalEvents(),
-  ])
+  const [{ business, profile }, contacts] = await Promise.all([requireOnboardedBusiness(), listWhatsAppContacts()])
   const t = getTranslator(profile?.preferred_language)
   const locale = intlLocale(profile?.preferred_language)
   const active = contacts.filter((c) => !c.opted_out_at).length
-  const todayKey = istDateKey(new Date())
-  // Competitor features stage 32: the nearest of the shop's own local fairs whose offer can be made now.
-  const nearEvent = eventsForOffer(localEvents, todayKey)[0]
 
   return (
     <>
@@ -55,7 +44,7 @@ export default async function CustomersPage() {
         <header className="flex flex-col gap-2">
           <Link href="/dashboard/my-dukaan" className="inline-flex min-h-11 min-w-11 items-center gap-1.5 self-start text-sm font-semibold text-primary hover:underline">
             <ArrowLeft aria-hidden className="size-4" />
-            {t(mode.mode === 'LITE' ? 'nav.lite.shop' : 'nav.myDukaan')}
+            {t('nav.myDukaan')}
           </Link>
           <h1 className="font-display text-2xl leading-tight font-bold">{t('customers.title')}</h1>
           <p className="text-muted-foreground">{t('customers.help')}</p>
@@ -122,27 +111,6 @@ export default async function CustomersPage() {
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className="font-display text-lg leading-snug font-bold">{t('customers.review.cardTitle')}</span>
             <span className="text-sm text-muted-foreground">{t('customers.review.cardHelp')}</span>
-          </span>
-          <ArrowRight aria-hidden className="size-5 shrink-0" />
-        </Link>
-
-        {/* Competitor features stage 32: the shop's own local fairs and festivals (जत्रा, उत्सव), with an offer page. */}
-        <Link
-          href={nearEvent ? `${LOCAL_EVENTS_PATH}?e=${nearEvent.id}` : LOCAL_EVENTS_PATH}
-          data-testid="customers-jatra-link"
-          className={cn(
-            'flex min-h-14 items-center gap-3 rounded-3xl border p-4 shadow-card transition hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-ring',
-            nearEvent ? 'border-accent/50 bg-accent-soft' : 'border-border bg-card',
-          )}
-        >
-          <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
-            <Flag className="size-5" />
-          </span>
-          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="font-display text-lg leading-snug font-bold">{t('jatra.title')}</span>
-            <span className={cn('text-sm break-words', nearEvent ? 'font-semibold text-foreground' : 'text-muted-foreground')}>
-              {nearEvent ? t('festOffer.home.when', { festival: nearEvent.name, when: eventWhen(nearEvent, t) }) : t('jatra.cardHelp')}
-            </span>
           </span>
           <ArrowRight aria-hidden className="size-5 shrink-0" />
         </Link>

@@ -2,7 +2,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { LANGUAGE_CODES } from '@/lib/config/languages'
 import { hiddenPageTarget } from '@/lib/config/hidden'
-import { DASHBOARD_NAV, liteTabFor } from '@/lib/config/navigation'
+import { DASHBOARD_NAV } from '@/lib/config/navigation'
 import { RATE_LIMITS } from '@/lib/config/rate-limits'
 import { PUBLIC_ROUTES } from '@/lib/config/site'
 import { SALES_MODES, STUDY_LANGUAGES, STUDY_LIMITS, STUDY_PATH, SYNQORA_STUDY_LIMITS } from '@/lib/config/synqora'
@@ -369,8 +369,6 @@ describe('wiring', () => {
     // Hidden (feature cleanup 2026-12-17): off the menus, its page sends the owner to My Dukaan.
     expect(DASHBOARD_NAV.find((entry) => entry.href === STUDY_PATH)).toBeUndefined()
     expect(hiddenPageTarget(STUDY_PATH)).toBe('/dashboard/my-dukaan')
-    expect(liteTabFor(STUDY_PATH)).toBe('/dashboard/my-dukaan')
-    expect(readFileSync('components/lite/lite-my-dukaan.tsx', 'utf8')).not.toContain('STUDY_PATH')
     expect(PROFILE_RETURN_TARGETS).toContain('study')
     expect(returnHref('study')).toBe(STUDY_PATH)
     expect(RATE_LIMITS.synqora_study).toBeDefined()

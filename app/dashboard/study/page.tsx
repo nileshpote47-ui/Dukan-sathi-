@@ -11,7 +11,6 @@ import { STUDY_PATH } from '@/lib/config/synqora'
 import { listOfferings } from '@/lib/data/offerings'
 import { getStudyPage } from '@/lib/data/synqora'
 import { getTranslator } from '@/lib/i18n'
-import { getModeState } from '@/lib/modes/mode'
 import { stepHref } from '@/lib/profile/journey'
 import { studyAvailable } from '@/lib/services/synqora'
 import { buildStudyIntake, type StudyIntake } from '@/lib/synqora/intake'
@@ -42,7 +41,7 @@ function consentRows(intake: StudyIntake): ConsentRow[] {
  * and the study is shown here, read-only. One study per India-time month. "लवकरच" until Synqora is live.
  */
 export default async function StudyPage() {
-  const [{ business, profile }, mode] = await Promise.all([requireOnboardedBusiness(), getModeState()])
+  const { business, profile } = await requireOnboardedBusiness()
   const t = getTranslator(profile?.preferred_language)
   const locale = intlLocale(profile?.preferred_language)
   const header = (
@@ -51,7 +50,7 @@ export default async function StudyPage() {
       title={t('study.title')}
       help={t('study.subtitle')}
       backHref="/dashboard/my-dukaan"
-      backLabel={t(mode.mode === 'LITE' ? 'nav.lite.shop' : 'nav.myDukaan')}
+      backLabel={t('nav.myDukaan')}
     />
   )
 

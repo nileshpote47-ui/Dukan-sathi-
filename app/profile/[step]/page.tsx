@@ -17,7 +17,7 @@ import { PROFILE_PREVIEW, isProfileStep, isRequiredProfileStep } from '@/lib/con
 import { getAssetUrls } from '@/lib/data/media'
 import { countOfferings, listOfferingsWithPhotos } from '@/lib/data/offerings'
 import { getTranslator } from '@/lib/i18n'
-import { liteModeEnabled } from '@/lib/modes/mode'
+import { profileJourneyEnabled } from '@/lib/config/onboarding'
 import { parseReturnTo, stepHref, stepLinks } from '@/lib/profile/journey'
 import { journeyLocale } from '@/lib/profile/locale'
 import { profileProgress } from '@/lib/profile/progress'
@@ -32,8 +32,8 @@ export const metadata: Metadata = { title: 'Shop profile' }
  * category screens open; the optional screens and the preview open once the five required answers are saved.
  */
 export default async function ProfileStepPage({ params, searchParams }: PageProps<'/profile/[step]'>) {
-  // Lite is switched on per server (LITE_MODE); until then sign-up keeps the current onboarding.
-  if (!liteModeEnabled()) redirect('/onboarding')
+  // The profile journey is switched on per server (LITE_MODE); otherwise sign-up keeps the older wizard.
+  if (!profileJourneyEnabled()) redirect('/onboarding')
   const [{ step }, query] = await Promise.all([params, searchParams])
   if (step !== PROFILE_PREVIEW && !isProfileStep(step)) notFound()
   const user = await requireUser()

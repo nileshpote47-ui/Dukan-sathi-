@@ -2,12 +2,12 @@ import { BellRing, Sparkles, Users } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ReadyHeader } from '@/components/ready/ready-tiles'
+import { SectionTabs } from '@/components/ui/section-tabs'
 import { buttonVariants } from '@/components/ui/button'
 import { requireOnboardedBusiness } from '@/lib/auth/dal'
 import { getMyPushEndpoints } from '@/lib/data/push'
 import { getLastWeekSummary } from '@/lib/data/week-summary'
 import { getTranslator } from '@/lib/i18n'
-import { getModeState } from '@/lib/modes/mode'
 import { isQuietWeek, summaryLines } from '@/lib/reminders/weekly-summary'
 import { cn } from '@/lib/utils/cn'
 import { formatDayKey, intlLocale } from '@/lib/utils/datetime'
@@ -20,7 +20,7 @@ export const metadata: Metadata = { title: "Last week's summary" }
  * when some were) and new customers — the same numbers as the Monday notification, which opens this page.
  */
 export default async function WeekPage() {
-  const [{ profile }, mode, summary, phones] = await Promise.all([requireOnboardedBusiness(), getModeState(), getLastWeekSummary(), getMyPushEndpoints()])
+  const [{ profile }, summary, phones] = await Promise.all([requireOnboardedBusiness(), getLastWeekSummary(), getMyPushEndpoints()])
   const t = getTranslator(profile?.preferred_language)
   const locale = intlLocale(profile?.preferred_language)
   const num = new Intl.NumberFormat(locale)
@@ -32,9 +32,11 @@ export default async function WeekPage() {
         t={t}
         title={t('week.title')}
         help={range}
-        backHref="/dashboard/my-dukaan"
-        backLabel={t(mode.mode === 'LITE' ? 'nav.lite.shop' : 'nav.myDukaan')}
+        backHref="/dashboard/analytics"
+        backLabel={t('nav.analytics')}
       />
+      {/* Feature cleanup stage 3: a tab of "माझा हिशोब". */}
+      <SectionTabs label={t('nav.analytics')} current="/dashboard/week" tabs={[{ href: '/dashboard/analytics', label: t('hishob.tab.numbers') }, { href: '/dashboard/week', label: t('hishob.tab.week') }]} />
       {!summary ? (
         <p role="status" className="rounded-2xl border border-border bg-card p-4">
           {t('errors.pageBody')}

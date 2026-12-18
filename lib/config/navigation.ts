@@ -2,15 +2,12 @@ import {
   BarChart3,
   Bot,
   CalendarDays,
-  CalendarRange,
   CreditCard,
   FileText,
   Gift,
   Home,
-  Images,
   LifeBuoy,
   Link2,
-  ListChecks,
   type LucideIcon,
   MessageSquareReply,
   PlusCircle,
@@ -29,6 +26,8 @@ import type { MessageKey } from '@/lib/i18n'
  * lists the same four first, then the other sections in groups (labels: nav.group.<id>; 'main' has no heading).
  * A tab whose section is not built yet stays off the bottom bar and is listed on My Dukaan with "Coming soon"
  * (owner's decision 2026-12-11). Inbox, Nearby and Study were taken off (feature cleanup, owner's choice 2026-12-17).
+ * Feature cleanup stage 3 (owner's choice 2026-12-17, started 2026-12-18): one app (no Lite | Pro), Media is a tab of
+ * "माझ्या पोस्ट" and the weekly summary a tab of "माझा हिशोब" (MERGED_SECTIONS), Help is in the menu.
  */
 export const NAV_GROUPS = ['main', 'create', 'reach', 'shop'] as const
 export type NavGroup = (typeof NAV_GROUPS)[number]
@@ -52,7 +51,6 @@ export const DASHBOARD_NAV: NavItem[] = [
   { group: 'main', href: '/dashboard/calendar', labelKey: 'nav.calendar', icon: CalendarDays, comingSoon: false, mobile: true, tab: '/dashboard/calendar' },
   { group: 'main', href: '/dashboard/my-dukaan', labelKey: 'nav.myDukaan', icon: Store, comingSoon: false, mobile: true, tab: '/dashboard/my-dukaan' },
   { group: 'create', href: '/dashboard/content', labelKey: 'nav.content', icon: FileText, comingSoon: false, mobile: false, tab: '/dashboard/create' },
-  { group: 'create', href: '/dashboard/media', labelKey: 'nav.media', icon: Images, comingSoon: false, mobile: false, tab: '/dashboard/create' },
   { group: 'create', href: '/dashboard/autopilot', labelKey: 'nav.autopilot', icon: Bot, comingSoon: false, mobile: false, tab: '/dashboard/create' },
   // Competitor features stage 2: ready pictures, opened from Home (owner's decision 2026-12-12).
   { group: 'create', href: '/dashboard/ready', labelKey: 'nav.ready', icon: Sparkles, comingSoon: false, mobile: false, tab: '/dashboard' },
@@ -63,22 +61,29 @@ export const DASHBOARD_NAV: NavItem[] = [
   // Competitor features stage 10 (Lite and Pro): a polite reply to a pasted Google review (one AI writing credit).
   { group: 'reach', href: '/dashboard/review-reply', labelKey: 'nav.reviewReply', icon: MessageSquareReply, comingSoon: false, mobile: false, tab: '/dashboard/my-dukaan' },
   { group: 'shop', href: '/dashboard/analytics', labelKey: 'nav.analytics', icon: BarChart3, comingSoon: false, mobile: false, tab: '/dashboard/my-dukaan' },
-  // Competitor features stage 8 (Lite and Pro): the shop's Google stars and reviews next to nearby shops, once a month.
-  // Competitor features stage 18 (Lite and Pro): last week's numbers, also sent every Monday as a phone notification.
-  { group: 'shop', href: '/dashboard/week', labelKey: 'nav.week', icon: CalendarRange, comingSoon: false, mobile: false, tab: '/dashboard/my-dukaan' },
-  // Competitor features stage 19 (Lite and Pro): Synqora's study of the shop's local market ("लवकरच" until Synqora is live).
   { group: 'shop', href: '/dashboard/business', labelKey: 'nav.business', icon: UserRound, comingSoon: false, mobile: false, tab: '/dashboard/my-dukaan' },
   { group: 'shop', href: '/dashboard/billing', labelKey: 'nav.billing', icon: CreditCard, comingSoon: false, mobile: false, tab: '/dashboard/my-dukaan' },
   { group: 'shop', href: '/dashboard/refer', labelKey: 'nav.refer', icon: Gift, comingSoon: false, mobile: false, tab: '/dashboard/my-dukaan' },
   { group: 'shop', href: '/dashboard/settings', labelKey: 'nav.settings', icon: Settings, comingSoon: false, mobile: false, tab: '/dashboard/my-dukaan' },
+  { group: 'shop', href: '/dashboard/help', labelKey: 'nav.help', icon: LifeBuoy, comingSoon: false, mobile: false, tab: '/dashboard/my-dukaan' },
 ]
+
+/**
+ * Sections that are now a tab of another section (feature cleanup stage 3): their pages stay, the menu shows the
+ * section they joined, which stays highlighted while they are open.
+ */
+export const MERGED_SECTIONS: Record<string, string> = {
+  '/dashboard/media': '/dashboard/content',
+  '/dashboard/week': '/dashboard/analytics',
+}
 
 const isUnder = (pathname: string, href: string) =>
   href === '/dashboard' ? pathname === '/dashboard' : pathname === href || pathname.startsWith(`${href}/`)
 
 /** The section a path belongs to (longest matching link wins), or null. */
 export function navItemFor(pathname: string): NavItem | null {
-  return DASHBOARD_NAV.filter((item) => isUnder(pathname, item.href)).sort((a, b) => b.href.length - a.href.length)[0] ?? null
+  const target = Object.entries(MERGED_SECTIONS).find(([href]) => isUnder(pathname, href))?.[1] ?? pathname
+  return DASHBOARD_NAV.filter((item) => isUnder(target, item.href)).sort((a, b) => b.href.length - a.href.length)[0] ?? null
 }
 
 /** A bottom tab on phones: sections that are not built yet stay off the bar (owner's decision 2026-12-11). */
@@ -97,33 +102,4 @@ export function activeTabFor(pathname: string): string | null {
   const tab = navItemFor(pathname)?.tab
   if (!tab) return null
   return BOTTOM_TABS.some((item) => item.href === tab) ? tab : MY_DUKAAN
-}
-
-/**
- * Lite navigation (Phase 10, Stage C; owner's choice 2026-12-08): three tabs — माझा सेटअप, माझं दुकान, मदत.
- * Everything else is in Pro; a Pro page opened in Lite shows the "हे Pro मध्ये आहे" screen.
- */
-export interface LiteNavItem {
-  href: string
-  labelKey: MessageKey
-  icon: LucideIcon
-}
-
-export const LITE_NAV: LiteNavItem[] = [
-  { href: '/dashboard', labelKey: 'nav.lite.setup', icon: ListChecks },
-  { href: '/dashboard/my-dukaan', labelKey: 'nav.lite.shop', icon: Store },
-  { href: '/dashboard/help', labelKey: 'nav.lite.help', icon: LifeBuoy },
-]
-
-/**
- * The Lite tab to highlight: shop details, settings, customers, "सांगा" (stage 3), the nearby comparison (stage 8) and
- * the review reply (stage 10), the weekly summary (stage 18) and the Synqora study (stage 19) belong to माझं दुकान.
- */
-export function liteTabFor(pathname: string): string | null {
-  if (['/dashboard/setup', '/dashboard/ready'].some((href) => pathname === href || pathname.startsWith(`${href}/`)) || pathname === '/dashboard')
-    return '/dashboard'
-  if (pathname.startsWith('/dashboard/help')) return '/dashboard/help'
-  if (['/dashboard/my-dukaan', '/dashboard/business', '/dashboard/settings', '/dashboard/customers', '/dashboard/refer', '/dashboard/nearby', '/dashboard/review-reply', '/dashboard/week', '/dashboard/study'].some((href) => pathname === href || pathname.startsWith(`${href}/`)))
-    return '/dashboard/my-dukaan'
-  return null
 }

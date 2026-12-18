@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { DASHBOARD_NAV, liteTabFor, MORE_SECTIONS } from '@/lib/config/navigation'
+import { DASHBOARD_NAV, MORE_SECTIONS } from '@/lib/config/navigation'
 import { REVIEW_NAME_MAX, REVIEW_REPLY_PATH, REVIEW_STARS, REVIEW_TEXT_MAX } from '@/lib/config/review-reply'
 import { en } from '@/lib/i18n/messages/en'
 import { hi } from '@/lib/i18n/messages/hi'
@@ -130,7 +130,6 @@ describe('where the review reply lives', () => {
     expect(item?.labelKey).toBe('nav.reviewReply')
     expect(item?.comingSoon).toBe(false)
     expect(MORE_SECTIONS.some((entry) => entry.href === REVIEW_REPLY_PATH)).toBe(true)
-    expect(liteTabFor(REVIEW_REPLY_PATH)).toBe('/dashboard/my-dukaan')
   })
 
   it('the page is not Pro-only, and the action uses one AI credit and stores nothing', () => {

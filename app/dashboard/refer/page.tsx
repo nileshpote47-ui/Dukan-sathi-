@@ -9,7 +9,6 @@ import { referralLink } from '@/lib/config/referral'
 import { getProduct } from '@/lib/data/billing'
 import { getMyReferralCode, getReferralSummary } from '@/lib/data/referral'
 import { getTranslator } from '@/lib/i18n'
-import { getModeState } from '@/lib/modes/mode'
 
 export const metadata: Metadata = { title: 'Tell a shop' }
 
@@ -19,9 +18,8 @@ export const metadata: Metadata = { title: 'Tell a shop' }
  * limit and the month rule come from the database (referral_rules), the price from billing_products.
  */
 export default async function ReferPage() {
-  const [{ profile }, mode, summary, code, product] = await Promise.all([
+  const [{ profile }, summary, code, product] = await Promise.all([
     requireOnboardedBusiness(),
-    getModeState(),
     getReferralSummary(),
     getMyReferralCode(),
     getProduct('lite-setup'),
@@ -34,7 +32,7 @@ export default async function ReferPage() {
       <header className="flex flex-col gap-2">
         <Link href="/dashboard/my-dukaan" className="inline-flex min-h-11 min-w-11 items-center gap-1.5 self-start text-sm font-semibold text-primary hover:underline">
           <ArrowLeft aria-hidden className="size-4" />
-          {t(mode.mode === 'LITE' ? 'nav.lite.shop' : 'nav.myDukaan')}
+          {t('nav.myDukaan')}
         </Link>
         <h1 className="font-display text-2xl leading-tight font-bold">{t('refer.title')}</h1>
         <p className="text-muted-foreground">{t('refer.help')}</p>

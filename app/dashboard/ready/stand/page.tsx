@@ -41,7 +41,7 @@ export default async function QrStandPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <ReadyHeader t={t} title={t('ready.stand.title')} help={t('ready.stand.help')} />
+      <ReadyHeader t={t} title={t('ready.stand.title')} help={t('ready.stand.help')} tool="stand" />
       {brand ? (
         <StandMaker stand={stand} brand={brand} />
       ) : (

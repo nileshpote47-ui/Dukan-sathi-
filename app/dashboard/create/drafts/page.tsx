@@ -3,7 +3,6 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { DraftCard } from '@/components/create/draft-card'
 import { PageHeader } from '@/components/layout/page-header'
-import { proOnly } from '@/components/modes/pro-gate'
 import { buttonVariants } from '@/components/ui/button'
 import { requireOnboardedBusiness } from '@/lib/auth/dal'
 import { getBillingOverview } from '@/lib/data/billing'
@@ -20,9 +19,6 @@ const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v
  * job (write one line, tap Make it). A post just made opens here at the top, with its chat ready for changes.
  */
 export default async function DraftsPage({ searchParams }: PageProps<'/dashboard/create/drafts'>) {
-  // Lite owners see a short "this is in Pro" screen with their next step (Phase 10, Stage C).
-  const gate = await proOnly()
-  if (gate) return gate
   const [{ profile }, billing, params, drafts] = await Promise.all([requireOnboardedBusiness(), getBillingOverview(), searchParams, listDrafts()])
   const t = getTranslator(profile?.preferred_language)
   const justMade = first(params.draft)

@@ -22,7 +22,7 @@ export default async function UpiPage() {
   if (!upiId) {
     return (
       <div className="flex flex-col gap-5">
-        <ReadyHeader t={t} title={t('ready.upi.title')} help={t('ready.upi.help')} />
+        <ReadyHeader t={t} title={t('ready.upi.title')} help={t('ready.upi.help')} tool="upi" />
         <section className="flex flex-col gap-3 rounded-3xl border border-border bg-card p-4 shadow-card">
           <h2 className="font-display text-lg font-bold">{t('ready.upi.addTitle')}</h2>
           <UpiForm initial="" />
@@ -35,7 +35,7 @@ export default async function UpiPage() {
   const brand = await getReadyBrand()
   return (
     <div className="flex flex-col gap-5">
-      <ReadyHeader t={t} title={t('ready.upi.title')} help={t('ready.upi.help')} />
+      <ReadyHeader t={t} title={t('ready.upi.title')} help={t('ready.upi.help')} tool="upi" />
       <section aria-labelledby="upi-check" className="flex flex-col gap-2 rounded-2xl border border-accent/50 bg-accent-soft p-4">
         <h2 id="upi-check" className="flex items-center gap-2 font-display text-lg font-bold">
           <ShieldCheck aria-hidden className="size-5 shrink-0" />
