@@ -30,7 +30,6 @@ import { getTranslator } from '@/lib/i18n'
 import { hasReelCopy } from '@/lib/media/storyboard'
 import { storyboardSchema } from '@/lib/validation/media'
 import { generatedCopySchema } from '@/services/ai/output'
-import { isImageGenerationConfigured } from '@/services/media/provider'
 
 export const metadata: Metadata = { title: 'Reel storyboard' }
 export const maxDuration = 120
@@ -156,7 +155,8 @@ export default async function StoryboardPage({ params }: PageProps<'/dashboard/c
         hasVideo={Boolean(video)}
         businessName={business.business_name}
         pictures={options}
-        aiAvailable={isImageGenerationConfigured()}
+        // Feature cleanup stage 4 (owner's choice 2026-12-17): the paid AI picture is offered on the poster only.
+        aiAvailable={false}
         voiceoverUrl={voiceover?.url ?? null}
         stock={stockOptions(business.business_category, t)}
         shopPhotoIds={shopPhotoIds}
@@ -178,12 +178,7 @@ export default async function StoryboardPage({ params }: PageProps<'/dashboard/c
           />
         }
       />
-      {/* AI video not set up (nothing shown) or not on Premium (a one-line note). */}
-      {cleaned && editable && !aiVideoOpen && (
-        <div className="mt-4">
-          <ReelAiVideoPanel contentId={item.id} access={aiAccess} parts={parts ?? null} stale={stale} planned={planned} />
-        </div>
-      )}
+      {/* Feature cleanup stage 4: AI video is only the folded Premium card above; nothing is shown to other plans. */}
     </>
   )
 }

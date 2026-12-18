@@ -78,19 +78,22 @@ export default async function ReferPage() {
             <ReferralShare link={referralLink(code)} shareText={t('refer.shareText', { link: referralLink(code) })} />
           </section>
 
-          <section aria-labelledby="refer-counts" className="flex flex-col gap-3 rounded-3xl border border-border bg-card p-4 shadow-card">
-            <h2 id="refer-counts" className="flex items-center gap-2 font-display text-lg font-bold">
-              <Users aria-hidden className="size-5 shrink-0" />
-              {t('refer.countsTitle')}
-            </h2>
-            <dl className="grid grid-cols-2 gap-2">
-              <Count label={t('refer.joined')} value={summary.joined} />
-              <Count label={t('refer.paid')} value={summary.paid} />
-              <Count label={t('refer.thisYear')} value={`${summary.rewardedThisYear} / ${summary.maxPerYear}`} />
-              <Count label={t('refer.creditsThisYear')} value={summary.creditsThisYear} />
-            </dl>
-            {summary.rewardedThisYear >= summary.maxPerYear && <p className="text-sm text-muted-foreground">{t('refer.limitReached')}</p>}
-          </section>
+          {/* Feature cleanup stage 4: the numbers show once someone has joined with the owner's link. */}
+          {summary.joined > 0 && (
+            <section aria-labelledby="refer-counts" className="flex flex-col gap-3 rounded-3xl border border-border bg-card p-4 shadow-card">
+              <h2 id="refer-counts" className="flex items-center gap-2 font-display text-lg font-bold">
+                <Users aria-hidden className="size-5 shrink-0" />
+                {t('refer.countsTitle')}
+              </h2>
+              <dl className="grid grid-cols-2 gap-2">
+                <Count label={t('refer.joined')} value={summary.joined} />
+                <Count label={t('refer.paid')} value={summary.paid} />
+                <Count label={t('refer.thisYear')} value={`${summary.rewardedThisYear} / ${summary.maxPerYear}`} />
+                <Count label={t('refer.creditsThisYear')} value={summary.creditsThisYear} />
+              </dl>
+              {summary.rewardedThisYear >= summary.maxPerYear && <p className="text-sm text-muted-foreground">{t('refer.limitReached')}</p>}
+            </section>
+          )}
 
           {summary.referredBySomeone ? (
             <p className="flex items-start gap-2 rounded-xl bg-primary-soft p-3 text-sm">

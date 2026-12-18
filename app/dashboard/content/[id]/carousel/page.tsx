@@ -17,7 +17,6 @@ import { localizeTemplates } from '@/lib/content/template-text'
 import { carouselDefaults, carouselFromSaved } from '@/lib/media/carousel'
 import { stockOptions } from '@/lib/media/stock-options'
 import { generatedCopySchema, hasGeneratedCopy } from '@/services/ai/output'
-import { isImageGenerationConfigured } from '@/services/media/provider'
 
 export const metadata: Metadata = { title: 'Carousel' }
 // AI pictures for a slide can take a while (each generation has its own shorter timeout).
@@ -86,7 +85,8 @@ export default async function CarouselPage({ params }: PageProps<'/dashboard/con
         templates={templateOptions}
         initial={initial}
         pictures={pictureOptions}
-        aiAvailable={isImageGenerationConfigured()}
+        // Feature cleanup stage 4 (owner's choice 2026-12-17): the paid AI picture is offered on the poster only.
+        aiAvailable={false}
         stock={stockOptions(business.business_category, t)}
         exportsLeft={exports ? exports.remaining : null}
       />

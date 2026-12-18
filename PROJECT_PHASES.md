@@ -20,6 +20,18 @@ Never mark a future phase complete. Never repeat a completed phase.
 
 ---
 
+## FEATURE CLEANUP — STAGE 4: simpler features (owner's choices 2026-12-17, "हो, preview बनव" 2026-12-18)
+
+**Status: BUILT ON BRANCH `cleanup/stage-4-simplify`, preview only; goes live only on the owner's yes. No database change.**
+- AI picture (paid, often failed): offered on the poster only, no longer in the reel or carousel picture pickers.
+- AI video: only the folded Premium card on the reel page; the note for other plans is gone.
+- Calendar: the weekly posting times fold away once set (open while none are set).
+- Referral: the numbers card shows only once someone joined with the owner's link.
+- Already simple, unchanged: reel and carousel (folded in stages 11/34), ideas (capped), Create (one box, stage F), festival message, review reply, help/settings/promise.
+- Plans, trial and setup prices: unchanged, waiting on the owner's decision.
+
+---
+
 ## FEATURE CLEANUP — STAGE 3: seven merges (owner's choices 2026-12-17, "सुरू करा" 2026-12-18)
 
 **Status: LIVE 2026-12-18 on the owner's yes ("हो, live कर"); built on `cleanup/stage-3-merges` (529a832), checks and preview passed first. No database change.**

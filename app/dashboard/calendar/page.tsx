@@ -1,4 +1,4 @@
-import { CalendarClock, CalendarPlus, CalendarX2, ChevronLeft, ChevronRight, Clock, Plus, Sparkles } from 'lucide-react'
+import { CalendarClock, CalendarPlus, CalendarX2, ChevronDown, ChevronLeft, ChevronRight, Clock, Plus, Sparkles } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { SlotsEditor } from '@/components/calendar/slots-editor'
@@ -317,14 +317,18 @@ export default async function CalendarPage({ searchParams }: PageProps<'/dashboa
           </Card>
         )}
 
-          <Card role="region" aria-labelledby="slots-title">
-            <CardTitle id="slots-title" className="flex items-center gap-2 text-base">
+          {/* Feature cleanup stage 4: the weekly posting times fold away once set, so the calendar comes first. */}
+          <details data-testid="slots-fold" open={slots.length === 0} className="group rounded-2xl border border-border bg-card p-4 shadow-card">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 font-semibold [&::-webkit-details-marker]:hidden">
               <CalendarClock aria-hidden className="size-5 text-primary" />
-              {t('slots.title')}
-            </CardTitle>
+              <span id="slots-title" className="flex-1">
+                {t('slots.title')}
+              </span>
+              <ChevronDown aria-hidden className="size-5 transition group-open:rotate-180" />
+            </summary>
             <p className="mt-1 mb-4 text-sm text-muted-foreground">{t('slots.subtitle')}</p>
             <SlotsEditor slots={slots} locale={locale} />
-          </Card>
+          </details>
         </div>
 
         <div className="flex flex-col gap-4">
