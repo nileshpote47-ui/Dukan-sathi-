@@ -18,7 +18,6 @@ test.skip(!hasTestUsers, 'Set E2E_USER_A_* and E2E_USER_B_* (see tests/e2e/READM
 
 const base = process.env.E2E_BASE_URL ?? ''
 const local = !base || /localhost|127\.0\.0\.1/.test(base)
-const lite = Boolean(process.env.E2E_LITE)
 const SHOP = 'Shree Ganesh Kirana'
 let businessId = ''
 
@@ -61,7 +60,7 @@ test('pricing page: every month or every year, yearly prices and the saving', as
 })
 
 test.describe('billing (Pro, mock payments)', () => {
-  test.skip(!local || lite, 'Billing checks run on a local Pro server with BILLING_PROVIDER=mock')
+  test.skip(!local, 'Billing checks run on a local server with BILLING_PROVIDER=mock')
 
   test.beforeAll(async () => {
     await cleanupBusinesses(users.a, users.b)

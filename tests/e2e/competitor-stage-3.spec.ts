@@ -10,13 +10,11 @@ import { apiClientFor, cleanupBusinesses, hasTestUsers, login, resetBusiness, tr
  *   - "UPI पेमेंट QR" for the counter from the saved UPI ID (needs the stage 3 migration).
  *   - "मित्र दुकानदाराला सांगा": the shop's code and link; another shop says who told it (needs the migration).
  * The browser's Contact Picker exists only on phones, so the test gives the page a stand-in that returns fixed
- * contacts. wa.me is answered locally (nothing leaves the machine). Runs in Pro (LITE_MODE off) and, with E2E_LITE=1,
- * against a server with LITE_MODE=on.
+ * contacts. wa.me is answered locally (nothing leaves the machine).
  */
 test.describe.configure({ mode: 'serial', timeout: 120_000 })
 test.skip(!hasTestUsers, 'Set E2E_USER_A_* and E2E_USER_B_* (see tests/e2e/README.md)')
 
-const lite = Boolean(process.env.E2E_LITE)
 const SHOP = 'Shree Ganesh Kirana'
 const SLUG = `e2e-ganesh-s3-${Date.now().toString(36)}`
 const saved = { timeout: 20_000 }
@@ -72,7 +70,7 @@ test('customers: Home card, picked from the phone with one consent tick, repeats
   await card.getByRole('link', { name: 'Add customers' }).click()
   await expect(page).toHaveURL(/\/dashboard\/customers$/)
   await expect(page.getByRole('heading', { name: 'My customers', level: 1 })).toBeVisible()
-  await expect(page.locator('nav a[aria-current="page"]:visible').filter({ hasText: lite ? 'My shop' : 'My Dukaan' })).toBeVisible()
+  await expect(page.locator('nav a[aria-current="page"]:visible').filter({ hasText: 'My Dukaan' })).toBeVisible()
 
   // Pick from the phone: the landline is left out, the second Ramesh is the same number.
   await page.getByRole('button', { name: 'Open phone contacts' }).click()
@@ -195,7 +193,9 @@ test('UPI payment QR: saved in the profile, checked with ₹1, shared, printed, 
   test.skip(!migrated, 'Needs the stage 3 migration (applied on the owner’s yes)')
   const errors = trackPageErrors(page)
   await login(page, users.a, '/dashboard/ready')
-  await page.getByRole('main').getByRole('link', { name: /UPI payment QR/ }).click()
+  // Feature cleanup stage 3: the UPI QR is a tab of the QR stand tile.
+  await page.getByRole('main').getByRole('link', { name: /QR stand/ }).click()
+  await page.getByRole('navigation', { name: 'Ready pictures for your shop' }).getByRole('link', { name: 'UPI QR' }).click()
   await expect(page).toHaveURL(/\/dashboard\/ready\/upi$/)
   await expect(page.getByRole('heading', { name: 'UPI payment QR', level: 1 })).toBeVisible()
   await expect(page.getByText('DukaanSathi never touches the money.', { exact: false })).toBeVisible()

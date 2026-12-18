@@ -1,6 +1,6 @@
 import { createHmac, randomUUID } from 'node:crypto'
 import { expect, request, test } from '@playwright/test'
-import { apiClientFor, cleanupBusinesses, hasTestUsers, login, resetBusiness, trackPageErrors, users } from './helpers'
+import { apiClientFor, cleanupBusinesses, hasTestUsers, HIDDEN_FEATURE, isHiddenPage, login, resetBusiness, trackPageErrors, users } from './helpers'
 
 /*
  * Competitor features, stage 19 (owner's choice 2026-12-14): "Synqora अभ्यास", DukaanSathi's side. After a consent
@@ -14,6 +14,7 @@ import { apiClientFor, cleanupBusinesses, hasTestUsers, login, resetBusiness, tr
  */
 test.describe.configure({ mode: 'serial', timeout: 120_000 })
 test.skip(!hasTestUsers, 'Set E2E_USER_* (see tests/e2e/README.md)')
+test.skip(isHiddenPage('/dashboard/study'), HIDDEN_FEATURE)
 
 const SECRET = process.env.E2E_SYNQORA_SECRET ?? ''
 const SHOP = 'Shree Ganesh Kirana'

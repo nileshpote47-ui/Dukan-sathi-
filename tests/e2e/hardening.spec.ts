@@ -138,8 +138,7 @@ test.describe('with test users', () => {
   })
 
   test('malformed and foreign IDs show not found, never an error page or another owner’s data', async ({ page }) => {
-    // With Lite on (E2E_LITE=1, as in production) a Lite owner meets the Pro gate before any post is looked up.
-    const answer = process.env.E2E_LITE ? /not found|this is in pro/i : /not found/i
+    const answer = /not found/i
     await login(page, users.a)
     for (const path of ['/dashboard/content/not-a-uuid', '/dashboard/content/00000000-0000-0000-0000-000000000000', '/dashboard/media/not-a-uuid', "/dashboard/content/1'%20or%201=1--"]) {
       await page.goto(path)

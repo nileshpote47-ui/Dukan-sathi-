@@ -9,8 +9,8 @@ import { apiClientFor, cleanupBusinesses, hasTestUsers, login, resetBusiness, tr
  * look, preview, approval; showing it to people is not possible on Manual) and "All done!".
  * "I don't understand, ask" answers with the MOCK AI. Another owner can read none of it.
  *
- * Needs PUBLISHING_PROVIDER=mock and AI_PROVIDER=mock on the server (see tests/e2e/README.md). Runs in Pro (LITE_MODE
- * off); with E2E_LITE=1 (server with LITE_MODE=on) the Lite home starts the setup and "Start Pro" opens Pro.
+ * Needs PUBLISHING_PROVIDER=mock and AI_PROVIDER=mock on the server (see tests/e2e/README.md). Home's "Let's do this
+ * now" card starts the setup (one app for every owner since feature cleanup stage 3).
  */
 test.describe.configure({ mode: 'serial', timeout: 240_000 })
 test.skip(!hasTestUsers || !process.env.PUBLISHING_SERVER_SECRET, 'Set E2E_USER_* and PUBLISHING_SERVER_SECRET (see tests/e2e/README.md)')
@@ -48,14 +48,9 @@ const stepCard = (page: Page, title: string) => page.locator('section[aria-label
 
 test('Manual setup: every step with its true status, then "All done!"', async ({ page }) => {
   const errors = trackPageErrors(page)
+  // Home's "Let's do this now" card (one app for every owner, feature cleanup stage 3) starts the setup.
   await login(page, users.a, '/dashboard')
-  if (process.env.E2E_LITE) {
-    await page.getByRole('link', { name: 'Start the setup' }).click()
-  } else {
-    // Pro: from My Dukaan.
-    await page.goto('/dashboard/my-dukaan')
-    await page.getByRole('link', { name: 'Start the setup' }).click()
-  }
+  await page.getByTestId('setup-next-card').getByRole('link', { name: 'Start the setup' }).click()
 
   // 1. The honest choice: Automatic is paid once (Stage E; "coming soon" while online payment is off), Manual is free.
   await expect(page).toHaveURL(/\/dashboard\/setup$/)
@@ -141,11 +136,9 @@ test('Manual setup: every step with its true status, then "All done!"', async ({
   ])
 
   // 5. The optional website: a logo, an address and a look, the preview, approval. Not public on Manual.
-  if (!process.env.E2E_LITE) {
-    await page.goto('/dashboard/my-dukaan')
-    await page.getByRole('main').getByLabel('Upload logo').setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: Buffer.from(mockPng(300, 300, 1)) })
-    await expect(page.getByText('Logo saved.')).toBeVisible(saved)
-  }
+  await page.goto('/dashboard/my-dukaan')
+  await page.getByRole('main').getByLabel('Upload logo').setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: Buffer.from(mockPng(300, 300, 1)) })
+  await expect(page.getByText('Logo saved.')).toBeVisible(saved)
   await page.goto('/dashboard/setup/website')
   const address = page.getByLabel('Website address')
   await expect(address).toHaveValue('shree-ganesh-kirana')
@@ -170,7 +163,7 @@ test('Manual setup: every step with its true status, then "All done!"', async ({
   expect(site).toMatchObject({ slug: SLUG, status: 'DRAFT', template: 'bright' })
   const snapshot = site!.snapshot as { name: string; logoUrl: string | null; reviewUrl: string | null; mapsUrl: string | null }
   expect(snapshot).toMatchObject({ name: SHOP, reviewUrl: REVIEW, mapsUrl: MAPS })
-  if (!process.env.E2E_LITE) expect(snapshot.logoUrl).toContain('/storage/v1/object/public/shop-websites/')
+  expect(snapshot.logoUrl).toContain('/storage/v1/object/public/shop-websites/')
   expect((await page.request.get(`/site/${SLUG}`)).status()).toBe(404)
   const { data: visible } = await client.rpc('public_shop_website', { p_slug: SLUG })
   expect(visible ?? []).toHaveLength(0)

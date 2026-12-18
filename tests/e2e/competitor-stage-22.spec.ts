@@ -1,16 +1,17 @@
 import { readFile } from 'node:fs/promises'
 import { expect, type Page, test } from '@playwright/test'
-import { apiClientFor, cleanupBusinesses, hasTestUsers, login, resetBusiness, trackPageErrors, users } from './helpers'
+import { apiClientFor, cleanupBusinesses, hasTestUsers, HIDDEN_FEATURE, isHiddenPage, login, resetBusiness, trackPageErrors, users } from './helpers'
 
 /*
  * Competitor features, stage 22 (owner's choice "ग्राहक यादी CSV", 2026-12-15): "माझे ग्राहक" downloads as a CSV file
  * (made on request for the signed-in owner only), and customers who agreed are added from a CSV file the owner picks:
  * read only on the phone, checked (anyone can be taken out), then saved with how they agreed and one consent tick.
- * Customers already in the list never change; customers marked "No" are never added. Runs in Pro and, with
- * E2E_LITE=1, against LITE_MODE=on.
+ * Customers already in the list never change; customers marked "No" are never added. Hidden since feature cleanup
+ * stage 1.
  */
 test.describe.configure({ mode: 'serial', timeout: 120_000 })
 test.skip(!hasTestUsers, 'Set E2E_USER_* (see tests/e2e/README.md)')
+test.skip(isHiddenPage('/dashboard/customers/file'), HIDDEN_FEATURE)
 
 const SHOP = 'Shree Ganesh Kirana'
 const FILE_PAGE = '/dashboard/customers/file'

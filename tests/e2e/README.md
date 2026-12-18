@@ -15,7 +15,7 @@ If the browser can reach Supabase only through an outbound proxy, also set `E2E_
 
 The billing tests also need `BILLING_MOCK_WEBHOOK_SECRET` in the test environment and the SAME value stored in Supabase Vault as `mock_webhook_secret` while they run (`select vault.create_secret('<random>', 'mock_webhook_secret')`). Afterwards **delete** it (`delete from vault.secrets where name = 'mock_webhook_secret';`): without the secret, mock payment events are refused (`not_configured`), so production never accepts them.
 
-Without the `E2E_USER_*` variables, only the signed-out tests run. Set `E2E_BASE_URL` to test a deployed site. Against the deployed site run only suites that need no mock provider (e.g. the `competitor-stage-*` specs with `E2E_LITE=1`, as production has Lite on). Never run `lite.spec.ts`, `setup-journey.spec.ts` or any other suite that presses an AI, picture, video or voice button there: production uses the real, paid providers.
+Without the `E2E_USER_*` variables, only the signed-out tests run. Set `E2E_BASE_URL` to test a deployed site. Against the deployed site run only suites that need no mock provider (e.g. the `competitor-stage-*` specs and `feature-cleanup.spec.ts`, with `E2E_PROFILE_JOURNEY=1`, as production has `LITE_MODE=on`). Never run `profile-journey.spec.ts`, `setup-journey.spec.ts` or any other suite that presses an AI, picture, video or voice button there: production uses the real, paid providers.
 
 ## Test users
 
@@ -101,7 +101,7 @@ nothing is really sent).
 ## Google review reply (competitor features stage 10)
 
 `competitor-stage-10.spec.ts` runs only against a local server started with `AI_PROVIDER=mock` (it is skipped for
-any other `E2E_BASE_URL`: AI writing on production is a paid service). It passes in Pro and with `LITE_MODE=on`. A
+any other `E2E_BASE_URL`: AI writing on production is a paid service). It passes with `LITE_MODE` on or off. A
 review containing `[mock:fail]` simulates an AI outage; the test checks that the AI post is given back.
 
 ## Website visits (competitor features stage 16)
@@ -129,7 +129,7 @@ first summary comes the Monday after this week; only that shop; nothing is reall
 the callback answers 404) runs against any server without Synqora settings, including production. The other tests run
 only with `E2E_SYNQORA_SECRET` in the runner and a local server started with `SYNQORA_PROVIDER=mock` and
 `SYNQORA_SHARED_SECRET` set to the same value (a random test value of at least 32 characters, never a real one): they
-sign callbacks with it. Against a server without Synqora settings (production, or a Lite server started without them)
+sign callbacks with it. Against a server without Synqora settings (production, or a local server started without them)
 leave `E2E_SYNQORA_SECRET` unset: with it, the tests expect Synqora on, while the closed callback rightly answers 404. A description containing `[mock:fail]` makes the test Synqora refuse a request. User A may
 tap "start" only 5 times in 10 minutes (`synqora_study`), so wait before running it again.
 
@@ -141,18 +141,25 @@ encoder, so voiced videos carry Opus sound and the Instagram rule is exercised).
 security, Facebook Reel); with `E2E_PLAN=premium` (temporary subscription as above) it also posts a Facebook Reel
 and a YouTube Short at once and checks that Instagram refuses Opus sound.
 
-## Lite, Pro and mobile sign-in (Phase 10, Stage C)
+## One app, sign-up and mobile sign-in (Phase 10 Stage C, feature cleanup stage 3)
 
-Two server switches change what the app shows, so some suites need a matching server:
+Since feature cleanup stage 3 (owner's choice 2026-12-17) there is one app for every owner: no Lite | Pro switch, no
+Lite home and no "This is in Pro" screen. `LITE_MODE` now only chooses the sign-up: `on` (as in production) = one
+question per screen (`/profile/*`), else the older wizard (`/onboarding`). Tell the runner which one the server has:
 
 | Suite | Server | Runner |
 |---|---|---|
-| Every suite above, incl. `foundation.spec.ts` (old onboarding) | `LITE_MODE` unset (as in production) | — |
-| `lite.spec.ts` (profile one question per screen, three tabs, Pro gate, offerings RLS) | `LITE_MODE=on`, `AI_PROVIDER=mock`, `MEDIA_PROVIDER=mock` | `E2E_LITE=1` (skipped without it) |
-| `setup-journey.spec.ts` (choice, Google, Review QR, Facebook/Instagram, website preview/approval, "All done!", ask box, isolation) | either; `PUBLISHING_PROVIDER=mock`, `AI_PROVIDER=mock`. Pro: starts from My Dukaan and uploads a logo for the website; Lite: starts from the Lite home and ends with "Start Pro" | `E2E_LITE=1` when the server has `LITE_MODE=on` |
-| `setup-meta-pending.spec.ts` (Meta app not Live: Facebook/Instagram "Waiting for Facebook's approval", never Done; Google + Review QR finish a Manual setup; "Start Pro" gives the switch) | `META_APP_LIVE=off`, `PUBLISHING_PROVIDER=mock`, `AI_PROVIDER=mock`; Lite or Pro | `E2E_META_PENDING=1` (skipped without it; `setup-journey.spec.ts` is skipped with it), plus `E2E_LITE=1` when the server has `LITE_MODE=on` |
-| `competitor-stage-1.spec.ts` (WhatsApp Status picture 1080×1920 from today's post and a post's page, Google profile score with "Fix" jumping to the Maps link box, 7-day free trial on Billing/Home, only once) | either; `BILLING_PROVIDER=mock` for the trial. Lite: only the today's post and Google score parts (the trial is Pro only) | `E2E_LITE=1` when the server has `LITE_MODE=on` |
+| Every suite above, incl. `foundation.spec.ts` (old onboarding wizard) | `LITE_MODE` unset | — |
+| `profile-journey.spec.ts` (profile one question per screen, the full menu and Home's next step, no Pro gate, one answer changed from My Dukaan, offerings RLS) | `LITE_MODE=on`, `AI_PROVIDER=mock`, `MEDIA_PROVIDER=mock` | `E2E_PROFILE_JOURNEY=1` (skipped without it) |
+| `setup-journey.spec.ts` (choice, Google, Review QR, Facebook/Instagram, website preview/approval, "All done!", ask box, isolation) | either; `PUBLISHING_PROVIDER=mock`, `AI_PROVIDER=mock` and the server secret. Starts from Home's "Let's do this now" card | — |
+| `setup-meta-pending.spec.ts` (Meta app not Live: Facebook/Instagram "Waiting for Facebook's approval", never Done; Google + Review QR finish a Manual setup) | `META_APP_LIVE=off`, `PUBLISHING_PROVIDER=mock`, `AI_PROVIDER=mock` and the server secret | `E2E_META_PENDING=1` (skipped without it; `setup-journey.spec.ts` is skipped with it) |
+| `competitor-stage-15.spec.ts` (words kept without a net) and `competitor-stage-26.spec.ts` (WhatsApp step) | either; the parts on the one-question profile pages run only with `LITE_MODE=on` | `E2E_PROFILE_JOURNEY=1` when the server has `LITE_MODE=on` |
+| `feature-cleanup.spec.ts` (hidden and removed pages send the owner on, nothing links to them, no customer groups, birthdays or last visit, merged tabs) | either; also safe on production | — |
 | `phone-sign-in.spec.ts` | either; with `PHONE_LOGIN=on` and the server secret (`PUBLISHING_SERVER_SECRET`) it also checks the mobile steps | `E2E_PHONE_LOGIN=1` when the server has `PHONE_LOGIN=on` |
+
+Hidden features (`lib/config/hidden.ts`: birthdays, customer groups, the customer file, last visit, the "come back"
+message, nearby shops, the Synqora study) keep their suites; they are skipped while the feature is hidden and run
+again as soon as the owner shows it (helpers `isHiddenPage()` and `customerExtrasShown`).
 
 The helpers sign in through `/login?with=email`, so every suite works whether or not mobile sign-in is on.
 

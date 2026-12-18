@@ -1,14 +1,15 @@
 import { expect, test } from '@playwright/test'
-import { apiClientFor, cleanupBusinesses, hasTestUsers, login, resetBusiness, trackPageErrors, users } from './helpers'
+import { apiClientFor, cleanupBusinesses, hasTestUsers, HIDDEN_FEATURE, customerExtrasShown, login, resetBusiness, trackPageErrors, users } from './helpers'
 
 /*
  * Competitor features, stage 21 (owner's choice 2026-12-15): customer groups on "माझे ग्राहक" (Lite and Pro). Each
  * customer can be in one group of the owner's own words; chips show one group at a time; an offer can go to one group,
  * one customer at a time from the owner's own WhatsApp; a group can be renamed (joining another) or removed (its
- * customers stay). The group name is never sent to customers. Runs in Pro and, with E2E_LITE=1, against LITE_MODE=on.
+ * customers stay). The group name is never sent to customers. Hidden since feature cleanup stage 1.
  */
 test.describe.configure({ mode: 'serial', timeout: 120_000 })
 test.skip(!hasTestUsers, 'Set E2E_USER_* (see tests/e2e/README.md)')
+test.skip(!customerExtrasShown, HIDDEN_FEATURE)
 
 const SHOP = 'Shree Ganesh Kirana'
 const saved = { timeout: 20_000 }

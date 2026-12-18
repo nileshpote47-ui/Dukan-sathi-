@@ -1,17 +1,18 @@
 import { expect, test, type Page } from '@playwright/test'
 import { mockPng } from '../../services/media/providers/mock'
-import { apiClientFor, cleanupBusinesses, hasTestUsers, login, trackPageErrors, users } from './helpers'
+import { apiClientFor, cleanupBusinesses, hasTestUsers, login, profileJourney, trackPageErrors, users } from './helpers'
 
 /*
- * Phase 10, Stage C: Lite. A new owner answers one question per screen (name → category → phone → address →
- * language → photo → description → products → hours → preview), then lands on the Lite home with three tabs,
- * Pro pages show the gate, and My Dukaan changes one answer and comes back.
+ * The profile journey (Phase 10, Stage C) in the one app for every owner (feature cleanup stage 3, owner's choice
+ * 2026-12-17): a new owner answers one question per screen (name → category → phone → address → language → photo →
+ * description → products → hours → preview), then gets the full menu, Home's "आता हे करूया" card with the next step
+ * and no Pro gate; one answer can still be changed and comes straight back.
  *
- * Needs a server started with LITE_MODE=on and AI_PROVIDER=mock / MEDIA_PROVIDER=mock, and E2E_LITE=1 here
- * (the rest of the suite runs with Lite off). Test users start without a business and without the Pro switch.
+ * Needs a server started with LITE_MODE=on (as production; the setting now only chooses this sign-up) and
+ * AI_PROVIDER=mock / MEDIA_PROVIDER=mock, and E2E_PROFILE_JOURNEY=1 here. Test users start without a business.
  */
 test.describe.configure({ mode: 'serial' })
-test.skip(!hasTestUsers || !process.env.E2E_LITE, 'Needs test users and a server with LITE_MODE=on (E2E_LITE=1)')
+test.skip(!hasTestUsers || !profileJourney, 'Needs test users and a server with LITE_MODE=on (E2E_PROFILE_JOURNEY=1)')
 
 const SHOP = 'Shree Ganesh Kirana'
 /** Each step saves on the server before the next screen opens. */
@@ -118,36 +119,43 @@ test('a new owner fills the shop profile one question per screen', async ({ page
 
   await page.getByRole('button', { name: 'बरोबर आहे, पुढे चला' }).click()
   await expect(page).toHaveURL(/\/dashboard$/, saved)
-  await expect(page.getByText('तुमच्या दुकानाची माहिती पूर्ण झाली.')).toBeVisible(saved)
+  await expect(page.getByTestId('setup-next-card').getByText('तुमच्या दुकानाची माहिती पूर्ण झाली.')).toBeVisible(saved)
   expect(errors).toEqual([])
 })
 
-test('Lite shows three tabs, no switch yet, and the Pro gate on Pro pages', async ({ page }) => {
+test('one app: the full menu, the next step on Home, no Lite | Pro switch and no Pro gate', async ({ page }) => {
   await login(page, users.a, '/dashboard')
   const tabs = page.getByRole('navigation').last()
-  for (const name of ['माझा सेटअप', 'माझं दुकान', 'मदत']) await expect(tabs.getByRole('link', { name })).toBeVisible()
-  // The Pro switch comes after the setup (Stage D) or with a paid plan.
+  await expect(tabs.getByRole('link')).toHaveText(['होम', 'तयार करा', 'कॅलेंडर', 'माझं दुकान'])
+  // The details are complete, so Home's card points to the setup journey.
+  const card = page.getByTestId('setup-next-card')
+  await expect(card.getByRole('heading', { name: 'आता हे करूया' })).toBeVisible()
+  await expect(card.getByRole('link', { name: 'सेटअप सुरू करा' })).toHaveAttribute('href', '/dashboard/setup')
   await expect(page.getByRole('button', { name: 'Pro', exact: true })).toHaveCount(0)
 
+  // Former Pro screens open for every owner.
   await page.goto('/dashboard/calendar')
-  await expect(page.getByRole('heading', { name: 'हे Pro मध्ये आहे' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'हे Pro मध्ये आहे' })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'कॅलेंडर' }).first()).toBeVisible()
 
-  await page.goto('/dashboard/help')
+  // Help is in the menu.
+  await page.goto('/dashboard/my-dukaan')
+  await page.getByRole('main').getByRole('link', { name: 'मदत' }).click()
+  await expect(page).toHaveURL(/\/dashboard\/help$/)
   await expect(page.getByRole('heading', { name: 'मदत' }).first()).toBeVisible()
 })
 
-test('My Dukaan changes one answer and comes back', async ({ page }) => {
+test('My Dukaan edits the details; one question still comes straight back', async ({ page }) => {
   await login(page, users.a, '/dashboard/my-dukaan')
-  await expect(page.getByRole('heading', { name: 'माझं दुकान' })).toBeVisible()
-  await expect(page.getByText('बासमती तांदूळ')).toBeVisible()
-  await page.getByRole('link', { name: 'बदला: दुकानाची वेळ' }).click()
-  await expect(page).toHaveURL(/\/profile\/hours\?back=shop$/, saved)
+  await expect(page.getByRole('heading', { name: SHOP })).toBeVisible()
+  await expect(page.getByRole('main').getByRole('link', { name: 'माहिती बदला' }).first()).toHaveAttribute('href', '/dashboard/business/edit')
+  await page.goto('/profile/hours?back=shop')
   await expect(page.getByLabel('रवि उघडं')).not.toBeChecked()
   await next(page, 'पुढे')
   await expect(page).toHaveURL(/\/dashboard\/my-dukaan$/, saved)
 })
 
-test('another owner cannot see or add to this shop\'s products', async () => {
+test("another owner cannot see or add to this shop's products", async () => {
   const a = await apiClientFor(users.a)
   const { data: mine } = await a.client.from('business_offerings').select('id, business_id')
   expect(mine?.length).toBe(2)

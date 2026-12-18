@@ -9,12 +9,11 @@ import { apiClientFor, cleanupBusinesses, hasTestUsers, login, resetBusiness, tr
  *   - Greetings from the owner-approved list (good morning, festivals, special days).
  *   - A ready WhatsApp message asking for a Google review, with the saved review link.
  * Pictures are drawn in the browser; a headless browser has no share menu for files, so "Share" downloads.
- * Runs in Pro (LITE_MODE off) and, with E2E_LITE=1, against a server with LITE_MODE=on.
+ * Since feature cleanup stage 3 the tools are four tiles (rate card, QR stand, festivals and greetings, visiting card).
  */
 test.describe.configure({ mode: 'serial', timeout: 120_000 })
 test.skip(!hasTestUsers, 'Set E2E_USER_A_* and E2E_USER_B_* (see tests/e2e/README.md)')
 
-const lite = Boolean(process.env.E2E_LITE)
 const SHOP = 'Shree Ganesh Kirana'
 const REVIEW = 'https://g.page/r/e2eShreeGanesh/review'
 const saved = { timeout: 20_000 }
@@ -60,15 +59,15 @@ test('Home shows the ready pictures card; it opens the four tools', async ({ pag
   await login(page, users.a, '/dashboard')
   const card = page.locator('section[aria-labelledby="ready-title"]')
   await expect(card.getByRole('heading', { name: 'Ready pictures for your shop' })).toBeVisible()
-  for (const name of ['Rate card', 'Visiting card', 'Greetings', 'Ask for reviews']) await expect(card.getByRole('link', { name })).toBeVisible()
+  for (const name of ['Rate card', 'QR stand', 'Festivals and greetings', 'Visiting card']) await expect(card.getByRole('link', { name })).toBeVisible()
   await card.getByRole('link', { name: 'See all' }).click()
   await expect(page).toHaveURL(/\/dashboard\/ready$/)
   await expect(page.getByRole('heading', { name: 'Ready pictures for your shop', level: 1 })).toBeVisible()
   await expect(page.getByText('No credits used.', { exact: false })).toBeVisible()
-  // The ready pages belong to the Home tab (Lite: "My setup"; Pro: "Home").
-  await expect(page.locator('nav a[aria-current="page"]:visible').filter({ hasText: lite ? 'My setup' : 'Home' })).toBeVisible()
+  // The ready pages belong to the Home tab.
+  await expect(page.locator('nav a[aria-current="page"]:visible').filter({ hasText: 'Home' })).toBeVisible()
 
-  // My Dukaan has one line (Lite) or one tile (Pro) for it.
+  // My Dukaan has one tile for it.
   await page.goto('/dashboard/my-dukaan')
   await page.getByRole('main').getByRole('link', { name: 'Ready pictures' }).click()
   await expect(page).toHaveURL(/\/dashboard\/ready$/)

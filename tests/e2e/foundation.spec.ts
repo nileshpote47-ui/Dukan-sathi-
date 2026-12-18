@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { apiClientFor, hasTestUsers, login, trackPageErrors, users } from './helpers'
+import { apiClientFor, hasTestUsers, login, profileJourney, trackPageErrors, users } from './helpers'
 
 /*
  * Phase 1 journey: LOGIN → SESSION → ONBOARDING → BUSINESS CREATION → DASHBOARD
@@ -41,6 +41,9 @@ test('sign-up form validates before contacting the server', async ({ page }) => 
 
 test.describe('with test users', () => {
   test.skip(!hasTestUsers, 'Set E2E_USER_A_* and E2E_USER_B_* (see tests/e2e/README.md)')
+  // These start with the older onboarding wizard (/onboarding), which a server with LITE_MODE=on replaces by the
+  // one-question profile (profile-journey.spec.ts).
+  test.skip(profileJourney, 'The onboarding wizard opens only on a server with LITE_MODE off')
 
   test('user A: login → onboarding → dashboard', async ({ page }) => {
     const errors = trackPageErrors(page)
@@ -156,9 +159,9 @@ test.describe('with test users', () => {
     await page.goto('/dashboard/my-dukaan')
     await expect(page.getByRole('heading', { name: 'Shree Ganesh Kirana Stores', level: 1 })).toBeVisible()
 
-    // Analytics is live since Phase 7.
+    // Analytics is live since Phase 7 ("My numbers" since feature cleanup stage 3).
     await page.goto('/dashboard/analytics')
-    await expect(page.getByRole('heading', { name: 'Analytics', level: 1 })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'My numbers', level: 1 })).toBeVisible()
 
     // Logout from My Dukaan.
     await page.goto('/dashboard/my-dukaan')

@@ -6,8 +6,8 @@ import { apiClientFor, cleanupBusinesses, hasTestUsers, login, resetBusiness, tr
  * 2026-12-16): "जत्रा / उत्सव ऑफर". The owner notes the shop's own local fair (name in their own words, first and last
  * day); from 7 days before it until its last day the festival-offer maker makes the picture with the owner's offer and
  * the message, sent one customer at a time through wa.me with the stop line; Home shows a card. Dates are relative to
- * India-time today, so this runs on any day, locally (Pro, and Lite with E2E_LITE=1) and against production. wa.me is
- * answered locally (nothing leaves the machine).
+ * India-time today, so this runs on any day, locally and against production. wa.me is answered locally (nothing leaves
+ * the machine). Since feature cleanup stage 3 the fair is noted from the Calendar ("My village festival").
  */
 test.describe.configure({ mode: 'serial', timeout: 120_000 })
 test.skip(!hasTestUsers, 'Set E2E_USER_* (see tests/e2e/README.md)')
@@ -41,13 +41,15 @@ test.afterAll(async () => {
 test('the owner notes a local fair and makes its offer for customers who still want messages', async ({ page }) => {
   const errors = trackPageErrors(page)
   await page.context().route('https://wa.me/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<p>WhatsApp</p>' }))
-  await login(page, users.a, '/dashboard/customers')
-  const card = page.getByTestId('customers-jatra-link')
-  await expect(card).toContainText('Local fair offer')
-  await expect(card).toContainText("Note your town's fair, yatra or festival — make an offer before it.")
-  await card.click()
+  // Feature cleanup stage 3: the local fair lives on the Calendar ("My village festival").
+  await login(page, users.a, '/dashboard/calendar')
+  const card = page.getByTestId('calendar-local-events')
+  await expect(card).toContainText('My village festival')
+  await expect(card).toContainText('No festival noted yet.')
+  await page.getByTestId('calendar-jatra-link').click()
   await expect(page).toHaveURL(/\/dashboard\/customers\/jatra$/)
-  await expect(page.getByRole('heading', { level: 1, name: 'Local fair offer' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Calendar' }).first()).toHaveAttribute('href', '/dashboard/calendar')
+  await expect(page.getByRole('heading', { level: 1, name: 'My village festival' })).toBeVisible()
   await expect(page.getByText("Nothing noted yet. Note your town's fair or festival below.")).toBeVisible()
   // No offer maker before there is a fair in the window.
   await expect(page.getByRole('heading', { name: '1. Write your offer' })).toHaveCount(0)

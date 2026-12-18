@@ -10,13 +10,12 @@ import { apiClientFor, cleanupBusinesses, hasTestUsers, login, resetBusiness, tr
  *   - 7-day free trial (Pro only): no card, nothing charged, one per shop; Home and Billing show the days left.
  *   - Google profile score on the Google step, from the shop's saved details only; its "Fix" for the Maps link jumps
  *     to the link box on the same page.
- * Runs in Pro (LITE_MODE off) and, with E2E_LITE=1, against a server with LITE_MODE=on (Lite home part only).
+ * Runs with LITE_MODE on or off (one app for every owner since feature cleanup stage 3).
  * A trial ending when the free month starts needs a paid Lite order (pgTAP free_month_trial covers it).
  */
 test.describe.configure({ mode: 'serial', timeout: 120_000 })
 test.skip(!hasTestUsers, 'Set E2E_USER_A_* and E2E_USER_B_* (see tests/e2e/README.md)')
 
-const lite = Boolean(process.env.E2E_LITE)
 const SHOP = 'Shree Ganesh Kirana'
 const saved = { timeout: 20_000 }
 
@@ -102,16 +101,14 @@ async function shareStatus(page: Page, scope: ReturnType<Page['locator']>) {
 test('WhatsApp Status: the post picture becomes a 9:16 status picture', async ({ page }) => {
   const errors = trackPageErrors(page)
   await login(page, users.a, '/dashboard')
-  // Home's today's post (Lite home in Lite, Pro Home in Pro).
+  // Home's today's post.
   const today = page.locator('section[aria-labelledby="today-title"]')
   await expect(today.getByText('Diwali dry fruits').first()).toBeVisible()
   await shareStatus(page, today)
 
-  if (!lite) {
-    // A post's page.
-    await page.goto(`/dashboard/content/${contentId}`)
-    await shareStatus(page, page.locator('body'))
-  }
+  // A post's page.
+  await page.goto(`/dashboard/content/${contentId}`)
+  await shareStatus(page, page.locator('body'))
   expect(errors).toEqual([])
 })
 
@@ -146,16 +143,13 @@ test('Google profile score: from saved details, "Fix" jumps to the Maps link box
   await page.reload()
   await expect(page.locator('section[aria-labelledby="google-health-title"] p.font-display')).toHaveText(/^\s*45\s*\/\s*100\s*$/)
 
-  if (!lite) {
-    // My Dukaan shows the same score in one line.
-    await page.goto('/dashboard/my-dukaan')
-    await expect(page.getByText('Google profile score: 45/100')).toBeVisible()
-  }
+  // My Dukaan shows the same score in one line.
+  await page.goto('/dashboard/my-dukaan')
+  await expect(page.getByText('Google profile score: 45/100')).toBeVisible()
   expect(errors).toEqual([])
 })
 
-test('7-day free trial (Pro): no card, days left on Billing and Home, only once', async ({ page }) => {
-  test.skip(lite, 'The trial is offered only in Pro (owner\'s decision 2026-12-12)')
+test('7-day free trial: no card, days left on Billing and Home, only once', async ({ page }) => {
   const errors = trackPageErrors(page)
   await login(page, users.a, '/dashboard/billing')
   await expect(page.getByText('7 days free · no card needed').first()).toBeVisible()

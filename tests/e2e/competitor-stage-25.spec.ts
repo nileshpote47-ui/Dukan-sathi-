@@ -14,7 +14,7 @@ import { apiClientFor, cleanupBusinesses, hasTestUsers, login, resetBusiness, tr
  * drawn on the phone and shared or downloaded. No AI, no credits, nothing stored. The list depends on today's date,
  * so the expected order is worked out here with the same pure function (India time). To check the festival offer
  * link, start the app with FESTIVAL_TEST_TODAY=2026-12-20 (ignored on Vercel) and run with
- * E2E_FESTIVAL_TODAY=2026-12-20 (Christmas is 5 days away). Runs in Pro and, with E2E_LITE=1, against LITE_MODE=on.
+ * E2E_FESTIVAL_TODAY=2026-12-20 (Christmas is 5 days away). One tile with the greetings since feature cleanup stage 3.
  */
 test.describe.configure({ mode: 'serial', timeout: 120_000 })
 test.skip(!hasTestUsers, 'Set E2E_USER_* (see tests/e2e/README.md)')
@@ -58,7 +58,8 @@ test('the tile opens the soonest occasion; designs, sizes and the download work'
   const firstLabel = occasionLabel(first.occasion, tEn)
 
   await login(page, users.a, '/dashboard/ready')
-  const tile = page.getByRole('main').getByRole('link', { name: /Festival posters/ })
+  // Feature cleanup stage 3: festival posters and greetings are one tile; it opens the posters.
+  const tile = page.getByRole('main').getByRole('link', { name: /Festivals and greetings/ })
   await expect(tile).toHaveAttribute('href', '/dashboard/ready/festivals')
   await tile.click()
   await expect(page.getByRole('heading', { name: 'Festival posters', level: 1 })).toBeVisible()

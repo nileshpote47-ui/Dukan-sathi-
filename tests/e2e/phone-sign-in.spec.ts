@@ -77,7 +77,8 @@ test('Settings shows both sign-in methods of the one account', async ({ page }) 
       await expect(page.getByLabel('Mobile number')).toBeVisible()
       await page.getByRole('button', { name: 'Cancel' }).click()
     } else {
-      await expect(page.locator('#main').getByText('Coming soon')).toBeVisible()
+      // The account card comes first (phone notifications also say "Coming soon" on a server without the secret).
+      await expect(page.locator('#main').getByText('Coming soon').first()).toBeVisible()
       await expect(page.getByRole('button', { name: 'Add mobile number' })).toHaveCount(0)
     }
     // The account already has an email: nothing to add there, and the email updates choice stays.

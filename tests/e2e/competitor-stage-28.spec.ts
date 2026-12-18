@@ -1,15 +1,16 @@
 import { expect, test } from '@playwright/test'
-import { apiClientFor, cleanupBusinesses, hasTestUsers, login, resetBusiness, trackPageErrors, users } from './helpers'
+import { apiClientFor, cleanupBusinesses, hasTestUsers, HIDDEN_FEATURE, customerExtrasShown, login, resetBusiness, trackPageErrors, users } from './helpers'
 
 /*
  * Competitor features, stage 28 (owner's choice "ग्राहकाची शेवटची भेट", 2026-12-16; report feature 16): on "माझे
  * ग्राहक" the owner taps "आज आले" when a customer comes (or sets the day in the edit form); each customer shows when
  * they last came, and customers who have not come for 30 days show together and can be sent an offer one at a time
  * from the owner's own WhatsApp. The day travels in the customer file too. Only a date is kept; nothing is sent by the
- * app. Runs in Pro and, with E2E_LITE=1, against LITE_MODE=on.
+ * app. Hidden since feature cleanup stage 1.
  */
 test.describe.configure({ mode: 'serial', timeout: 120_000 })
 test.skip(!hasTestUsers, 'Set E2E_USER_* (see tests/e2e/README.md)')
+test.skip(!customerExtrasShown, HIDDEN_FEATURE)
 
 const SHOP = 'Shree Ganesh Kirana'
 const saved = { timeout: 20_000 }

@@ -1,12 +1,13 @@
 import { expect, test, type Page } from '@playwright/test'
-import { apiClientFor, cleanupBusinesses, hasTestUsers, login, resetBusiness, trackPageErrors, users } from './helpers'
+import { apiClientFor, cleanupBusinesses, hasTestUsers, login, profileJourney, resetBusiness, trackPageErrors, users } from './helpers'
 
 /*
  * Competitor features, stage 26 (from the owner's report 2026-12-15, feature 1): the optional "WhatsApp Business"
  * step in the setup journey. A written guide (checked against WhatsApp's own help pages), the shop's details and two
  * ready messages to copy, and the shop's WhatsApp number saved on the profile's contact question, which comes straight
  * back to the step. Done only when the number is saved; never required, so the step count does not change. Nothing is
- * sent and no credit is used. Runs in Pro and, with E2E_LITE=1 (and E2E_META_PENDING=1), against LITE_MODE=on.
+ * sent and no credit is used. Saving the number through the one-question profile needs a server with LITE_MODE=on
+ * (E2E_PROFILE_JOURNEY=1); with META_APP_LIVE off (as production) also set E2E_META_PENDING=1.
  */
 test.describe.configure({ mode: 'serial', timeout: 120_000 })
 test.skip(!hasTestUsers, 'Set E2E_USER_* (see tests/e2e/README.md)')
@@ -64,7 +65,7 @@ test('WhatsApp Business is an optional step: guide, details and ready messages t
   // Saving the number goes to the contact question and comes straight back.
   const save = page.getByRole('link', { name: 'Save WhatsApp number' })
   await expect(save).toHaveAttribute('href', '/profile/contact?back=whatsapp')
-  if (process.env.E2E_LITE) {
+  if (profileJourney) {
     // The one-question profile pages exist only with LITE_MODE=on (as on production).
     await save.click()
     await expect(page).toHaveURL(/\/profile\/contact\?back=whatsapp$/)

@@ -278,7 +278,7 @@ test('phone layout: no sideways scrolling on Phase 2 pages', async ({ page }) =>
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     expect(overflow, path).toBeLessThanOrEqual(0)
   }
-  // Four bottom tabs while Inbox is "Coming soon" (owner, 2026-12-11); every other section opens from My Dukaan.
+  // Four bottom tabs; every other section opens from My Dukaan (Inbox was removed in feature cleanup stage 1).
   await page.goto('/dashboard')
   const tabs = page.getByRole('navigation').last()
   await expect(tabs.getByRole('link')).toHaveText(['Home', 'Create', 'Calendar', 'My Dukaan'])
@@ -287,11 +287,12 @@ test('phone layout: no sideways scrolling on Phase 2 pages', async ({ page }) =>
   await expect(tabs.getByRole('link', { name: 'My Dukaan' })).toHaveAttribute('aria-current', 'page')
   const main = page.getByRole('main')
   await expect(main.getByRole('link', { name: 'Settings' })).toBeVisible()
-  await expect(main.getByRole('link', { name: 'Analytics' })).not.toContainText('Coming soon')
-  // Inbox is listed last, under "Coming soon"; its page keeps My Dukaan highlighted.
-  const soon = main.getByRole('heading', { name: 'Coming soon', level: 3 }).locator('xpath=..')
-  await soon.getByRole('link', { name: 'Inbox' }).click()
-  await expect(page).toHaveURL(/\/dashboard\/inbox$/)
+  await expect(main.getByRole('link', { name: 'Help' })).toBeVisible()
+  await expect(main.getByRole('link', { name: 'My numbers' })).not.toContainText('Coming soon')
+  await expect(main.getByRole('link', { name: 'Inbox' })).toHaveCount(0)
+  // A section opened from My Dukaan keeps My Dukaan highlighted.
+  await main.getByRole('link', { name: 'My numbers' }).click()
+  await expect(page).toHaveURL(/\/dashboard\/analytics$/)
   await expect(tabs.getByRole('link', { name: 'My Dukaan' })).toHaveAttribute('aria-current', 'page')
   await page.goto('/dashboard/my-dukaan')
 
@@ -307,8 +308,8 @@ test('phone layout: no sideways scrolling on Phase 2 pages', async ({ page }) =>
   await expect(page.getByText('Logo saved.')).toBeVisible()
   await expect(main.getByRole('button', { name: 'Remove logo' })).toBeVisible()
 
-  // Posts: Scheduled, Published and Failed tabs.
-  await main.getByRole('link', { name: 'Posts' }).click()
+  // Posts: Scheduled, Published and Failed tabs ("My posts" is the list of the owner's posts).
+  await main.getByRole('link', { name: 'Posts', exact: true }).click()
   await expect(tabs.getByRole('link', { name: 'Calendar' })).toHaveAttribute('aria-current', 'page')
   const postTabs = page.getByRole('navigation', { name: 'Posts' })
   await expect(postTabs.getByRole('link')).toHaveText([/Scheduled/, /Published/, /Failed/])

@@ -42,7 +42,7 @@ test('a new business sees honest empty states, not invented numbers', async ({ p
   const errors = trackPageErrors(page)
   await login(page, users.b)
   await page.goto('/dashboard/analytics')
-  await expect(page.getByRole('heading', { name: 'Analytics', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'My numbers', level: 1 })).toBeVisible()
   await expect(tile(page, 'Content created')).toContainText('0')
   await expect(tile(page, 'Publishing success')).toBeHidden() // folded under Publishing
   await openFolds(page)

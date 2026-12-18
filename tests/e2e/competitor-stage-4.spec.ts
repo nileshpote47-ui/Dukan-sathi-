@@ -1,16 +1,16 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
-import { apiClientFor, cleanupBusinesses, hasTestUsers, login, resetBusiness, trackPageErrors, users } from './helpers'
+import { apiClientFor, cleanupBusinesses, hasTestUsers, HIDDEN_FEATURE, isHiddenPage, login, resetBusiness, trackPageErrors, users } from './helpers'
 
 /*
- * Competitor features, stage 4 (owner's choices 2026-12-12), in Lite and Pro:
+ * Competitor features, stage 4 (owner's choices 2026-12-12):
  *   - "ऑफरसाठी जोडा" QR: a counter QR that opens WhatsApp with "please send me your offers" to the shop's own number,
  *     shared as a picture or printed on A4. No number, no QR.
  *   - Customer birthdays (needs the stage 4 migration): day and month only, saved when adding or changing a customer;
  *     a Home card on the day; the birthdays page with one wa.me wish per customer (no stop line), one picture for
  *     everyone and the next 7 days. Customers who said no get nothing.
- * wa.me is answered locally (nothing leaves the machine). Runs in Pro (LITE_MODE off) and, with E2E_LITE=1, against a
- * server with LITE_MODE=on.
+ * wa.me is answered locally (nothing leaves the machine). Birthdays are hidden since feature cleanup stage 1: their tests
+ * run again when the owner shows them.
  */
 test.describe.configure({ mode: 'serial', timeout: 120_000 })
 test.skip(!hasTestUsers, 'Set E2E_USER_A_* and E2E_USER_B_* (see tests/e2e/README.md)')
@@ -69,7 +69,10 @@ test.afterAll(async () => {
 test('join QR: a ready tool that opens the shop\'s join page, shared as a picture and printed on A4', async ({ page }) => {
   const errors = trackPageErrors(page)
   await login(page, users.a, '/dashboard/ready')
-  await page.getByRole('main').getByRole('link', { name: /QR to join for offers/ }).click()
+  // Feature cleanup stage 3: the join QR is a tab of the QR stand tile.
+  await page.getByRole('main').getByRole('link', { name: /QR stand/ }).click()
+  await expect(page).toHaveURL(/\/dashboard\/ready\/stand$/)
+  await page.getByRole('navigation', { name: 'Ready pictures for your shop' }).getByRole('link', { name: 'Join for offers' }).click()
   await expect(page).toHaveURL(/\/dashboard\/ready\/join$/)
   await expect(page.getByRole('heading', { name: 'QR to join for offers', level: 1 })).toBeVisible()
 
@@ -113,6 +116,7 @@ test('join QR: a shop without a number is asked to add one first', async ({ page
 
 test('birthdays: day and month only, checked, saved when adding and changing a customer', async ({ page }) => {
   test.skip(!migrated, 'Needs the stage 4 migration (applied on the owner’s yes)')
+  test.skip(isHiddenPage('/dashboard/customers/birthdays'), HIDDEN_FEATURE)
   const errors = trackPageErrors(page)
   const { today, tomorrow } = istDays()
   await login(page, users.a, '/dashboard/customers')
@@ -185,6 +189,7 @@ test('birthdays: day and month only, checked, saved when adding and changing a c
 
 test('birthdays: Home card on the day, one wish per customer, one picture, the next days', async ({ page }) => {
   test.skip(!migrated, 'Needs the stage 4 migration (applied on the owner’s yes)')
+  test.skip(isHiddenPage('/dashboard/customers/birthdays'), HIDDEN_FEATURE)
   const errors = trackPageErrors(page)
   await page.context().route('https://wa.me/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<p>WhatsApp</p>' }))
   await login(page, users.a, '/dashboard')
@@ -229,6 +234,7 @@ test('birthdays: Home card on the day, one wish per customer, one picture, the n
 
 test('birthdays: removed by clearing both pickers; another owner sees and changes nothing', async ({ page }) => {
   test.skip(!migrated, 'Needs the stage 4 migration (applied on the owner’s yes)')
+  test.skip(isHiddenPage('/dashboard/customers/birthdays'), HIDDEN_FEATURE)
   const b = await apiClientFor(users.b)
   expect((await b.client.from('whatsapp_contacts').select('id')).data).toEqual([])
   const { data: changed } = await b.client.from('whatsapp_contacts').update({ birthday_month: 1, birthday_day: 1 }).neq('owner_id', b.userId).select('id')

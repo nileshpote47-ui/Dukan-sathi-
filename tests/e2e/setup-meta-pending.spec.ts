@@ -7,7 +7,7 @@ import { apiClientFor, cleanupBusinesses, hasTestUsers, login, resetBusiness, tr
  * Google profile + Review QR, gets the Pro switch with "Start Pro", and keeps it.
  *
  * Needs a server with META_APP_LIVE=off (and PUBLISHING_PROVIDER=mock, AI_PROVIDER=mock) and E2E_META_PENDING=1;
- * with E2E_LITE=1 (server with LITE_MODE=on) the Lite home starts the setup. See tests/e2e/README.md.
+ * Home's "Let's do this now" card starts the setup. See tests/e2e/README.md.
  */
 test.describe.configure({ mode: 'serial', timeout: 180_000 })
 test.skip(!hasTestUsers || !process.env.PUBLISHING_SERVER_SECRET, 'Set E2E_USER_* and PUBLISHING_SERVER_SECRET (see tests/e2e/README.md)')
@@ -34,8 +34,7 @@ const stepCard = (page: Page, title: string) => page.locator('section[aria-label
 test('Meta not Live: Facebook and Instagram wait for approval; Google + Review QR finish the setup', async ({ page }) => {
   const errors = trackPageErrors(page)
   await login(page, users.a, '/dashboard')
-  if (!process.env.E2E_LITE) await page.goto('/dashboard/my-dukaan')
-  await page.getByRole('link', { name: 'Start the setup' }).click()
+  await page.getByTestId('setup-next-card').getByRole('link', { name: 'Start the setup' }).click()
   await expect(page).toHaveURL(/\/dashboard\/setup$/)
   await page.getByRole('button', { name: 'Choose this way' }).click()
 

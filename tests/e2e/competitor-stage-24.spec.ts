@@ -5,8 +5,8 @@ import { apiClientFor, cleanupBusinesses, hasTestUsers, login, resetBusiness, tr
 /*
  * Competitor features, stage 24 (from the owner's report 2026-12-15, feature 3): "QR स्टँड". The shop's UPI, Google
  * review and "ऑफरसाठी जोडा" QR codes together on one A4 sheet, only from what the shop saved; the owner picks which
- * to keep, then shares, downloads or prints it. Nothing is generated, stored or sent and no credit is used. Runs in
- * Pro and, with E2E_LITE=1, against LITE_MODE=on.
+ * to keep, then shares, downloads or prints it. Nothing is generated, stored or sent and no credit is used. Since
+ * feature cleanup stage 3 the UPI, review and join tools are tabs of the QR stand tile.
  */
 test.describe.configure({ mode: 'serial', timeout: 120_000 })
 test.skip(!hasTestUsers, 'Set E2E_USER_* (see tests/e2e/README.md)')

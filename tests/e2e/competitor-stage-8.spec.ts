@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { apiClientFor, cleanupBusinesses, hasTestUsers, login, resetBusiness, trackPageErrors, users } from './helpers'
+import { apiClientFor, cleanupBusinesses, hasTestUsers, HIDDEN_FEATURE, isHiddenPage, login, resetBusiness, trackPageErrors, users } from './helpers'
 
 /*
  * Competitor features, stage 8 (owner's decisions 2026-12-13), in Lite and Pro: comparing the shop with nearby shops
@@ -13,6 +13,7 @@ import { apiClientFor, cleanupBusinesses, hasTestUsers, login, resetBusiness, tr
  */
 test.describe.configure({ mode: 'serial', timeout: 120_000 })
 test.skip(!hasTestUsers, 'Set E2E_USER_A_* and E2E_USER_B_* (see tests/e2e/README.md)')
+test.skip(isHiddenPage('/dashboard/nearby'), HIDDEN_FEATURE)
 
 const SHOP = 'Shree Ganesh Kirana'
 const placesOff = process.env.E2E_PLACES_OFF === '1'

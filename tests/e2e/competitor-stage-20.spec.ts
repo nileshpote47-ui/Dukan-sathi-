@@ -5,7 +5,7 @@ import { apiClientFor, cleanupBusinesses, hasTestUsers, login, resetBusiness, tr
  * Competitor features, stage 20 (owner's choice 2026-12-15): "WhatsApp वस्तूंची यादी" on the ready tools (Lite and
  * Pro). A numbered WhatsApp message of the shop's own products and services with the owner's own prices: shared or
  * copied from the owner's phone, or sent to customers who agreed, one at a time (with the stop line). Nothing is
- * stored or sent by the app and no credit is used. Runs in Pro and, with E2E_LITE=1, against LITE_MODE=on.
+ * stored or sent by the app and no credit is used. A tab next to the rate card picture (feature cleanup stage 3).
  */
 test.describe.configure({ mode: 'serial', timeout: 120_000 })
 test.skip(!hasTestUsers, 'Set E2E_USER_* (see tests/e2e/README.md)')
@@ -25,12 +25,17 @@ test.afterAll(async () => {
   await cleanupBusinesses(users.a, users.b)
 })
 
-test('the ready tools list it next to the rate card; an empty list points to the products step', async ({ page }) => {
+test('the list is a tab next to the rate card picture; an empty list points to the products step', async ({ page }) => {
   const errors = trackPageErrors(page)
   await login(page, users.a, '/dashboard/ready')
-  const tile = page.getByRole('main').getByRole('link', { name: /WhatsApp list/ })
-  await expect(tile).toHaveAttribute('href', '/dashboard/ready/list')
+  // Feature cleanup stage 3: the rate card picture and the WhatsApp list are one tile with two tabs.
+  const tile = page.getByRole('main').getByRole('link', { name: /Rate card/ })
+  await expect(tile).toHaveAttribute('href', '/dashboard/ready/rate-card')
   await tile.click()
+  const tab = page.getByRole('navigation', { name: 'Ready pictures for your shop' }).getByRole('link', { name: 'WhatsApp list' })
+  await expect(tab).toHaveAttribute('href', '/dashboard/ready/list')
+  await tab.click()
+  await expect(page).toHaveURL(/\/dashboard\/ready\/list$/)
   await expect(page.getByRole('heading', { name: 'WhatsApp list', level: 1 })).toBeVisible()
   await expect(page.getByText('Your list of products is empty')).toBeVisible()
   await expect(page.getByRole('link', { name: 'Add products' })).toHaveAttribute('href', '/profile/offerings?back=list')

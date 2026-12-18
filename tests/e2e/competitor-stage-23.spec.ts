@@ -5,8 +5,8 @@ import { apiClientFor, cleanupBusinesses, hasTestUsers, login, resetBusiness, tr
  * Competitor features, stage 23 (from the owner's report 2026-12-15, features 12 and 38): "Google review मागा, एका
  * टॅपने". The saved review link goes one customer at a time from the owner's own WhatsApp (wa.me): to the customer at
  * the counter by a typed number (never stored) and to the customers in "माझे ग्राहक" who still want messages. Every
- * customer is asked the same way (Google's rule). Nothing is stored or sent by the app and no credit is used. Runs in
- * Pro and, with E2E_LITE=1, against LITE_MODE=on.
+ * customer is asked the same way (Google's rule). Nothing is stored or sent by the app and no credit is used. Since
+ * feature cleanup stage 3 it is a tab of the QR stand tile.
  */
 test.describe.configure({ mode: 'serial', timeout: 120_000 })
 test.skip(!hasTestUsers, 'Set E2E_USER_* (see tests/e2e/README.md)')

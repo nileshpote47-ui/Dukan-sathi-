@@ -1,15 +1,16 @@
 import { expect, test } from '@playwright/test'
-import { apiClientFor, cleanupBusinesses, hasTestUsers, login, resetBusiness, trackPageErrors, users } from './helpers'
+import { apiClientFor, cleanupBusinesses, hasTestUsers, HIDDEN_FEATURE, isHiddenPage, login, resetBusiness, trackPageErrors, users } from './helpers'
 
 /*
  * Competitor features, stage 30 (owner's choice 2026-12-16; report feature 19 "30 ते 60 दिवस न आलेल्यांना परत या"):
  * from "माझे ग्राहक", the customers who have not come for 30 days get a ready "come back" message by name, with the
  * owner's own optional line and the stop line, sent one at a time from the owner's own WhatsApp (wa.me is answered
- * locally: nothing leaves the machine). The number of days is shown to the owner only. Runs in Pro and, with
- * E2E_LITE=1, against LITE_MODE=on.
+ * locally: nothing leaves the machine). The number of days is shown to the owner only. Hidden since feature cleanup
+ * stage 1.
  */
 test.describe.configure({ mode: 'serial', timeout: 120_000 })
 test.skip(!hasTestUsers, 'Set E2E_USER_* (see tests/e2e/README.md)')
+test.skip(isHiddenPage('/dashboard/customers/comeback'), HIDDEN_FEATURE)
 
 const SHOP = 'Shree Ganesh Kirana'
 const STOP = "If you don't want these messages, reply STOP."

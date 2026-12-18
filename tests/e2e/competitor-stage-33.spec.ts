@@ -5,7 +5,7 @@ import { apiClientFor, cleanupBusinesses, hasTestUsers, login, resetBusiness, tr
  * Competitor features, stage 33 (owner's request 2026-12-16): a customer who scans the shop's "join for offers" QR is
  * added to "माझे ग्राहक" by themselves. WhatsApp gives the app no incoming messages, so the QR opens the shop's join
  * page (/j/<code>, signed out): the customer types their own number and taps "Yes, send me offers", and the server
- * adds them as a QR join. Runs locally (Pro, and Lite with E2E_LITE=1) and against production; every run uses fresh
+ * adds them as a QR join. Runs locally (joining needs the server secret) and against production; every run uses fresh
  * random test numbers in the test shop only, removed afterwards. wa.me is never opened.
  */
 test.describe.configure({ mode: 'serial', timeout: 120_000 })
@@ -17,6 +17,10 @@ const randomMobile = () => `9${Math.floor(100_000_000 + Math.random() * 899_999_
 const NEW = randomMobile()
 const SAID_NO = randomMobile()
 let joinPath = ''
+/** customer_join needs the server secret: production has it; a local server only when the runner has it too. */
+const local = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(process.env.E2E_BASE_URL ?? 'http://localhost:3000')
+const canJoin = !local || Boolean(process.env.PUBLISHING_SERVER_SECRET)
+const NO_SECRET = 'A local server needs PUBLISHING_SERVER_SECRET (see tests/e2e/README.md); production has it'
 
 async function customerPage(browser: Browser) {
   const context = await browser.newContext({ viewport: { width: 360, height: 740 } })
@@ -61,6 +65,7 @@ test('the owner sees how the QR works and the page their customers see', async (
 })
 
 test('a customer scans the QR, gives their number and is added to the list by themselves', async ({ browser }) => {
+  test.skip(!canJoin, NO_SECRET)
   const { context, page } = await customerPage(browser)
   const errors = trackPageErrors(page)
   await page.goto(joinPath)
@@ -115,6 +120,7 @@ test('a customer scans the QR, gives their number and is added to the list by th
 })
 
 test('the owner finds the customer in "My customers" and can stop an old QR', async ({ page, browser }) => {
+  test.skip(!canJoin, NO_SECRET)
   const errors = trackPageErrors(page)
   await login(page, users.a, '/dashboard/customers')
   await expect(page.getByText('Ramesh Patil')).toBeVisible()

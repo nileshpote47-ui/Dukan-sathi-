@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 import { createClient } from '@supabase/supabase-js'
+import { hiddenPageTarget, SHOW_CUSTOMER_EXTRAS } from '../../lib/config/hidden'
 import type { Database } from '../../types/database'
 
 export const users = {
@@ -8,6 +9,22 @@ export const users = {
 }
 
 export const hasTestUsers = Boolean(users.a.email && users.a.password && users.b.email && users.b.password)
+
+/**
+ * The server has LITE_MODE=on (as production): new shops answer one question per screen (/profile/*). Since feature
+ * cleanup stage 3 there is one app for every owner and the setting only chooses the sign-up (lib/config/onboarding.ts).
+ * Set E2E_PROFILE_JOURNEY=1 when the server has it.
+ */
+export const profileJourney = Boolean(process.env.E2E_PROFILE_JOURNEY)
+
+/** Why a test of a hidden feature is skipped: it runs again once the owner shows the feature (lib/config/hidden.ts). */
+export const HIDDEN_FEATURE = 'Hidden by the owner (feature cleanup stage 1, lib/config/hidden.ts); runs again when it is shown'
+
+/** True when this dashboard page is hidden or removed (it sends the owner elsewhere). */
+export const isHiddenPage = (path: string) => hiddenPageTarget(path) !== null
+
+/** Customer groups, birthdays and last visit are shown (they are hidden since feature cleanup stage 1). */
+export const customerExtrasShown = SHOW_CUSTOMER_EXTRAS
 
 export async function login(page: Page, user: { email: string; password: string }, next?: string) {
   // "ई-मेलने": with mobile sign-in on, /login opens on the mobile number first.

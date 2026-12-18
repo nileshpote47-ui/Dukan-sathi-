@@ -1,15 +1,14 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
-import { apiClientFor, cleanupBusinesses, hasTestUsers, login, resetBusiness, trackPageErrors, users } from './helpers'
+import { apiClientFor, cleanupBusinesses, hasTestUsers, login, profileJourney, resetBusiness, trackPageErrors, users } from './helpers'
 
 /*
  * Competitor features, stage 15 (owner's choice 2026-12-14): "Net गेलं तरी लिहिलेलं जपणं". The net is cut with
  * Playwright's offline switch. Nothing is ever sent in these tests (no AI, no credit, nothing saved): every send is
- * tried only while offline, which the app refuses before calling the server. Runs in Pro and, with E2E_LITE=1, in Lite
- * (Create is a Pro screen, so that test runs only in Pro; the profile journey opens only in Lite).
+ * tried only while offline, which the app refuses before calling the server. The profile description test needs a
+ * server with LITE_MODE=on (the one-question profile) and E2E_PROFILE_JOURNEY=1.
  */
 test.describe.configure({ mode: 'serial', timeout: 120_000 })
 test.skip(!hasTestUsers, 'Set E2E_USER_* (see tests/e2e/README.md)')
-const lite = Boolean(process.env.E2E_LITE)
 
 const SHOP = 'Shree Ganesh Kirana'
 let businessId = ''
@@ -40,7 +39,6 @@ async function goOnline(context: BrowserContext, page: Page) {
 }
 
 test('Create: the words survive a reload, nothing is sent without a net, and "Remove it" empties the box', async ({ page, context }) => {
-  test.skip(lite, 'Create is a Pro screen')
   const errors = trackPageErrors(page)
   await login(page, users.a, '/dashboard/create')
   const box = page.getByLabel('What do you want to post?')
@@ -110,7 +108,7 @@ test('Review reply: the review is kept only in this tab, and nothing is sent wit
 })
 
 test('Profile description: kept until saved, and nothing is saved without a net', async ({ page, context }) => {
-  test.skip(!lite, 'The one-question-per-screen profile opens only with LITE_MODE=on')
+  test.skip(!profileJourney, 'The one-question-per-screen profile opens only with LITE_MODE=on (E2E_PROFILE_JOURNEY=1)')
   const errors = trackPageErrors(page)
   await login(page, users.a)
   await page.goto('/profile/description')

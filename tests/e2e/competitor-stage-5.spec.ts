@@ -11,8 +11,7 @@ import { apiClientFor, cleanupBusinesses, hasTestUsers, login, resetBusiness, tr
  * The festival window depends on the date. The full journey needs a fixed date: start the app with
  * FESTIVAL_TEST_TODAY=2026-12-20 (ignored on Vercel) and run with E2E_FESTIVAL_TODAY=2026-12-20 (Christmas is 5 days
  * away, New Year 12). Without it (e.g. against production) only the page and the Home card are checked for whatever
- * today is. wa.me is answered locally (nothing leaves the machine). Runs in Pro (LITE_MODE off) and, with
- * E2E_LITE=1, against a server with LITE_MODE=on.
+ * today is. wa.me is answered locally (nothing leaves the machine).
  */
 test.describe.configure({ mode: 'serial', timeout: 120_000 })
 test.skip(!hasTestUsers, 'Set E2E_USER_A_* and E2E_USER_B_* (see tests/e2e/README.md)')
