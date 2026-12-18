@@ -22,7 +22,7 @@ Never mark a future phase complete. Never repeat a completed phase.
 
 ## FEATURE CLEANUP — STAGE 2: farm parts deleted (owner's yes "Delete करा", 2026-12-17)
 
-**Status: BUILT ON BRANCH `cleanup/stage-2-remove-crops`; the drop migration `20261217073000_drop_crops_and_agri.sql` is applied only after the owner's yes on the preview and the merge.** Deleted: farmers' crops and crop reminders (stage 29: pages, components, lib, data, services, validation, words, tests) and the crops column of the customer file (stage 31). Migration drops `customer_crops`, `crop_reminder_steps` and their functions, and the 9 Smart Crop Saathi `agri_*` tables. Backup first (project files, `dukaansathi-backup-2026-12-17`: the schema and seed migrations with every agri row, and the 2 crop reminder rows; `customer_crops` had 0 rows).
+**Status: LIVE 2026-12-18 on the owner's yes ("Live करा"). Code merged to main (e3a5bc8); drop migration `20261218055206_drop_crops_and_agri.sql` applied to production after the deploy was READY (file renamed to the version Supabase recorded).** Deleted: farmers' crops and crop reminders (stage 29: pages, components, lib, data, services, validation, words, tests) and the crops column of the customer file (stage 31). Migration drops `customer_crops`, `crop_reminder_steps` and their functions, and the 9 Smart Crop Saathi `agri_*` tables. Backup first (project files, `dukaansathi-backup-2026-12-17`: the schema and seed migrations with every agri row, and the 2 crop reminder rows; `customer_crops` had 0 rows).
 
 ---
 
