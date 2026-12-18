@@ -22,7 +22,7 @@ Never mark a future phase complete. Never repeat a completed phase.
 
 ## FEATURE CLEANUP — STAGE 3: seven merges (owner's choices 2026-12-17, "सुरू करा" 2026-12-18)
 
-**Status: BUILT ON BRANCH `cleanup/stage-3-merges`, preview only; goes live only on the owner's yes. No database change.**
+**Status: LIVE 2026-12-18 on the owner's yes ("हो, live कर"); built on `cleanup/stage-3-merges` (529a832), checks and preview passed first. No database change.**
 1. One app instead of Lite and Pro: `lib/modes`, the Lite home and Lite My Dukaan, the Lite | Pro switch and the "हे Pro मध्ये आहे" screen are removed; every owner gets the full menu. Home shows "आता हे करूया" (next profile/setup step, `components/home/setup-next-card.tsx`) until the details and the setup journey are done. Help is in the menu. `LITE_MODE` now only chooses the sign-up (one question per screen, `lib/config/onboarding.ts`); `profiles.preferred_mode` stays but is not read.
 2. Rate card picture + WhatsApp list, 3. one QR stand with the UPI, review and join QR codes, 4. festival posters + greetings: the ready tools are four tiles (`READY_GROUPS` in `lib/config/ready.ts`); the other tools are tabs on the same pages (`ReadyHeader tool=`).
 5. Posts + photos: "माझ्या पोस्ट" with a photos tab; 6. numbers + weekly summary: "माझा हिशोब" with a weekly tab (`MERGED_SECTIONS` in `lib/config/navigation.ts`, tabs `components/ui/section-tabs.tsx`).
