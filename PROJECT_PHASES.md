@@ -22,7 +22,7 @@ Never mark a future phase complete. Never repeat a completed phase.
 
 ## FEATURE CLEANUP — STAGE 4: simpler features (owner's choices 2026-12-17, "हो, preview बनव" 2026-12-18)
 
-**Status: BUILT ON BRANCH `cleanup/stage-4-simplify`, preview only; goes live only on the owner's yes. No database change.**
+**Status: LIVE 2026-12-18 on the owner's yes ("Live करा", after checking the preview); built on `cleanup/stage-4-simplify` (e670924). No database change.**
 - AI picture (paid, often failed): offered on the poster only, no longer in the reel or carousel picture pickers.
 - AI video: only the folded Premium card on the reel page; the note for other plans is gone.
 - Calendar: the weekly posting times fold away once set (open while none are set).
