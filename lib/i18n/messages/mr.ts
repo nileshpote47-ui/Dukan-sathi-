@@ -809,7 +809,7 @@ export const mr: Partial<Messages> = {
   'draft.clear': 'काढून टाका',
   'visits.title': "तुमची वेबसाइट किती लोकांनी पाहिली",
   'visits.today': "आज",
-  'visits.week': "मागचे ७ दिवस",
+  'visits.week': "मागचे 7 दिवस",
   'visits.month': "या महिन्यात",
   'visits.how': "एक फोन दिवसातून एकदाच मोजला जातो. या app मधून वेबसाइट उघडल्यावर तुमचा स्वतःचा फोन मोजला जात नाही.",
   'visits.since': "{date} पासून मोजत आहोत.",

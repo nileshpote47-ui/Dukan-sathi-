@@ -62,7 +62,7 @@ export function defaultScheduleOn(dayKey: string, now: Date = new Date()): strin
 }
 
 /**
- * Clock options in the owner's words: Marathi and Hindi say the part of the day ("संध्याकाळ ७:००", "शाम 7:00")
+ * Clock options in the owner's words: Marathi and Hindi say the part of the day ("संध्याकाळ 7:00", "शाम 7:00")
  * instead of "PM", which many owners do not read; English keeps "7:00 pm".
  */
 export function clockOptions(locale: string): Intl.DateTimeFormatOptions {
@@ -80,17 +80,17 @@ export function formatDate(iso: string, locale = 'en-IN'): string {
   return new Intl.DateTimeFormat(locale, { timeZone: TZ, dateStyle: 'medium' }).format(new Date(iso))
 }
 
-/** "12 December 2026" / "१२ डिसेंबर, २०२६" (IST), e.g. today's date on the rate card. */
+/** "12 December 2026" / "12 डिसेंबर, 2026" (IST), e.g. today's date on the rate card. */
 export function formatLongDate(iso: string, locale = 'en-IN'): string {
   return new Intl.DateTimeFormat(locale, { timeZone: TZ, day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(iso))
 }
 
-/** A calendar day key ("YYYY-MM-DD") as "25 Dec" / "२५ डिसें" — the day itself, whatever the time zone. */
+/** A calendar day key ("YYYY-MM-DD") as "25 Dec" / "25 डिसें" — the day itself, whatever the time zone. */
 export function formatDayKey(dayKey: string, locale = 'en-IN'): string {
   return new Intl.DateTimeFormat(locale, { timeZone: 'UTC', day: 'numeric', month: 'short' }).format(new Date(`${dayKey}T12:00:00Z`))
 }
 
-/** A calendar day key ("YYYY-MM-DD") with its year, as "25 Dec 2026" / "२५ डिसें, २०२६" (e.g. a customer's last visit). */
+/** A calendar day key ("YYYY-MM-DD") with its year, as "25 Dec 2026" / "25 डिसें, 2026" (e.g. a customer's last visit). */
 export function formatDayKeyWithYear(dayKey: string, locale = 'en-IN'): string {
   return new Intl.DateTimeFormat(locale, { timeZone: 'UTC', dateStyle: 'medium' }).format(new Date(`${dayKey}T12:00:00Z`))
 }
@@ -99,9 +99,15 @@ export function formatTime(iso: string, locale = 'en-IN'): string {
   return new Intl.DateTimeFormat(locale, { timeZone: TZ, ...clockOptions(locale) }).format(new Date(iso))
 }
 
+/**
+ * Marathi with Western digits ("19 डिसेंबर, 2026", "₹1,049", "सकाळी 9:00"): plain "mr-IN" writes Devanagari digits,
+ * while every Marathi word in the app uses Western digits (owner's choice 2026-12-19), so one screen never mixes both.
+ */
+export const MARATHI_LOCALE = 'mr-IN-u-nu-latn'
+
 /** Intl locale for an app language code. */
 export const intlLocale = (language: string | null | undefined) =>
-  language === 'mr' ? 'mr-IN' : language === 'hi' ? 'hi-IN' : 'en-IN'
+  language === 'mr' ? MARATHI_LOCALE : language === 'hi' ? 'hi-IN' : 'en-IN'
 
 // ---------------------------------------------------------------------------
 // Month calendar
@@ -166,7 +172,7 @@ export function monthGrid(ym: YearMonth): CalendarDay[][] {
   return weeks
 }
 
-/** A shop time saved as "HH:MM" (opening hours), in the owner's words: "सकाळी ९:००", "9:00 am". */
+/** A shop time saved as "HH:MM" (opening hours), in the owner's words: "सकाळी 9:00", "9:00 am". */
 export function formatClock(hhmm: string, locale = 'en-IN'): string {
   const [h, m] = hhmm.split(':').map(Number)
   return new Intl.DateTimeFormat(locale, { timeZone: 'UTC', ...clockOptions(locale) }).format(new Date(Date.UTC(2000, 0, 1, h, m)))

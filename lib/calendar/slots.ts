@@ -86,7 +86,7 @@ export function nextFreeSlot(slots: PostingSlot[], busy: readonly string[], now:
   )
 }
 
-/** "19:00" → "7:00 pm" / "संध्याकाळ ७:००" / "शाम 7:00" in the owner's language. */
+/** "19:00" → "7:00 pm" / "संध्याकाळ 7:00" / "शाम 7:00" in the owner's language. */
 export const formatSlotTime = (time: string, locale: string) =>
   new Intl.DateTimeFormat(locale, { timeZone: 'UTC', ...clockOptions(locale) }).format(new Date(`1970-01-01T${time}:00Z`))
 

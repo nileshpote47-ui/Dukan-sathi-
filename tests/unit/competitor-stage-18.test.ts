@@ -93,7 +93,8 @@ describe('weekly summary words', () => {
     expect(weeklySummaryMessage(row({ language: 'en' })).body).toBe(`${en['week.visits']}: 7 · ${en['week.made']}: 3 · ${en['week.customers']}: 2`)
     const marathi = weeklySummaryMessage(row({ language: 'mr', visits: 1234 }))
     expect(marathi.title).toBe(mr['week.title'])
-    expect(marathi.body).toBe(`${mr['week.visits']}: ${new Intl.NumberFormat('mr-IN').format(1234)} · ${mr['week.made']}: ${new Intl.NumberFormat('mr-IN').format(3)} · ${mr['week.customers']}: ${new Intl.NumberFormat('mr-IN').format(2)}`)
+    // Western digits in Marathi too (owner's choice 2026-12-19), like every Marathi word in the app.
+    expect(marathi.body).toBe(`${mr['week.visits']}: 1,234 · ${mr['week.made']}: 3 · ${mr['week.customers']}: 2`)
     expect(weeklySummaryMessage(row({ language: 'xx' })).lang).toBe(DEFAULT_LANGUAGE)
     expect(weeklySummaryMessage(row({ language: null })).lang).toBe(DEFAULT_LANGUAGE)
   })

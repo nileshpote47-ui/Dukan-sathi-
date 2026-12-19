@@ -23,7 +23,7 @@ interface ProfileSummaryProps {
   /** Where "बदला" comes back to: the preview screen or My Dukaan. */
   returnTo: ProfileReturnTo
   t: Translate
-  /** Intl locale for times ("सकाळ ९:००"). */
+  /** Intl locale for times ("सकाळ 9:00"). */
   intl: string
 }
 

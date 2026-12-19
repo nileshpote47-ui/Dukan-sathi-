@@ -4,7 +4,7 @@ import { CATEGORY_ICONS } from '@/lib/config/category-icons'
 import { defaultOfferingKind } from '@/lib/config/offerings'
 import { DEFAULT_STATE, DISTRICTS_BY_STATE, INDIAN_STATES, MAHARASHTRA_DISTRICTS, placeLabel } from '@/lib/config/places'
 import { parseReturnTo, returnHref, stepHref, stepLinks } from '@/lib/profile/journey'
-import { formatClock } from '@/lib/utils/datetime'
+import { formatClock, intlLocale } from '@/lib/utils/datetime'
 import { offeringSchema, profileContactSchema, profileDescriptionSchema, weeklyHoursSchema } from '@/lib/validation/profile'
 import { DESCRIPTION_MAX, normalizeDescription } from '@/services/ai/output'
 import { buildDescriptionPrompt } from '@/services/ai/prompts'
@@ -110,7 +110,8 @@ describe('profile journey: pick-lists and pictures', () => {
   it('shows shop times in the owner\'s words', () => {
     expect(formatClock('09:00', 'en-IN')).toMatch(/^9:00\s?am$/i)
     expect(formatClock('21:30', 'en-IN')).toMatch(/^9:30\s?pm$/i)
-    expect(formatClock('09:00', 'mr-IN')).toContain('९')
+    expect(formatClock('09:00', intlLocale('mr'))).toContain('9:00')
+    expect(formatClock('09:00', intlLocale('mr'))).not.toMatch(/[\u0966-\u096F]/)
   })
 })
 

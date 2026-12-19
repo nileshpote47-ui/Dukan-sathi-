@@ -66,7 +66,7 @@ export default async function AnalyticsPage({ searchParams }: PageProps<'/dashbo
           </p>
         )}
         <p className="mt-2 text-sm text-muted-foreground">
-          {/* "९ नोव्हें, २०२६ ते ८ डिसें, २०२६", not "2026-11-09". */}
+          {/* "9 नोव्हें, 2026 ते 8 डिसें, 2026", not "2026-11-09". */}
           {t('analytics.range.showing', { from: formatDate(`${range.fromDay}T12:00:00+05:30`, locale), to: formatDate(`${range.toDay}T12:00:00+05:30`, locale), days: range.days })}
         </p>
       </div>

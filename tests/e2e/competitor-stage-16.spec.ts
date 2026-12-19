@@ -123,7 +123,7 @@ test('a published website: one phone once a day, the owner never; the owner sees
   try {
     await page.reload()
     await expect(page.getByRole('heading', { name: 'तुमची वेबसाइट किती लोकांनी पाहिली' })).toBeVisible()
-    await expect(page.getByText('मागचे ७ दिवस')).toBeVisible()
+    await expect(page.getByText('मागचे 7 दिवस')).toBeVisible()
   } finally {
     await client.from('profiles').update({ preferred_language: 'en' }).eq('user_id', userId)
   }

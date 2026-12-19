@@ -176,7 +176,7 @@ describe('reminder email', () => {
     t,
     language: 'mr',
     text,
-    line: t('remind.email.freeMonth', { shop: 'Shree <b>Ganesh</b>', date: '१६ डिसेंबर, २०२६' }),
+    line: t('remind.email.freeMonth', { shop: 'Shree <b>Ganesh</b>', date: '16 डिसेंबर, 2026' }),
     appUrl: 'https://dukaansathi.co.in/dashboard/billing',
     stopUrl: 'https://dukaansathi.co.in/reminders/stop?t=abc&lang=mr',
     shopName: 'Shree <b>Ganesh</b>',
@@ -351,7 +351,7 @@ describe('daily reminder run', () => {
     const email = mockOutbox.at(-1)!
     expect(email.to).toBe('owner@gmail.com')
     expect(email.subject).toContain('मोफत Starter महिना')
-    expect(email.html).toContain('₹२९९') // the Starter price, written the way the app writes it in Marathi
+    expect(email.html).toContain('₹299') // the Starter price, written the way the app writes it in Marathi (Western digits)
     expect(email.headers?.['List-Unsubscribe-Post']).toBe('List-Unsubscribe=One-Click')
     const token = /\/api\/reminders\/unsubscribe\?t=([^>]+)>/.exec(email.headers!['List-Unsubscribe'])![1]
     expect(readStopToken(token, SECRET)).toBe(OWNER)
