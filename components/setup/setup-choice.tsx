@@ -62,7 +62,7 @@ export function AutomaticPay({ offer, t, locale }: { offer: SetupOffer; t: Trans
 
 /**
  * "सेटअप कसा करायचा?" (master prompt 7C, decision 11): two honest cards, nothing pre-selected, one button each.
- * Automatic is paid once (Stage E: the Lite fee from billing_products, Razorpay); Manual is free.
+ * Automatic is paid once (Stage E: the Automatic setup fee from billing_products, Razorpay); Manual is free.
  */
 export function SetupChoice({ t, locale, offer }: { t: Translate; locale: string; offer: SetupOffer }) {
   const fee = offer.lite ? formatPrice(offer.lite.price_paise, offer.lite.currency, locale) : ''

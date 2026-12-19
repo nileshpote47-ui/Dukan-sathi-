@@ -39,7 +39,7 @@ export interface CheckoutConfirmation {
   signature: string
 }
 
-/** A one-time order (Stage E: the Lite setup fee, the yearly website charge). */
+/** A one-time order (Stage E: the Automatic setup fee, the yearly website charge). */
 export interface CreateOrderInput {
   productSlug: ProductSlug
   /** Authoritative price from billing_products (server-side); written into the order's notes and checked again by the webhook. */

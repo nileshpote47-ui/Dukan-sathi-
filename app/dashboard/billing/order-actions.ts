@@ -18,7 +18,7 @@ import type { OrderSession } from '@/services/billing/types'
 import { processBillingWebhook } from '@/services/billing/webhook'
 
 /*
- * One-time payments (Phase 10, Stage E): the Lite fee (Automatic setup) and the yearly website charge. The browser
+ * One-time payments (Phase 10, Stage E): the Automatic setup fee and the yearly website charge. The browser
  * names only the product; the price, the shop and the owner come from the server and are written into the
  * provider's order. Nothing is marked paid here: the provider's signed "order.paid" webhook does that in the
  * database (billing_process_webhook), which checks the price and the shop again.
@@ -47,7 +47,7 @@ export async function startOrderCheckout(productSlug: unknown): Promise<ActionRe
   if (!product) return { ok: false, error: 'errors.validation' }
   const refusal = await orderRefusal(productSlug)
   if (refusal) return { ok: false, error: refusal }
-  // Competitor features stage 3: a shared link's code is recorded before the Lite setup is paid (after paying it is too
+  // Competitor features stage 3: a shared link's code is recorded before the Automatic setup fee is paid (after paying it is too
   // late), so the shop that told this one gets its reward from the payment webhook.
   if (productSlug === 'lite-setup') await claimReferralFromCookie()
 

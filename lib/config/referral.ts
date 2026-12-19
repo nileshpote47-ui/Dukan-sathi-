@@ -2,7 +2,7 @@ import { publicSiteUrl } from '@/lib/config/site'
 
 /*
  * "मित्र दुकानदाराला सांगा" (competitor features stage 3, owner's decisions 2026-12-12). Every shop has a short code and
- * a link. A new shop says who told it (the link, or the code typed by hand) until it pays the Lite setup. When it
+ * a link. A new shop says who told it (the link, or the code typed by hand) until it pays the Automatic setup fee. When it
  * pays, the shop that told it gets bonus AI post credits — the amount, the yearly limit and the month rule are data
  * in the database (referral_rules), applied only by the signed payment webhook (referral_reward()).
  */

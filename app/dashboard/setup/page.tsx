@@ -36,7 +36,7 @@ export default async function SetupPage({ searchParams }: PageProps<'/dashboard/
   if (!state) return null
   const { summary } = state
   const profileNext = profileProgress({ business, offeringsCount }).next
-  // Back from the Lite payment (Stage E): wait for the provider's webhook to set the Automatic path.
+  // Back from the Automatic setup payment (Stage E): wait for the provider's webhook to set the Automatic path.
   const watcher =
     paid === 'lite-setup' ? (
       <OrderWatcher done={summary.path === 'AUTOMATIC'} waiting={t('setup.paid.activating')} finished={t('setup.paid.done')} slow={t('billing.order.activationSlow')} />
@@ -101,7 +101,7 @@ export default async function SetupPage({ searchParams }: PageProps<'/dashboard/
         <StepList summary={summary} t={t} />
       </section>
 
-      {/* Manual can move to Automatic any time by paying the Lite fee (Stage E); hidden while a payment is being confirmed. */}
+      {/* Manual can move to Automatic any time by paying the Automatic setup fee (Stage E); hidden while a payment is being confirmed. */}
       {summary.path === 'MANUAL' && offer.canBuyLite && offer.lite && !watcher && (
         <section id="automatic" aria-labelledby="switch-title" className="flex flex-col gap-3 rounded-3xl border border-border bg-card p-4 shadow-card">
           <div className="flex items-start gap-3">

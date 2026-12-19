@@ -8,7 +8,7 @@ import { createClient } from '@/lib/supabase/server'
 
 /**
  * The signed-in shop says which shop told it about DukaanSathi (competitor features stage 3). Only the database decides
- * (referral_claim(): once per shop, never its own code, not after its Lite setup is paid); null when it could not ask.
+ * (referral_claim(): once per shop, never its own code, not after its Automatic setup fee is paid); null when it could not ask.
  */
 export async function claimReferral(code: string): Promise<ReferralClaimOutcome | null> {
   await requireUser()
@@ -23,7 +23,7 @@ export async function claimReferral(code: string): Promise<ReferralClaimOutcome 
 
 /**
  * The code carried by a shared link (/r/<code>), claimed once the new shop exists: when onboarding finishes and again
- * just before the Lite setup payment. Best effort — it never stops the owner's own step. The cookie is removed once
+ * just before the Automatic setup payment. Best effort — it never stops the owner's own step. The cookie is removed once
  * the database has answered.
  */
 export async function claimReferralFromCookie(): Promise<void> {

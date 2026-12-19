@@ -7,7 +7,7 @@ import { claimReferral } from '@/lib/services/referral'
  * A shop's shared link, /r/<code> (competitor features stage 3). A new visitor keeps the code on their phone for
  * REFERRAL_COOKIE_DAYS and goes to sign-up; it is claimed once their shop exists (claimReferralFromCookie()). Someone
  * already signed in claims it now and sees the referral page. Nothing is rewarded here: only the signed payment webhook
- * rewards, when the new shop pays the Lite setup.
+ * rewards, when the new shop pays the Automatic setup fee.
  */
 export async function GET(request: NextRequest, { params }: { params: Promise<{ code: string }> }) {
   const code = normalizeReferralCode((await params).code)

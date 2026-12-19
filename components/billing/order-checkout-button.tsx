@@ -15,7 +15,7 @@ import { useI18n } from '@/lib/i18n/provider'
 import { loadRazorpay } from './razorpay-checkout'
 
 /*
- * One-time payment (Phase 10, Stage E): the Lite fee (Automatic setup) or one more website year. The server creates
+ * One-time payment (Phase 10, Stage E): the Automatic setup fee or one more website year. The server creates
  * the provider order with the price from the database; Razorpay Checkout collects the payment; the server verifies
  * the signature; the provider's signed "order.paid" webhook applies it. The page then waits for that (OrderWatcher).
  */

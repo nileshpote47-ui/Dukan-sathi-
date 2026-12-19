@@ -16,7 +16,7 @@ import { log } from '@/lib/observability/log'
 export type Plan = Tables<'billing_plans'> & { entitlements: Record<FeatureKey, number> }
 export type Subscription = Tables<'business_subscriptions'>
 export type Payment = Tables<'billing_payments'>
-/** One-time products (Stage E): the Lite fee and the yearly website charge. Prices are data. */
+/** One-time products (Stage E): the Automatic setup fee and the yearly website charge. Prices are data. */
 export type Product = Tables<'billing_products'>
 export type Order = Tables<'billing_orders'>
 export interface UsageRow {

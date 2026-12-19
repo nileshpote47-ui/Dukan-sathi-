@@ -21,7 +21,7 @@ function Mark({ on, yes, no }: { on: boolean; yes: string; no: string }) {
 }
 
 /**
- * Automatic setups (Phase 10, Stage E; master prompt 8): shops that paid the Lite fee and how far each step is, so
+ * Automatic setups (Phase 10, Stage E; master prompt 8): shops that paid the Automatic setup fee and how far each step is, so
  * the team knows whom to help. Read-only; the database function re-checks admin access and writes an audit record.
  */
 export default async function AdminAutomaticPage({ searchParams }: PageProps<'/admin/automatic'>) {

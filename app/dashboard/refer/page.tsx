@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: 'Tell a shop' }
 
 /**
  * "मित्र दुकानदाराला सांगा" (competitor features stage 3; Lite and Pro, owner's decisions 2026-12-12). The shop shares
- * its link or code; when a shop it told pays the Lite setup, it gets bonus AI post credits. The amount, the yearly
+ * its link or code; when a shop it told pays the Automatic setup fee, it gets bonus AI post credits. The amount, the yearly
  * limit and the month rule come from the database (referral_rules), the price from billing_products.
  */
 export default async function ReferPage() {

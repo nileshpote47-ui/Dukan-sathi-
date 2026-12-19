@@ -63,7 +63,8 @@ export const PAYMENT_TYPES = ['SUBSCRIPTION', 'ONE_TIME'] as const
  * One-time products (Phase 10, Stage E). Prices, the free plan month and the website months are DATA
  * (billing_products); only the slugs live here. Paid only through a Razorpay one-time order whose "order.paid"
  * webhook is processed in billing_process_webhook().
- *   lite-setup      the Lite fee: Automatic setup, the website's first year, 1 free Starter month after moving to Pro
+ *   lite-setup      the Automatic setup fee (the slug keeps its old name): Automatic setup, the website's first year,
+ *                   1 free Starter month when the Automatic setup is finished
  *   website-yearly  the yearly DukaanSathi website charge from year 2 (no custom domain yet: owner's decision 2026-12-11)
  */
 export const PRODUCT_SLUGS = ['lite-setup', 'website-yearly'] as const

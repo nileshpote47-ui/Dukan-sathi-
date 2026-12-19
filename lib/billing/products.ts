@@ -14,7 +14,7 @@ export function istDaysUntil(iso: string, now: Date = new Date()): number {
   return Math.round((Date.parse(istDateKey(iso)) - Date.parse(istDateKey(now))) / DAY)
 }
 
-/** The Lite fee can be paid once, by a shop that is not on the Automatic path yet. */
+/** The Automatic setup fee can be paid once, by a shop that is not on the Automatic path yet. */
 export function canBuyLiteSetup(input: { path: string | null; paidLite: boolean }): boolean {
   return input.path !== 'AUTOMATIC' && !input.paidLite
 }

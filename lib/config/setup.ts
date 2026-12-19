@@ -35,7 +35,7 @@ export const SETUP_STEPS = ['WEBSITE', 'GOOGLE_PROFILE', 'FACEBOOK', 'INSTAGRAM'
 export type SetupStep = (typeof SETUP_STEPS)[number]
 export const isSetupStep = (value: unknown): value is SetupStep => (SETUP_STEPS as readonly unknown[]).includes(value)
 
-/** Who does the work: the owner (Manual, free) or DukaanSathi (Automatic, the Lite fee — payment in Stage E). */
+/** Who does the work: the owner (Manual, free) or DukaanSathi (Automatic, paid once: the Automatic setup fee, Stage E). */
 export const SETUP_PATHS = ['MANUAL', 'AUTOMATIC'] as const
 export type SetupPath = (typeof SETUP_PATHS)[number]
 export const isSetupPath = (value: unknown): value is SetupPath => (SETUP_PATHS as readonly unknown[]).includes(value)

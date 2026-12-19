@@ -11,7 +11,7 @@ import { isBillingConfigured } from '@/services/billing/provider'
 
 /*
  * What the Automatic setup offer shows (Phase 10, Stage E): prices from billing_products (never hard-coded),
- * whether online payment is on, whether this shop can still pay the Lite fee, and whether the free Starter month
+ * whether online payment is on, whether this shop can still pay the Automatic setup fee, and whether the free Starter month
  * applies (owner's decision 2026-12-11: only shops on the Free plan, said on the screen before payment).
  */
 export interface SetupOffer {

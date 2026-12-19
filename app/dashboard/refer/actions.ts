@@ -19,7 +19,7 @@ const OUTCOME_MESSAGES: Record<Exclude<ReferralClaimOutcome, 'claimed'>, Message
 
 /**
  * "कोड जतन करा" (competitor features stage 3): the shop types the code of the shop that told it about DukaanSathi.
- * Only the database decides (referral_claim(): once, never its own, before the Lite setup is paid). Nothing is rewarded
+ * Only the database decides (referral_claim(): once, never its own, before the Automatic setup fee is paid). Nothing is rewarded
  * here; the signed payment webhook rewards the other shop when this one pays.
  */
 export async function claimReferralAction(input: unknown): Promise<ActionResult> {
