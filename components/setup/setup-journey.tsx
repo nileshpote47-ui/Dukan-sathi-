@@ -107,7 +107,7 @@ export function SetupFinish({
 }: {
   state: SetupState
   accountNames: { channel: string; name: string }[]
-  /** "Pro सुरू करा" also starts the free Starter month (Automatic path, Free plan, not given before; Stage E). */
+  /** "चला, सुरू करूया" also starts the free Starter month (Automatic path, Free plan, not given before; Stage E). */
   freeMonth: boolean
   /** The plan being tried free right now: starting the free month ends that trial (owner's decision 2026-12-12). */
   trialPlanName?: string | null
@@ -154,7 +154,7 @@ export function SetupFinish({
       <div className="flex flex-col gap-2 border-t border-border p-4">
         {/* A Manual shop that finished, then paid for Automatic, still gets the free month it was promised. */}
         {summary.celebrated && !freeMonth ? (
-          <p className="text-center text-sm text-muted-foreground">{t('setup.finish.inPro')}</p>
+          <p className="text-center text-sm text-muted-foreground">{t('setup.finish.finished')}</p>
         ) : (
           <>
             <p className="text-center text-sm text-muted-foreground">{t('setup.finish.next')}</p>

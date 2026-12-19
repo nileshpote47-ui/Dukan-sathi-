@@ -168,15 +168,15 @@ test('Manual setup: every step with its true status, then "All done!"', async ({
   const { data: visible } = await client.rpc('public_shop_website', { p_slug: SLUG })
   expect(visible ?? []).toHaveLength(0)
 
-  // 6. All done: what is live, then the move to Pro.
+  // 6. All done: what is live, then "Let's start" finishes the setup and opens Home.
   await page.goto('/dashboard/setup')
   await expect(page.getByRole('heading', { name: 'All done!' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'See it on Google Maps' })).toHaveAttribute('href', MAPS)
   await expect(page.getByText('Mock Shop Page')).toBeVisible()
-  await page.getByRole('button', { name: 'Start Pro' }).click()
+  await page.getByRole('button', { name: "Let's start" }).click()
   await expect(page).toHaveURL(/\/dashboard$/, saved)
   await page.goto('/dashboard/setup')
-  await expect(page.getByText('You are in Pro. You can switch Lite | Pro at the top.')).toBeVisible()
+  await expect(page.getByText('Your setup is finished. Make your posts from Home.')).toBeVisible()
   const { data: setup } = await client.from('business_setup').select('setup_path, later_steps, google_submitted_at, completed_at').single()
   expect(setup).toMatchObject({ setup_path: 'MANUAL' })
   expect(setup!.completed_at).not.toBeNull()

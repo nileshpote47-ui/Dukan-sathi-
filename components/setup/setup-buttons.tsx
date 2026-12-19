@@ -70,7 +70,7 @@ export function GoogleSubmittedButton({ submitted }: { submitted: boolean }) {
   )
 }
 
-/** "सगळं तयार!" → "Pro सुरू करा": checked again on the server, then the owner lands on Pro's home. */
+/** "सगळं तयार!" → "चला, सुरू करूया": checked again on the server, then the owner lands on Home. */
 export function FinishSetupButton() {
   const { t, locale } = useI18n()
   const router = useRouter()
@@ -96,7 +96,7 @@ export function FinishSetupButton() {
       }
     >
       {done ? <Check aria-hidden className="size-5" /> : <PartyPopper aria-hidden className="size-5" />}
-      {t('setup.finish.goPro')}
+      {t('setup.finish.go')}
     </Button>
   )
 }

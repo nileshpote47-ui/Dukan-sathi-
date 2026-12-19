@@ -4,7 +4,7 @@ import { apiClientFor, cleanupBusinesses, hasTestUsers, login, resetBusiness, tr
 /*
  * Phase 10, Lite launch (owner's decision 2026-12-11): while the Meta app is not Live, Facebook and Instagram say
  * "Waiting for Facebook's approval", never count as Done and do not hold back "All done!". A Manual shop finishes with
- * Google profile + Review QR, gets the Pro switch with "Start Pro", and keeps it.
+ * Google profile + Review QR and taps "Let's start"; the setup stays finished.
  *
  * Needs a server with META_APP_LIVE=off (and PUBLISHING_PROVIDER=mock, AI_PROVIDER=mock) and E2E_META_PENDING=1;
  * Home's "Let's do this now" card starts the setup. See tests/e2e/README.md.
@@ -66,15 +66,15 @@ test('Meta not Live: Facebook and Instagram wait for approval; Google + Review Q
   await page.getByRole('button', { name: 'Save link' }).click()
   await expect(page.getByRole('img', { name: 'QR code for a Google review' })).toBeVisible(saved)
 
-  // All done: Facebook and Instagram are not listed as live; "Start Pro" gives the switch.
+  // All done: Facebook and Instagram are not listed as live; "Let's start" finishes the setup and opens Home.
   await page.goto('/dashboard/setup')
   await expect(page.getByRole('heading', { name: 'All done!' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'See it on Google Maps' })).toHaveAttribute('href', MAPS)
   await expect(page.locator('section[aria-labelledby="finish-title"]').getByText('Facebook Page')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Start Pro' }).click()
+  await page.getByRole('button', { name: "Let's start" }).click()
   await expect(page).toHaveURL(/\/dashboard$/, saved)
   await page.goto('/dashboard/setup')
-  await expect(page.getByText('You are in Pro. You can switch Lite | Pro at the top.')).toBeVisible()
+  await expect(page.getByText('Your setup is finished. Make your posts from Home.')).toBeVisible()
 
   // The finish time is written by the server (setup_mark_finished); nothing was connected.
   const { client } = await apiClientFor(users.a)
